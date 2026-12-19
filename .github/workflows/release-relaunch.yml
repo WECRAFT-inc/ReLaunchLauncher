@@ -21,19 +21,31 @@ on:
   push:
     tags: ["relaunch-v*"]
 
+  # Build Center (panneau) : le bot crée le tag sur la branche choisie, puis lance ce workflow depuis la
+  # branche par défaut avec source_tag. Chaque job compile/vérifie exactement ce tag.
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: "Tag relaunch-v… créé par le Build Center"
+        required: true
+        type: string
+
 permissions:
   contents: read
 
 jobs:
   compilation:
+    # Tag poussé à la main, ou tag transmis par le bot (workflow_dispatch).
+    if: ${{ (github.event_name == 'workflow_dispatch' && startsWith(inputs.source_tag, 'relaunch-v')) || (github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'relaunch-v')) }}
     runs-on: windows-latest
     outputs:
       version: ${{ steps.tag.outputs.version }}
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.source_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.source_tag) || github.ref }}
           persist-credentials: false
 
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -118,6 +130,7 @@ jobs:
       # Seulement les fichiers du dépôt (outil de signature, clé publique) : rien n'est installé ni exécuté d'autre.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.source_tag) || github.ref }}
           persist-credentials: false
 
       - name: Empreinte de l'installeur reçu
@@ -163,6 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.source_tag) || github.ref }}
           persist-credentials: false
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -211,6 +225,7 @@ jobs:
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.source_tag) || github.ref }}
           persist-credentials: false
 
       # Dernier contrôle juste avant l'envoi (aucun secret dans cette étape)
