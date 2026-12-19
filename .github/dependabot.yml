@@ -9,3 +9,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # Launcher Electron (ReLaunch) : failles des paquets npm (Electron compris) -> demandes de mise à jour automatiques.
+  - package-ecosystem: "npm"
+    directory: "/electron"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
