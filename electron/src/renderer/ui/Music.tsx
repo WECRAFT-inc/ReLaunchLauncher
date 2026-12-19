@@ -107,7 +107,7 @@ export function MusicPanel() {
           <h4>{t("Appli pilotée")}</h4>
           <button className={`mus-src${m.chosen === null ? " on" : ""}`} onClick={() => choose(null)}>
             <b>{t("Suivre Windows")}</b>
-            <small className="faint">{t("L'appli que Windows affiche (la dernière active)")}</small>
+            <small className="faint">{t("La dernière appli active")}</small>
           </button>
           {m.sessions.map((s) => (
             <button key={s.id} className={`mus-src${m.chosen === s.id ? " on" : ""}`} onClick={() => choose(s.id)}>
@@ -243,7 +243,7 @@ export function MusicSettingsGroup() {
       <div className="grp">
         <h3>{t("Musique")}</h3>
         <p className="faint" style={{ fontSize: "12.5px", margin: "0 0 8px" }}>
-          {t("ReLaunch pilote l'appli qui joue sur ton PC (Spotify, Deezer, YouTube dans le navigateur, Apple Music…) grâce aux commandes multimédias de Windows. Aucune connexion à un service n'est demandée.")}
+          {t("Pilote l'appli qui joue sur ton PC, sans compte.")}
         </p>
         <div className="setrow">
           <span>
@@ -264,7 +264,7 @@ export function MusicSettingsGroup() {
       <div className="grp">
         <h3>{t("Raccourcis clavier")}</h3>
         <p className="faint" style={{ fontSize: "12.5px", margin: "0 0 8px" }}>
-          {t("Ils marchent partout, même en jeu. Utilise Ctrl ou Alt avec une touche. Échap annule, Retour arrière efface.")}
+          {t("Ctrl ou Alt + une touche · marchent en jeu.")}
         </p>
         <ShortcutInput label={t("Lecture / pause")} value={s?.shortcuts.toggle ?? null} onSet={setKey("toggle")} />
         <ShortcutInput label={t("Morceau suivant")} value={s?.shortcuts.next ?? null} onSet={setKey("next")} />

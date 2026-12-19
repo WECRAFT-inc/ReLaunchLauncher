@@ -99,7 +99,7 @@ export function NewsPage() {
       <div className="vhead">
         <div>
           <h2>Info &amp; News</h2>
-          <div className="sub">{t("Actualités, events, mises à jour et annonces de l'équipe")}</div>
+          <div className="sub">{t("Annonces de l'équipe")}</div>
         </div>
         {news.length ? (
           <button className="btn sm" onClick={() => markSeen(news.map((n) => n.id))}>
@@ -653,7 +653,7 @@ function LivePlayer({ s, playing, onPlay, onStop }: { s: Stream; playing: boolea
           </button>
         ) : null}
         <span className="tag">{kindLabel(s)}</span>
-        {!canEmbed ? <small className="faint">{t("Pas de chaîne Twitch renseignée : lecteur indisponible.")}</small> : null}
+        {!canEmbed ? <small className="faint">{t("Pas de chaîne Twitch")}</small> : null}
       </span>
     </div>
   );
@@ -779,7 +779,7 @@ export function LivePage() {
             <h2>WeLive</h2>
             <span className={`online${liveCount ? "" : " none"}`}>{`${liveCount} ${t("live(s) en cours")}`}</span>
           </div>
-          <div className="sub">{t("Les partenaires et les ReLauncheurs en direct")}</div>
+          <div className="sub">{t("Partenaires et joueurs en direct")}</div>
         </div>
       </div>
       <RelinkStatus st={relink} what={t("Les partenaires")} />
@@ -861,7 +861,7 @@ export function LivePage() {
       ) : null}
       {filter !== "friend" && !partners.length && relink?.ok ? <div className="empty">{t("Aucun partenaire publié.")}</div> : null}
       <p className="faint" style={{ fontSize: "12.5px" }}>
-        {t("Les directs Twitch sont détectés automatiquement (relevé toutes les 2 minutes) dès qu'un pseudo de chaîne est renseigné ; le lecteur ne se charge qu'au clic. Pour YouTube, c'est l'état saisi à la main dans le panneau ReLink qui s'affiche, sans lecteur intégré.")}
+        {t("Twitch détecté automatiquement · YouTube sans lecteur.")}
       </p>
     </>
   );

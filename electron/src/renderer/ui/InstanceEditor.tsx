@@ -122,7 +122,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
             <label className="field">
               <span className="lbl strong">{t("Nom affiché")}</span>
               <input type="text" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-              <small className="faint">{t("Seul le nom affiché change : le dossier de l'instance n'est pas renommé. Champ vide = nom d'origine.")}</small>
+              <small className="faint">{t("Le dossier n'est pas renommé · vide = nom d'origine")}</small>
             </label>
             {x.ev ? <div className="pj-warn">{t("Modpack d'événement : la version, le loader, les mods et l'image de fond sont imposés par l'événement. Packs de ressources et shaders : bouton « Modifier ».")}</div> : null}
             <div className="ie-row">
@@ -206,10 +206,10 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
                     ))}
                   </div>
                 ) : (
-                  <small className="faint">{t("Aucune capture d'écran dans cette instance (touche F2 en jeu).")}</small>
+                  <small className="faint">{t("Aucune capture (F2 en jeu)")}</small>
                 )
               ) : null}
-              <small className="faint">{t("L'image est copiée dans les réglages de ReLaunch : elle reste valable si l'instance ou ReLaunch changent de place.")}</small>
+              <small className="faint">{t("Image copiée dans ReLaunch")}</small>
             </div>
             )}
           </div>

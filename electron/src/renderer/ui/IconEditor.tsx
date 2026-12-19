@@ -181,7 +181,7 @@ export function IconEditor({
           </div>
         </div>
         <div className="mfoot ied-foot">
-          <small className="muted">{msg || (mode === "file" ? "Faites glisser l'image pour la cadrer, puis réglez le zoom." : "Mélange un dégradé et un symbole, ou importe ta propre image.")}</small>
+          <small className="muted">{msg || (mode === "file" ? "Glisse pour cadrer, puis zoome" : "Dégradé et symbole, ou ton image")}</small>
           <span className="row">
             <button className="btn" onClick={() => onSave(null, null)} title={t("Revenir à l'icône par défaut")}>
               {t("Par défaut")}

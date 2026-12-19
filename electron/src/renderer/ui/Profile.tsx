@@ -292,7 +292,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
               </div>
             ))
           ) : (
-            <small className="faint">{t("Joue sur le même event ou modpack ReLink qu'un ami, en même temps, pour le voir apparaître ici.")}</small>
+            <small className="faint">{t("Jouez ensemble pour le voir ici")}</small>
           )}
         </div>
       </div>
@@ -455,7 +455,7 @@ export function StatsPage() {
             ← {t("Profil")}
           </button>
           <h2>{t("Statistiques")}</h2>
-          <div className="sub">{t("Ta série de jours et ton temps de jeu (compté sur ce PC)")}</div>
+          <div className="sub">{t("Série et temps de jeu")}</div>
         </div>
       </div>
       {u ? (
@@ -551,7 +551,7 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
           ))}
         </div>
       ) : null}
-      {!s ? <p className="faint frp-note">{t("Ses statistiques ne sont pas partagées. Elles apparaissent ici quand il coche « Série et stats visibles par mes amis » dans sa page Statistiques.")}</p> : null}
+      {!s ? <p className="faint frp-note">{t("Statistiques non partagées.")}</p> : null}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { MicrosoftState, QuestsState } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
 import { t } from "./i18n";
+import { MICROSOFT_LOCKED } from "./model";
 import { StreakCard } from "./Profile";
 
 const SEEN_KEY = "relaunch-quests-seen";
@@ -110,6 +111,8 @@ export function HomeAccount() {
       </button>
     );
   }
+  // Connexion Microsoft bloquée pour l'instant : pas d'invitation à se connecter sur l'accueil.
+  if (MICROSOFT_LOCKED) return null;
   // récompense seulement si elle reste à gagner (compte ReLink connecté, quête pas encore reçue)
   const reward = u && quest && !quest.claimed ? quest.reward : u ? null : 1000;
   return (
@@ -119,7 +122,7 @@ export function HomeAccount() {
       </span>
       <span className="htxt">
         <b>{ms.available ? t("Connecte ton compte Microsoft") : t("Connexion Microsoft bientôt disponible")}</b>
-        <small>{t("Facultatif : sans, le launcher officiel s'ouvre pour jouer")}</small>
+        <small>{t("Facultatif")}</small>
       </span>
       {reward ? (
         <span className="hreward" title={t("Récompense versée une seule fois, à la première liaison de ton compte Microsoft à ReLink")}>
@@ -148,7 +151,7 @@ export function QuestsPage() {
       <div className="vhead">
         <div>
           <h2>{t("Avantages & Quêtes")}</h2>
-          <div className="sub">{t("Quêtes, série de jours et quêtes d'events : les récompenses en Éclats sont versées automatiquement sur ton compte ReLink.")}</div>
+          <div className="sub">{t("Récompenses versées automatiquement")}</div>
         </div>
         {account?.user ? (
           <span className="qbal" aria-label={t("Tes éclats")}>

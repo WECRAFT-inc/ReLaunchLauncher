@@ -49,8 +49,8 @@ export function Soon({ title, sub, text }: { title: string; sub: string; text: s
 
 export const SOON: Record<string, { title: string; sub: string; text: string }> = {
   relaunch: { title: "ReLaunch", sub: "Events et serveurs", text: "Les events et serveurs ReLaunch arriveront avec les comptes ReLink." },
-  welive: { title: "WeLive", sub: "Contenus Minecraft francophones", text: "Les séries, lives, serveurs et créateurs recommandés arriveront dans une prochaine version." },
-  relink: { title: "Compte ReLink", sub: "Profil, captures d'écran, skins et shop", text: "Les comptes ReLink ne sont pas encore disponibles." },
+  welive: { title: "WeLive", sub: "Contenus francophones", text: "Les séries, lives, serveurs et créateurs recommandés arriveront dans une prochaine version." },
+  relink: { title: "Compte ReLink", sub: "Profil, skins et shop", text: "Les comptes ReLink ne sont pas encore disponibles." },
   live: { title: "WeLive", sub: "Lives des partenaires", text: "Aucun live pour l'instant." },
   news: { title: "Info & News", sub: "Actualités et annonces", text: "Aucune actualité pour l'instant." },
   discover: { title: "Découvrir", sub: "Modpacks, mods, shaders et serveurs", text: "Le catalogue (Modrinth) arrivera dans une prochaine version." },
@@ -648,7 +648,7 @@ export function Wecraft() {
       <div className="vhead">
         <div>
           <h2>WeCraft</h2>
-          <div className="sub">{t("Ton launcher Minecraft : instances, modpacks et outils")}</div>
+          <div className="sub">{t("Instances, modpacks et outils")}</div>
         </div>
       </div>
       <div className="qa">
@@ -770,7 +770,7 @@ export function Wecraft() {
             ))}
           </select>
         </div>
-        <p className="faint wc-hint">{t("Glisse une carte pour la ranger (dans un groupe ou entre deux cartes). Ctrl+clic ou la case : sélectionner ; Maj+clic : une plage ; Maj + glisser : toutes les cartes survolées.")}</p>
+        <p className="faint wc-hint">{t("Glisse pour ranger · Ctrl/Maj pour sélectionner.")}</p>
         <div className="wc-all" onPointerDown={onPointerDown} onClickCapture={onClickCapture}>
           {sections.map(section)}
         </div>
@@ -939,7 +939,7 @@ export function PinsPage() {
         </div>
       </div>
       <p className="muted" style={{ fontSize: "13px", margin: "0 0 12px" }}>
-        {t("Glisse une instance sur une autre pour créer un groupe (ici, dans la barre principale ou dans la barre séparée). Glisse-la dans la zone vide pour la sortir d'un groupe ou la mettre à la fin.")}
+        {t("Glisse sur une autre pour grouper, dans le vide pour sortir.")}
       </p>
       <div className="pins2" data-pin-zone="1">
         {nav.pins.map((p) =>

@@ -122,7 +122,7 @@ export function Pop() {
               ))}
           </div>
           <div className="pfoot">
-            <small>{t("Glisse une instance hors du groupe pour l'en sortir.")}</small>
+            <small>{t("Glisse hors du groupe pour sortir")}</small>
             <button className="btn sm" data-act="dissolve" data-gid={g.id}>
               {t("Dissoudre")}
             </button>
@@ -164,7 +164,7 @@ export function Pop() {
               </span>
             )}
           </div>
-          <small className="faint">{t("Glisse une instance sur une autre pour créer un groupe.")}</small>
+          <small className="faint">{t("Glisse sur une autre pour grouper")}</small>
         </>
       ) : null}
     </div>
@@ -315,7 +315,7 @@ function FriendsPanel() {
       <div className="fr-share">
         <span>
           <b>{t("Montrer mon statut à mes amis")}</b>
-          <small className="faint">{t("Ils voient si tu es en ligne ou absent, et à quoi tu joues (event ou modpack). Coupé : tu apparais hors ligne.")}</small>
+          <small className="faint">{t("Statut et jeu visibles · coupé : hors ligne")}</small>
         </span>
         <button
           className="toggle"
@@ -571,7 +571,7 @@ export function DiscordAsk({ open, onAnswer }: { open: boolean; onAnswer: (on: b
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
           <p style={{ fontSize: "13.5px" }}>{t("Afficher sur votre profil Discord ce que vous faites dans ReLaunch ?")}</p>
           <p className="muted" style={{ fontSize: "13px" }}>
-            {t("Vos amis Discord verraient le nom de l'instance lancée, sa version de Minecraft, son loader et la durée de jeu. Ce réglage se change à tout moment dans Paramètres, Comportement. La question sera reposée après chaque mise à jour.")}
+            {t("Tes amis Discord verraient l'instance, sa version et ta durée de jeu. Modifiable dans Paramètres.")}
           </p>
         </div>
         <div className="mfoot">
@@ -602,7 +602,7 @@ export function DeleteConfirm() {
           <h3 id="delTitle">{`${t("Supprimer")} « ${del?.n ?? ""} » ?`}</h3>
         </header>
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "10px", fontSize: "13.5px" }}>
-          <p>{t("Le dossier et tout son contenu (mods, mondes, captures) partent à la corbeille de Windows : tu pourras les récupérer.")}</p>
+          <p>{t("Tout le dossier part à la corbeille (récupérable).")}</p>
           {del && del.s !== "WeCraft" ? <p className="muted">{`${t("Cette instance vient de")} ${del.s} : ${t("elle disparaîtra aussi de")} ${del.s}.`}</p> : null}
         </div>
         <div className="mfoot">

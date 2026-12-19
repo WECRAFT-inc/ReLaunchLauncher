@@ -6,7 +6,7 @@ import { useApp } from "./ctx";
 import { BASE_THEMES, cleanRotation, ROT_FADES, ROT_INTERVALS, THEME_COLORS, THEME_NAMES, type BaseTheme } from "./theme";
 import { Ic } from "./Ic";
 import { LogsTab } from "./Logs";
-import { BARSIZES, BG_FORMATS, bgFmtOf, dockSide, gapsOf, GAP_DEF, NAVINFO, occupied, pinCount, PRESETS, profPlace, type NavConfig, type Side } from "./model";
+import { BARSIZES, BG_FORMATS, MICROSOFT_LOCKED, bgFmtOf, dockSide, gapsOf, GAP_DEF, NAVINFO, occupied, pinCount, PRESETS, profPlace, type NavConfig, type Side } from "./model";
 import { LANGS, t } from "./i18n";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
@@ -153,7 +153,7 @@ function PinMgr() {
             <div className="setrow">
               <span>
                 <b>{t("Bord")}</b>
-                <small>{t("Les bords occupés par la barre d'action sont bloqués")}</small>
+                <small>{t("Bords de la barre d'action bloqués")}</small>
               </span>
               <span className="chips">
                 {sides.map((sd) => {
@@ -305,10 +305,10 @@ function NavTab() {
         <div className="presets">
           {(
             [
-              ["minimal", "Minimaliste", "WeCraft, ReLaunch, WeLive, Créer un WePack, Shop et Réglages."],
+              ["minimal", "Minimaliste", "L'essentiel"],
               ["condensed", "Condensé", "Les mêmes boutons, serrés, sans séparateurs."],
-              ["all", "Toutes les features", "Toutes les sections à gauche, épingles dans une barre à droite."],
-              ["split", "Réparti", "Espaces en haut, outils à gauche, barres séparées, épingles à droite."],
+              ["all", "Toutes les features", "Tout à gauche, épingles à droite"],
+              ["split", "Réparti", "Barres séparées, épingles à droite"],
             ] as const
           ).map((p) => {
             const P = PRESETS[p[0]]!();
@@ -341,7 +341,7 @@ function NavTab() {
           <div className="setrow">
             <span>
               <b>{t("Nombre de barres")}</b>
-              <small>{t("Une seule barre, ou deux barres pour répartir les boutons")}</small>
+              <small>{t("Une ou deux barres")}</small>
             </span>
             <span className="chips">
               <button className="chip" data-act="navCount" data-n="1" aria-pressed={tf(nav.mode === "single")}>
@@ -354,7 +354,7 @@ function NavTab() {
           </div>
           {nav.mode === "single" ? (
             <>
-              <p>{t("Le logo (blanc) ouvre l'accueil. Ton profil (orange) reste en haut à droite.")}</p>
+              <p>{t("Logo : accueil · profil en haut à droite.")}</p>
               <div className="layouts">{singles.map((x) => layBtn({ mode: "single", single: x[0], h: "top", v: "left", junction: "logo" }, x[1]))}</div>
             </>
           ) : (
@@ -370,7 +370,7 @@ function NavTab() {
                 <div className="layouts">{joinedL.map((c) => layBtn(c, `${FR[c.h]} + ${FR[c.v].toLowerCase()}`, `jonction : ${c.junction === "logo" ? "logo" : "profil"}`))}</div>
               ) : (
                 <>
-                  <p>{t("En haut et en bas, à gauche et à droite, ou sur deux bords voisins sans se toucher. Le logo est sur la première barre.")}</p>
+                  <p>{t("Deux bords au choix · logo sur la première barre.")}</p>
                   <div className="layouts">{freeL.map((c) => layBtn(c, `${FR[c.h]} + ${FR[c.v].toLowerCase()}`))}</div>
                 </>
               )}
@@ -378,8 +378,7 @@ function NavTab() {
           )}
           <h3 style={{ marginTop: "8px" }}>{t("Sections")}</h3>
           <p>
-            {"Choisis ce qui s'affiche et dans quel ordre. Glisse une ligne ou utilise les flèches. Tout ce qui suit « Espace flexible » va au bout de la barre ; Réglages reste toujours en dernier." +
-              (nav.mode === "double" ? " Indique sur quelle barre placer chaque section." : "")}
+            {t("Glisse ou utilise les flèches pour ordonner.")}
           </p>
           <div className={`navlist${drag ? " sorting" : ""}`} id="navlist" ref={listRef}>
             {previewOrder(nav.items.length, drag).map((i) => {
@@ -588,7 +587,7 @@ export function Settings() {
           </button>
         </div>
         <BetaRow />
-        <p className="faint" style={{ fontSize: "12.5px" }}>{t("Le détail des vérifications est dans Réglages > Logs (origine « Mises à jour »).")}</p>
+        <p className="faint" style={{ fontSize: "12.5px" }}>{t("Détail : Réglages > Logs.")}</p>
       </div>
     );
   } else if (ui.setTab === "apparence") {
@@ -702,7 +701,7 @@ export function Settings() {
       <>
         <div className="grp">
           <h3>{t("Encarts d'actualité")}</h3>
-          <p>Les encarts s'affichent en bas à droite de l'accueil. Toutes les actualités restent aussi dans Info &amp; News et le menu cloche.</p>
+          <p>{t("En bas à droite de l'accueil.")}</p>
         </div>
         <div className="setrow">
           <span>
@@ -717,7 +716,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Bouton « Reprendre »")}</b>
-            <small>{t("Relance la dernière instance ou le dernier serveur")}</small>
+            <small>{t("Relance la dernière instance")}</small>
           </span>
           <button className="toggle" role="switch" aria-checked={tf(home.resume)} data-act="resumeTgl" aria-label={t("Bouton Reprendre")}></button>
         </div>
@@ -911,7 +910,7 @@ function AccountGroup() {
       <>
       <div className="grp">
         <h3>{t("Compte ReLink")}</h3>
-        <p>{t("Facultatif pour jouer : un compte ReLink sert aux skins, à la boutique, aux quêtes, à l'envoi de ton skin Minecraft et aux events.")}</p>
+        <p>{t("Facultatif : skins, boutique, quêtes et events.")}</p>
         <div className="card updcard">
           <span className="updcard-ic"><Ic n="relink" /></span>
           <span className="updcard-txt">
@@ -945,12 +944,12 @@ function AccountGroup() {
           </span>
         </div>
         {account.offline ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Service ReLink injoignable : informations du dernier contrôle.")}</p> : null}
-        {!account.persisted ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Chiffrement système indisponible : ta session ne sera pas gardée après la fermeture de ReLaunch.")}</p> : null}
+        {!account.persisted ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Session non gardée après fermeture (chiffrement indisponible).")}</p> : null}
       </div>
       <AccountPicker verified={!!u.minecraftVerified} linkedName={u.minecraftName} />
       <div className="grp">
         <h3>{t("Skin Minecraft")}</h3>
-        <p>{t("Le skin de ton personnage, envoyé à ReLink. Image PNG de 64 × 64 pixels.")}</p>
+        <p>{t("PNG 64 × 64, envoyé à ReLink.")}</p>
         <div className="setrow">
           <span style={{ display: "flex", gap: "14px", alignItems: "center" }}>
             {img ? <img src={img} alt={t("Ton skin Minecraft")} width={64} height={64} style={{ imageRendering: "pixelated", borderRadius: "6px", background: "rgba(255,255,255,.06)" }} /> : <span className="faint">{account.minecraftSkin ? t("Aperçu indisponible") : t("Aucun skin envoyé")}</span>}
@@ -981,7 +980,7 @@ function AccountGroup() {
             <li>{t("dans tes instances moddées pour lesquelles le mod de skins compatible existe (installé automatiquement au lancement, sauf si tu le désactives dans Réglages > Jeu) ;")}</li>
             <li>{t("sur les serveurs et les versions où le plugin de skins compatible existe.")}</li>
           </ul>
-          <p className="faint" style={{ margin: "6px 0 0" }}>{t("Ailleurs (Minecraft vanilla, serveurs sans le plugin), c'est le skin de ton compte Microsoft qui s'affiche. Si ton compte Microsoft est connecté dans ReLaunch, le skin envoyé y est aussi appliqué : il est alors visible partout.")}</p>
+          <p className="faint" style={{ margin: "6px 0 0" }}>{t("Ailleurs, c'est le skin de ton compte Microsoft.")}</p>
         </div>
       </div>
     </>
@@ -1017,9 +1016,9 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
     void window.wecraft.microsoft.setOpenOfficial(next).then((ok) => (ok ? setOfficial(next) : toast(t("Réglage non enregistré."))));
   };
   return (
-    <div className="grp">
+    <div className={MICROSOFT_LOCKED ? "grp locked" : "grp"} aria-disabled={MICROSOFT_LOCKED || undefined} title={MICROSOFT_LOCKED ? t("Indisponible pour le moment") : undefined}>
       <h3>{t("Compte Minecraft (Microsoft)")}</h3>
-      <p>{t("Facultatif : ReLaunch fonctionne sans. Connecté, ReLaunch démarre le jeu lui-même sans ouvrir le launcher officiel ; sinon, le launcher officiel s'ouvre et vérifie ton compte. La toute première liaison de ton compte Microsoft à ReLink rapporte 1000 Éclats (une seule fois). Tu ne te reconnectes que si Microsoft le redemande (environ 3 mois sans jouer, mot de passe changé).")}</p>
+      <p>{MICROSOFT_LOCKED ? t("Indisponible pour le moment.") : t("Facultatif · 1000 Éclats à la première liaison.")}</p>
       <div className="setrow">
         <span>
           <b>{ms?.connected ? ms.profile?.name : ms?.loginPending || busy ? t("Accepte la connexion dans ton navigateur…") : t("Non connecté")}</b>
@@ -1039,13 +1038,13 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
         </span>
         <span className="row" style={{ gap: "8px" }}>
           {ms?.connected ? (
-            <button className="btn sm" disabled={busy} onClick={() => done(window.wecraft.microsoft.logout())}>{t("Se déconnecter")}</button>
+            <button className="btn sm" disabled={busy || MICROSOFT_LOCKED} onClick={() => done(window.wecraft.microsoft.logout())}>{t("Se déconnecter")}</button>
           ) : (
-            <button className="btn sm pri" disabled={busy || !!ms?.loginPending || ms?.available === false} onClick={() => done(window.wecraft.microsoft.login())}>{t("Se connecter avec Microsoft")}</button>
+            <button className="btn sm pri" disabled={MICROSOFT_LOCKED || busy || !!ms?.loginPending || ms?.available === false} onClick={() => done(window.wecraft.microsoft.login())}>{t("Se connecter avec Microsoft")}</button>
           )}
         </span>
       </div>
-      {ms && !ms.persisted ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Chiffrement système indisponible : la connexion Microsoft ne sera pas gardée après la fermeture de ReLaunch.")}</p> : null}
+      {ms && !ms.persisted ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Connexion non gardée après fermeture (chiffrement indisponible).")}</p> : null}
       <div className="setrow">
         <span>
           <b>{t("Ouvrir le launcher officiel pour jouer")}</b>
@@ -1059,7 +1058,7 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
           className="toggle"
           role="switch"
           aria-checked={tf(!ms?.connected || official === true)}
-          disabled={official === null || !ms?.connected}
+          disabled={MICROSOFT_LOCKED || official === null || !ms?.connected}
           onClick={flip}
           aria-label={t("Ouvrir le launcher officiel pour jouer")}
         ></button>
@@ -1171,7 +1170,7 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
   return (
     <div className="grp">
       <h3>{t("Compte hors-ligne")}</h3>
-      <p>{t("Joue avec un simple pseudo, sans compte Microsoft : le jeu démarre directement et rien n'est envoyé à Mojang pour jouer. Le pseudo est vérifié par ReLink : refusé s'il appartient à un compte Minecraft officiel ou à un autre joueur ReLink. Le premier pseudo est libre ; ensuite tu ne peux plus en changer pendant 90 jours. Important : un compte hors-ligne ne peut jouer que dans les events qui l'acceptent (réglé par le staff) ; tu y es connecté automatiquement au serveur de l'event. Pour toutes les autres instances, repasse sur ton compte Microsoft.")}</p>
+      <p>{t("Pseudo sans compte Microsoft · events qui l'acceptent seulement · changement tous les 90 jours.")}</p>
       <div className="setrow">
         <span>
           <b>{st?.name && st.active ? `${st.name} · ${t("utilisé pour jouer")}` : st?.name ? st.name : t("Aucun pseudo enregistré")}</b>
@@ -1200,7 +1199,7 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
           {st?.name ? <button className="btn sm" disabled={busy || locked || needLogin} onClick={forget}>{t("Oublier")}</button> : null}
         </span>
       </div>
-      {needLogin ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Connecte-toi à ReLink pour choisir, changer ou oublier ton pseudo hors-ligne.")}</p> : null}
+      {needLogin ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Connecte-toi à ReLink d'abord.")}</p> : null}
       {locked && st?.lockedUntil != null && !problem ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Pseudo verrouillé : changement possible à partir du {d}.", { d: new Date(st.lockedUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) })}</p> : null}
       {problem ? <p role="alert" style={{ fontSize: "12.5px", color: "#ff8a8a" }}>{problem}</p> : null}
     </div>
@@ -1319,12 +1318,12 @@ function SkinsGroup() {
   return (
     <div className="grp">
       <h3>{t("Skins du launcher")}</h3>
-      <p>{t("Un skin change tout le launcher : fond animé, typographie, barres, cadres, bouton Jouer, transitions, écran de lancement. Les skins publiés par l'équipe arrivent sans mettre à jour ReLaunch.")}</p>
+      <p>{t("Change tout l'aspect du launcher.")}</p>
       <div className="skins">
         <div className="skinc" aria-pressed={cur ? "false" : "true"}>
           <span className="pv"></span>
           <b>{t("Classique")}</b>
-          <small>{t("Le launcher de base, avec ton style et ton thème de couleurs.")}</small>
+          <small>{t("Le launcher de base")}</small>
           <span className="row">
             <button className="btn sm" disabled={!cur} onClick={() => use("")}>
               {cur ? t("Utiliser") : t("Utilisé")}
@@ -1405,7 +1404,7 @@ function SkinsGroup() {
         <button className="btn sm" disabled={busy === "local"} onClick={() => run("local", window.wecraft.skins.importLocal())}>
           {t("Aperçu d'un fichier skin (.rlskin)…")}
         </button>
-        <small className="faint">{t("Pour créer et tester un skin avant de l'envoyer dans le panneau d'administration.")}</small>
+        <small className="faint">{t("Tester un skin avant envoi")}</small>
       </div>
     </div>
   );
@@ -1443,7 +1442,7 @@ function RotationGroup() {
         {rot.list.map((t, i) => row(t as BaseTheme, true, i))}
         {others.map((t) => row(t, false, -1))}
       </div>
-      {rot.list.length < 2 ? <small className="cr-bad">{t("Choisis au moins deux thèmes pour la rotation.")}</small> : null}
+      {rot.list.length < 2 ? <small className="cr-bad">{t("Choisis au moins deux thèmes.")}</small> : null}
       <div className="rot-opts">
         <span className="chips">
           {ROT_INTERVALS.map((n) => (
@@ -1503,7 +1502,7 @@ function ShadersGroup() {
           <ComboInput value={p.secondary ?? ""} options={known} placeholder="BSL" disabled={!p.on} onCommit={(v) => save({ ...p, secondary: v || null })} />
         </label>
       </div>
-      <small className="faint">{known.length ? t("Shaders trouvés dans tes instances : {n}.", { n: known.length }) : t("Aucun shader trouvé dans tes instances pour l'instant (Découvrir > Shaders).")}</small>
+      <small className="faint">{known.length ? t("Shaders trouvés dans tes instances : {n}.", { n: known.length }) : t("Aucun shader (Découvrir > Shaders)")}</small>
     </div>
   );
 }

@@ -86,7 +86,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             </span>
             <span className="imp-txt">
               <b>{t("Fichier .mrpack ou .rlpack")}</b>
-              <small className="muted">{t("Modpack Modrinth (Prism, autres launchers) ou pack ReLaunch envoyé par un ami. Chaque fichier est téléchargé et vérifié dans une nouvelle instance ; les mods qui ne viennent ni de Modrinth ni de WeCraft te sont montrés avant installation.")}</small>
+              <small className="muted">{t(".mrpack ou .rlpack · fichiers vérifiés")}</small>
             </span>
             <button className="btn sm pri" onClick={pick} disabled={busy}>
               {t("Choisir un fichier")}

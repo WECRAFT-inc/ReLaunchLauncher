@@ -469,3 +469,6 @@ export function saveGroups(g: InstGroup[]): void {
 }
 /** Groupe « Inactives » (créé au premier « Ranger comme inactive »). */
 export const INACTIVE_ID = "inactive";
+
+/** Connexion Microsoft dans ReLaunch bloquée pour le moment (Réglages > Compte grisé, pas d'invitation sur l'accueil). */
+export const MICROSOFT_LOCKED: boolean = true;

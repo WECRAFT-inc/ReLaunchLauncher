@@ -87,7 +87,7 @@ export function EventEditor({ id, onClose }: { id: string | null; onClose: () =>
               </div>
                 </>
               ) : (
-                <p className="faint" style={{ fontSize: "12.5px" }}>{t("Pack d'event : les packs de ressources sont imposés, seuls les shaders peuvent être changés.")}</p>
+                <p className="faint" style={{ fontSize: "12.5px" }}>{t("Pack d'event : seuls les shaders se changent.")}</p>
               )}
               <span className="row" style={{ gap: "8px", justifyContent: "flex-start" }}>
                 <button
@@ -156,7 +156,7 @@ export function RelaunchEvents() {
             ))}
           </div>
         ) : (
-          <p className="faint" style={{ fontSize: "13px" }}>{t("Aucun modpack d'événement installé sur ce PC. Leurs modpacks apparaîtront ici, avec « Modifier » pour choisir tes shaders.")}</p>
+          <p className="faint" style={{ fontSize: "13px" }}>{t("Aucun modpack d'event installé.")}</p>
         )}
       </div>
     </>

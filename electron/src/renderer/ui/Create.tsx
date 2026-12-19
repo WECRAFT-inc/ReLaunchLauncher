@@ -157,7 +157,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                     <Ic n="upload" />
                   </span>
                   <b>{t("Importer")}</b>
-                  <small>{t("Depuis Prism, CurseForge ou un autre launcher")}</small>
+                  <small>{t("Depuis un autre launcher")}</small>
                 </button>
               </div>
             </div>
@@ -210,7 +210,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                       </option>
                     ))}
                   </select>
-                  {!versions ? <small className="faint">{t("Liste des versions de Minecraft inaccessible : vérifiez votre connexion.")}</small> : null}
+                  {!versions ? <small className="faint">{t("Versions indisponibles : vérifie ta connexion.")}</small> : null}
                 </label>
                 {loader !== "Vanilla" ? (
                   <div className="field">

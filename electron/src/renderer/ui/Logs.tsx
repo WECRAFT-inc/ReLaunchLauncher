@@ -106,8 +106,8 @@ export function LogsTab() {
           {t("Ouvrir le dossier des logs")}
         </button>
       </div>
-      {data?.truncated ? <small className="faint">{t("Seule la fin des journaux est lue (les plus anciennes lignes sont dans les fichiers).")}</small> : null}
-      <small className="faint">{t("* niveau déduit du message (journaux de lancement et de mises à jour, écrits sans niveau).")}</small>
+      {data?.truncated ? <small className="faint">{t("Fin des journaux seulement")}</small> : null}
+      <small className="faint">{t("* niveau déduit du message")}</small>
       {!data ? (
         <div className="empty">{t("Lecture des journaux…")}</div>
       ) : !filtered.length ? (

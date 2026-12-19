@@ -247,7 +247,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
             </button>
             <div>
               <h2>{t("Ajouter du contenu")}</h2>
-              <div className="sub">{`${fi.n} · ${[fi.l, fi.lv].filter(Boolean).join(" ")} ${fi.v || "?"} · ${t("seuls les contenus compatibles sont proposés")}`}</div>
+              <div className="sub">{`${fi.n} · ${[fi.l, fi.lv].filter(Boolean).join(" ")} ${fi.v || "?"} · ${t("contenus compatibles")}`}</div>
             </div>
           </div>
         </div>
@@ -255,7 +255,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
         <div className="vhead">
           <div>
             <h2>{t("Parcourir du contenu")}</h2>
-            <div className="sub">{t("Modpacks, mods, packs de ressources et shaders de Modrinth")}</div>
+            <div className="sub">{t("Contenus Modrinth")}</div>
           </div>
         </div>
       )}
@@ -393,9 +393,9 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                 ) : null}
               </div>
               {fi ? <small className="faint">{`Résultats compatibles avec « ${fi.n} » : Minecraft ${fi.v || "?"}${tab === "mod" ? ` · ${fi.l}` : ""}.`}</small> : tab === "mod" ? <small className="faint">{`Résultats compatibles avec Mon modpack : Minecraft ${mp.mc || "?"} · ${mp.loader}.`}</small> : null}
-              {tab === "shader" ? <small className="faint">{t("Les shaders demandent Iris (Fabric, Quilt, NeoForge) ou OptiFine dans l'instance.")}</small> : null}
+              {tab === "shader" ? <small className="faint">{t("Shaders : Iris ou OptiFine requis")}</small> : null}
               {err ? <div className="empty">{err}</div> : null}
-              {!err && !hits.length && !searching ? <div className="empty">{tab === "mod" && !mp.mc ? "Liste des versions de Minecraft inaccessible : vérifiez votre connexion." : "Aucun résultat pour cette recherche."}</div> : null}
+              {!err && !hits.length && !searching ? <div className="empty">{tab === "mod" && !mp.mc ? "Versions indisponibles : vérifie ta connexion." : "Aucun résultat pour cette recherche."}</div> : null}
               {!err && total ? <small className="faint">{`${total.toLocaleString("fr-FR")} résultats`}</small> : null}
               <div className="mp-results">
                 {hits.map((h) => {
@@ -557,7 +557,7 @@ function PackPanel(p: {
       ) : null}
       {mp.extras?.some((x) => x.type === "shader") && !editing ? (
         <small className={mp.loader === "Forge" ? "cr-bad" : "faint"}>
-          {mp.loader === "Forge" ? t("Les shaders demandent Iris (Fabric, Quilt, NeoForge) : choisis un autre loader, Forge n'est pas pris en charge ici.") : t("Iris et Sodium sont ajoutés automatiquement pour les shaders.")}
+          {mp.loader === "Forge" ? t("Shaders : Iris requis, Forge non pris en charge") : t("Iris et Sodium ajoutés pour les shaders")}
         </small>
       ) : null}
       <div className="mp-rows">
@@ -576,13 +576,13 @@ function PackPanel(p: {
             </div>
           ))
         ) : (
-          <small className="faint">{mp.extras?.length ? t("Aucun mod choisi : Iris et Sodium seront ajoutés pour les shaders.") : t("Aucun mod pour l'instant : ajoute-en depuis l'onglet Mods, ou des packs de ressources et shaders.")}</small>
+          <small className="faint">{mp.extras?.length ? t("Iris et Sodium seront ajoutés") : t("Aucun contenu pour l'instant")}</small>
         )}
       </div>
       {p.confirm ? (
         <div className="mp-notice">
           <p>{`Chaque mod choisi est téléchargé dans sa dernière version sortie compatible avec Minecraft ${mp.mc} (${mp.loader}), en version stable si possible.`}</p>
-          <p className="muted">{t("Pour utiliser une autre version d'un mod, il faudra la chercher vous-même (bouton de la page Modrinth), puis la déposer dans le dossier « mods » de l'instance à la place du fichier d'origine.")}</p>
+          <p className="muted">{t("Autre version : à déposer toi-même dans « mods ».")}</p>
           <span className="row" style={{ justifyContent: "flex-end", gap: "8px" }}>
             <button className="btn sm" onClick={() => p.setConfirm(false)}>
               {t("Annuler")}
@@ -660,7 +660,7 @@ function InstInfoPanel({ id, refresh, job }: { id: string; refresh: number; job:
           </>
         ) : null}
       </dl>
-      {x.ev ? <small className="faint">{t("Événement : les mods sont imposés, seuls les packs de ressources et les shaders s'ajoutent.")}</small> : x.mp ? <small className="faint">{t("WePack : un mod ajouté ici entre dans le modpack, avec ses dépendances.")}</small> : <small className="faint">{t("Les dépendances obligatoires d'un mod sont ajoutées avec lui. Une autre version d'un mod présent s'installe depuis l'onglet Versions de sa page (l'ancienne part à la corbeille).")}</small>}
+      {x.ev ? <small className="faint">{t("Event : mods imposés")}</small> : x.mp ? <small className="faint">{t("Ajouté au modpack, avec ses dépendances")}</small> : <small className="faint">{t("Dépendances ajoutées automatiquement")}</small>}
       <JobView job={job} />
       <span className="row" style={{ gap: "8px" }}>
         <button className="btn sm" data-act="openInst" data-id={x.id}>
