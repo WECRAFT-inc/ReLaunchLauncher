@@ -248,7 +248,7 @@ export function MusicSettingsGroup() {
         <div className="setrow">
           <span>
             <b>{t("Mini-lecteur")}</b>
-            <small>{t("Affiche le morceau en cours dans la barre quand une appli joue, avec lecture, pause, suivant et précédent.")}</small>
+            <small>{t("Morceau en cours et commandes dans la barre")}</small>
           </span>
           <button className="toggle" role="switch" aria-checked={tf(s?.enabled !== false)} disabled={!s} onClick={() => s && save({ enabled: !s.enabled })} aria-label={t("Mini-lecteur")}></button>
         </div>
@@ -256,7 +256,7 @@ export function MusicSettingsGroup() {
         <div className="setrow">
           <span>
             <b>{t("Partager ma musique avec mes amis")}</b>
-            <small>{t("Tes amis ReLink voient « Écoute … » sous ton pseudo. Rien n'est envoyé si ce réglage est coupé.")}</small>
+            <small>{t("« Écoute … » visible par tes amis ReLink")}</small>
           </span>
           <button className="toggle" role="switch" aria-checked={tf(s?.share === true)} disabled={!s || !s.enabled} onClick={() => s && save({ share: !s.share }, (n) => toast(n.share ? t("Tes amis voient maintenant ce que tu écoutes.") : t("Ta musique n'est plus partagée.")))} aria-label={t("Partager ma musique avec mes amis")}></button>
         </div>

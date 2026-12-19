@@ -197,7 +197,7 @@ function PinMgr() {
         <div className="setrow pins-link">
           <span>
             <b>{`${n} instance${n > 1 ? "s" : ""} épinglée${n > 1 ? "s" : ""}`}</b>
-            <small>{t("La liste, les groupes et l'ajout se gèrent dans la section « Instances épinglées » (aussi en double-cliquant sur la barre séparée, ou depuis WeCraft et Favoris).")}</small>
+            <small>{t("Se gère dans « Instances épinglées »")}</small>
           </span>
           <button className="btn sm pri" data-go="pins">
             {t("Gérer les instances épinglées")}
@@ -362,7 +362,7 @@ function NavTab() {
               <div className="setrow">
                 <span>
                   <b>{t("Barres reliées en angle")}</b>
-                  <small>{J ? "Les deux barres se rejoignent dans un coin, par le logo ou ton profil" : "Chaque barre reste sur son bord, sans toucher l'autre"}</small>
+                  <small>{J ? "Les barres se rejoignent dans un coin" : "Chaque barre reste sur son bord"}</small>
                 </span>
                 <button className="toggle" role="switch" aria-checked={tf(J)} data-act="navJoin" aria-label={t("Barres reliées en angle")}></button>
               </div>
@@ -581,7 +581,7 @@ export function Settings() {
           </span>
           <span className="updcard-txt">
             <b>{`${t("Version installée")} : ${appVer || "?"}`}</b>
-            <small>{t("ReLaunch vérifie les mises à jour à chaque démarrage. Une mise à jour n'est installée que si sa signature (clé de l'auteur) et son empreinte SHA-256 sont valides ; sinon elle est refusée et rien n'est remplacé.")}</small>
+            <small>{t("Installées seulement si signées et intactes")}</small>
           </span>
           <button className="btn pri updcard-btn" data-act="updCheck">
             {t("Rechercher une mise à jour")}
@@ -664,7 +664,7 @@ export function Settings() {
           <div className="setcol">
             <span>
               <b>{t("Format de l'image de fond")}</b>
-              <small>{t("Image de fond de l'instance choisie sur l'accueil. Un modpack d'événement garde toujours la sienne. Réglage propre à ce PC.")}</small>
+              <small>{t("Fond de l'accueil · propre à ce PC")}</small>
             </span>
             <div className="bgfmts" role="radiogroup" aria-label={t("Format de l'image de fond")}>
               {BG_FORMATS.map(([k, l, d]) => (
@@ -682,7 +682,7 @@ export function Settings() {
           <div className="setrow">
             <span>
               <b>{t("Animations")}</b>
-              <small>{t("Transitions et fondus de l'interface. Toujours réduites si Windows demande de réduire les animations.")}</small>
+              <small>{t("Transitions et fondus de l'interface")}</small>
             </span>
             <button className="toggle" role="switch" aria-checked={tf(pref.anim !== false)} data-act="animTgl" aria-label={t("Animations")}></button>
           </div>
@@ -706,38 +706,11 @@ export function Settings() {
         </div>
         <div className="setrow">
           <span>
-            <b>{t("Encarts affichés en même temps")}</b>
-            <small>{t("1 grand ou jusqu'à 5 plus petits")}</small>
-          </span>
-          <span className="chips">
-            {[1, 2, 3, 4, 5].map((k) => (
-              <button key={k} className="chip" data-act="carN" data-n={k} aria-pressed={tf(car.n === k)}>
-                {k}
-              </button>
-            ))}
-          </span>
-        </div>
-        <div className="setrow">
-          <span>
             <b>{t("Défilement automatique")}</b>
-            <small>Encarts de l'accueil et actualité à la une d'Info &amp; News · pause au survol</small>
+            <small>{t("Encarts et actu à la une · pause au survol")}</small>
           </span>
           <button className="toggle" role="switch" aria-checked={tf(car.auto)} data-act="carAuto" aria-label={t("Défilement automatique")}></button>
         </div>
-        {car.auto ? (
-          <div className="setrow">
-            <span>
-              <b>{t("Vitesse")}</b>
-              <small>{t("Temps passé sur chaque position")}</small>
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: "220px" }}>
-              <input type="range" min="3" max="15" step="1" defaultValue={car.speed} id="carSpd" aria-label={t("Vitesse du défilement")} onInput={(e) => app.editCar((c) => (c.speed = Number((e.target as HTMLInputElement).value)))} />
-              <b id="carSpdV" style={{ fontFamily: "var(--f-mono)", minWidth: "44px", textAlign: "right" }}>
-                {`${car.speed} s`}
-              </b>
-            </span>
-          </div>
-        ) : null}
         <div className="grp" style={{ marginTop: "6px" }}>
           <h3>{t("Démarrage")}</h3>
         </div>
@@ -793,7 +766,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Java")}</b>
-            <small>{t("Rien à installer : ReLaunch télécharge le Java de Mojang (vérifié fichier par fichier) adapté à chaque version, pour jouer comme pour installer Forge ou NeoForge.")}</small>
+            <small>{t("Java de Mojang, téléchargé et vérifié")}</small>
           </span>
         </div>
         <div className="setrow">
@@ -816,7 +789,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Langue")}</b>
-            <small>{t("Langue de l'interface. Les textes pas encore traduits restent en français.")}</small>
+            <small>{t("Textes non traduits laissés en français")}</small>
           </span>
           <span className="chips">
             {LANGS.map(([k, l]) => (
@@ -829,7 +802,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Recliquer sur la section ouverte")}</b>
-            <small>{t("Par exemple, recliquer sur Favoris quand Favoris est déjà affiché")}</small>
+            <small>{t("Recliquer sur la page déjà ouverte")}</small>
           </span>
           <span className="chips">
             {(
@@ -851,7 +824,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Statut Discord")}</b>
-            <small>{t("Affiche le jeu en cours sur ton profil Discord (désactivé par défaut ; l'appli Discord doit être ouverte)")}</small>
+            <small>{t("Jeu en cours sur ton profil Discord")}</small>
           </span>
           <button className="toggle" role="switch" aria-checked={tf(app.discordOn)} data-act="discord" aria-label={t("Statut Discord")}></button>
         </div>
@@ -861,7 +834,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Mises à jour")}</b>
-            <small>{t("Vérifiées au démarrage ; installées seulement si elles sont signées par l'auteur")}</small>
+            <small>{t("Vérifiées au démarrage, signées par l'auteur")}</small>
           </span>
           <button className="btn sm" data-settab="maj">
             {t("Ouvrir")}
@@ -943,7 +916,7 @@ function AccountGroup() {
           <span className="updcard-ic"><Ic n="relink" /></span>
           <span className="updcard-txt">
             <b>{account.loginPending || busy === "login" ? t("Accepte la connexion dans ton navigateur…") : t("Se connecter avec Discord")}</b>
-            <small>{t("Ton navigateur s'ouvre sur Discord. ReLaunch ne voit jamais ton mot de passe : il reçoit seulement ta session ReLink, chiffrée sur ce PC.")}</small>
+            <small>{t("ReLaunch ne voit jamais ton mot de passe")}</small>
           </span>
           <button className="btn pri updcard-btn" disabled={busy === "login" || account.loginPending} onClick={() => act("login", window.wecraft.account.login())}>
             {busy === "login" || account.loginPending ? t("En attente…") : t("Se connecter")}
@@ -1056,12 +1029,12 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
                 ? t("Connecté et lié à ton compte ReLink.")
                 : relink
                   ? t("Connecté ; liaison avec ReLink au prochain lancement.")
-                  : t("Connecté. Connecte-toi aussi à ReLink pour lier ton compte (1000 Éclats à la première liaison).")
+                  : t("Connecté · connecte-toi à ReLink pour lier")
               : verified
-                ? `${t("Lié à ReLink")} (${linkedName ?? ""}) ${t("depuis le site : connecte-toi ici pour jouer sans le launcher officiel.")}`
+                ? `${t("Lié à ReLink")} (${linkedName ?? ""}) ${t("depuis le site")}`
                 : ms && !ms.available
-                  ? t("Connexion Microsoft dans ReLaunch bientôt disponible : en attendant, le jeu passe par le launcher officiel, qui vérifie ton compte.")
-                  : t("Ton navigateur s'ouvre sur Microsoft. ReLaunch ne voit jamais ton mot de passe.")}
+                  ? t("Bientôt disponible · launcher officiel en attendant")
+                  : t("ReLaunch ne voit jamais ton mot de passe")}
           </small>
         </span>
         <span className="row" style={{ gap: "8px" }}>
@@ -1078,8 +1051,8 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
           <b>{t("Ouvrir le launcher officiel pour jouer")}</b>
           <small>
             {ms?.connected
-              ? t("Désactivé : ReLaunch lance directement le jeu avec ton compte Microsoft. Activé : comme avant, ReLaunch prépare le profil puis ouvre le launcher officiel.")
-              : t("Toujours activé tant que tu n'es pas connecté à Microsoft dans ReLaunch : le jeu passe par le launcher officiel.")}
+              ? t("Désactivé : ReLaunch lance le jeu lui-même")
+              : t("Activé tant que tu n'es pas connecté à Microsoft")}
           </small>
         </span>
         <button
@@ -1133,12 +1106,13 @@ function AccountPicker({ verified, linkedName, relink = true }: { verified: bool
   };
   return (
     <>
-      <div className="grp">
+      {/* Catégorie grisée : le type de compte ne se change pas pour l'instant (le choix enregistré reste appliqué). */}
+      <div className="grp locked" aria-disabled="true" title={t("Indisponible pour le moment")}>
         <h3>{t("Type de compte Minecraft")}</h3>
-        <p>{t("Choisis comment tu joues : avec ton compte Microsoft officiel, ou avec un simple pseudo hors-ligne.")}</p>
-        <div className="tabs" role="radiogroup" aria-label={t("Type de compte Minecraft")}>
-          <button className="chip" role="radio" aria-checked={tf(kind === "microsoft")} aria-pressed={kind === "microsoft"} disabled={busy} onClick={() => pick("microsoft")}>{t("Comptes Microsoft")}</button>
-          <button className="chip" role="radio" aria-checked={tf(kind === "offline")} aria-pressed={kind === "offline"} disabled={busy} onClick={() => pick("offline")}>{t("Comptes hors-ligne")}</button>
+        <p>{t("Indisponible pour le moment.")}</p>
+        <div className="tabs" role="radiogroup" aria-label={t("Type de compte Minecraft")} aria-disabled="true">
+          <button className="chip" role="radio" aria-checked={tf(kind === "microsoft")} aria-pressed={kind === "microsoft"} disabled onClick={() => pick("microsoft")}>{t("Comptes Microsoft")}</button>
+          <button className="chip" role="radio" aria-checked={tf(kind === "offline")} aria-pressed={kind === "offline"} disabled onClick={() => pick("offline")}>{t("Comptes hors-ligne")}</button>
         </div>
       </div>
       {kind === "offline" ? <OfflineGroup st={off} setSt={setOff} /> : kind === "microsoft" ? <MicrosoftGroup verified={verified} linkedName={linkedName} relink={relink} /> : null}
@@ -1201,7 +1175,7 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
       <div className="setrow">
         <span>
           <b>{st?.name && st.active ? `${st.name} · ${t("utilisé pour jouer")}` : st?.name ? st.name : t("Aucun pseudo enregistré")}</b>
-          <small>{st?.uuid ? `UUID : ${st.uuid}` : t("3 à 16 caractères : lettres, chiffres ou _ (majuscules et minuscules comptent).")}</small>
+          <small>{st?.uuid ? `UUID : ${st.uuid}` : t("3 à 16 caractères : lettres, chiffres ou _")}</small>
         </span>
         <span className="row" style={{ gap: "8px" }}>
           <input
@@ -1256,7 +1230,7 @@ function SkinModRow() {
     <div className="setrow">
       <span>
         <b>{t("Skin ReLink en jeu")}</b>
-        <small>{t("Installe automatiquement le mod de skins compatible (CustomSkinLoader, depuis Modrinth) dans tes instances moddées, pour voir ton skin ReLink en jeu. Sans effet en vanilla et dans les packs d'event (ils ont leur propre mod).")}</small>
+        <small>{t("Ton skin ReLink en jeu (instances moddées)")}</small>
       </span>
       <button className="toggle" role="switch" aria-checked={tf(on !== false)} disabled={on === null} onClick={flip} aria-label={t("Skin ReLink en jeu")}></button>
     </div>
@@ -1286,7 +1260,7 @@ function BetaRow() {
     <div className="setrow">
       <span>
         <b>{t("Participer à la bêta")}</b>
-        <small>{t("Reçois les nouvelles versions avant tout le monde. Elles sont signées comme les autres, mais peuvent contenir des bugs.")}</small>
+        <small>{t("Nouvelles versions en avance, bugs possibles")}</small>
       </span>
       <button className="toggle" role="switch" aria-checked={tf(on === true)} disabled={on === null} onClick={flip} aria-label={t("Participer à la bêta")}></button>
     </div>
@@ -1410,7 +1384,7 @@ function SkinsGroup() {
         <div className="setrow">
           <span>
             <b>{t("Code de déblocage")}</b>
-            <small>{`${t("Reçu pendant un event, pour un succès ou d'un partenaire.")} ${t("Tes éclats")} : ${eclats}`}</small>
+            <small>{`${t("Event, succès ou partenaire.")} ${t("Tes éclats")} : ${eclats}`}</small>
           </span>
           <span className="row" style={{ gap: "8px" }}>
             <input type="text" className="mono" value={code} maxLength={20} placeholder="ABCD-EFGH-JKLM" aria-label={t("Code de déblocage")} onChange={(e) => setCode(e.target.value)} style={{ width: "160px" }} />
@@ -1461,7 +1435,7 @@ function RotationGroup() {
       <div className="setrow">
         <span>
           <b>{t("Rotation des thèmes")}</b>
-          <small>{t("Passe d'un thème à l'autre avec un fondu des couleurs. Le thème enregistré reste celui choisi plus haut.")}</small>
+          <small>{t("Fondu d'un thème à l'autre")}</small>
         </span>
         <button className="toggle" role="switch" aria-checked={tf(rot.on)} data-act="rotTgl" aria-label={t("Rotation des thèmes")}></button>
       </div>
@@ -1515,7 +1489,7 @@ function ShadersGroup() {
       <div className="setrow">
         <span>
           <b>{t("Choisir le shader au lancement")}</b>
-          <small>{t("Parmi les shaders présents dans l'instance : le préféré, sinon le secondaire, sinon le choix déjà enregistré est gardé. Rien n'est téléchargé ni supprimé.")}</small>
+          <small>{t("Préféré, sinon secondaire · rien n'est téléchargé")}</small>
         </span>
         <button className="toggle" role="switch" aria-checked={tf(p.on)} aria-label={t("Choisir le shader au lancement")} onClick={() => save({ ...p, on: !p.on })}></button>
       </div>

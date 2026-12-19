@@ -8,6 +8,9 @@ import {
   checkUrl,
   downloadVerified,
   fetchJson,
+  FileLockedError,
+  replaceFile,
+  setLockRetryDelays,
   HttpError,
   IntegrityError,
   runLimited,
@@ -136,4 +139,39 @@ test("tâches limitées : toutes faites, première erreur remontée", async () =
   assert.equal(done.length, 6);
   assert.ok(peak <= 2);
   await assert.rejects(runLimited([1, 2, 3], 2, async (n) => { if (n === 2) throw new Error("x"); }), /x/);
+});
+
+test("fichier verrouillé (EPERM Windows) : nouveaux essais, puis fichier déjà bon gardé, sinon message clair", async () => {
+  setLockRetryDelays([1, 1, 1]);
+  try {
+    const { dir, cleanup } = tempDir("lock");
+    const tmp = path.join(dir, ".a.dll.1.part");
+    const dest = path.join(dir, "a.dll");
+    const locked = (n: number) => {
+      let calls = 0;
+      return async (a: string, b: string) => {
+        calls++;
+        if (calls <= n) throw Object.assign(new Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+        const { rename } = await import("node:fs/promises");
+        await rename(a, b);
+      };
+    };
+    // relâché au 3e essai (antivirus) : remplacé
+    writeFileSync(tmp, "neuf");
+    writeFileSync(dest, "ancien");
+    assert.equal(await replaceFile(tmp, dest, { sha1: sha1("neuf") }, locked(2)), true);
+    assert.equal(readFileSync(dest, "utf8"), "neuf");
+    // toujours verrouillé, mais le fichier en place est déjà le bon : rien à remplacer
+    writeFileSync(tmp, "neuf");
+    assert.equal(await replaceFile(tmp, dest, { sha1: sha1("neuf") }, locked(99)), false);
+    // toujours verrouillé et différent : erreur lisible, ancien fichier intact
+    writeFileSync(dest, "ancien");
+    await assert.rejects(replaceFile(tmp, dest, { sha1: sha1("neuf") }, locked(99)), (e: unknown) => e instanceof FileLockedError && /a\.dll/.test(e.message) && /Minecraft/.test(e.message));
+    assert.equal(readFileSync(dest, "utf8"), "ancien");
+    // autre erreur : transmise telle quelle, sans nouvel essai
+    await assert.rejects(replaceFile(tmp, dest, {}, async () => { throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" }); }), /ENOSPC/);
+    cleanup();
+  } finally {
+    setLockRetryDelays([100, 200, 300, 500, 800, 1200, 1500]);
+  }
 });

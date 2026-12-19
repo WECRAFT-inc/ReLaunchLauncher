@@ -787,3 +787,11 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 /* WeLive : carte hors ligne cliquable (page de la chaîne) */
 .favc.off-open { cursor: pointer; transition: transform .15s, border-color .15s; }
 .favc.off-open:hover, .favc.off-open:focus-visible { transform: translateY(-2px); border-color: color-mix(in srgb, var(--acc) 50%, var(--line)); }
+
+/* Bulle de lancement : un chemin long (sans espace) ou un message de plusieurs lignes ne sort plus de l'écran. */
+.launch { max-height: calc(100% - 32px); }
+.launch #lMsg { overflow-wrap: anywhere; word-break: break-word; max-height: min(40vh, 260px); overflow-y: auto; }
+
+/* Réglages : catégorie grisée (indisponible pour le moment). */
+.grp.locked { opacity: .5; filter: grayscale(1); }
+.grp.locked .chip { cursor: not-allowed; }

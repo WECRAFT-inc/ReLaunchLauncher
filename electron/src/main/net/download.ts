@@ -54,6 +54,49 @@ export class TooLargeError extends Error {
   }
 }
 
+/**
+ * Le fichier à remplacer est verrouillé par un autre programme (cas typique sous Windows : une DLL du Java de
+ * Mojang chargée par un Minecraft déjà ouvert, ou un antivirus qui analyse le fichier).
+ */
+export class FileLockedError extends Error {
+  constructor(readonly file: string, readonly code: string) {
+    super(`Le fichier « ${path.basename(file)} » est utilisé par un autre programme (souvent Minecraft déjà ouvert, ou l'antivirus) : ferme Minecraft et le launcher officiel, puis relance.`);
+    this.name = "FileLockedError";
+  }
+}
+
+/** Erreurs Windows d'un fichier verrouillé (ouvert, chargé ou analysé par un autre programme). */
+const LOCK_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+/** Attente entre deux essais de remplacement (remplaçable dans les tests). */
+export let lockRetryDelays: readonly number[] = [100, 200, 300, 500, 800, 1200, 1500];
+export function setLockRetryDelays(d: readonly number[]): void {
+  lockRetryDelays = d;
+}
+
+/**
+ * Remplace `dest` par `tmp`. Si Windows refuse parce que `dest` est verrouillé : nouveaux essais espacés
+ * (antivirus qui relâche le fichier), puis, si `dest` a déjà exactement le contenu attendu, rien à remplacer.
+ * Renvoie false dans ce dernier cas (le temporaire reste à supprimer par l'appelant).
+ */
+export async function replaceFile(tmp: string, dest: string, expected: Expected, rename: (a: string, b: string) => Promise<void> = fsp.rename): Promise<boolean> {
+  let code = "";
+  for (let i = 0; ; i++) {
+    try {
+      await rename(tmp, dest);
+      return true;
+    } catch (e) {
+      code = (e as NodeJS.ErrnoException)?.code ?? "";
+      if (!LOCK_CODES.has(code)) throw e;
+    }
+    if (i >= lockRetryDelays.length) break;
+    await new Promise((r) => setTimeout(r, lockRetryDelays[i]));
+  }
+  // Toujours verrouillé : acceptable seulement si le fichier en place est déjà le bon.
+  if (expected.sha1 && hexEq((await fileSha1(dest)) ?? "", expected.sha1)) return false;
+  throw new FileLockedError(dest, code);
+}
+
 /** Fonction fetch (remplaçable dans les tests). */
 export type FetchFn = (url: string, init: { redirect: "manual"; signal?: AbortSignal; headers?: Record<string, string> }) => Promise<Response>;
 
@@ -252,8 +295,7 @@ export async function downloadVerified(url: string, dest: string, expected: Expe
     if (expected.sha1 && !hexEq(sha1.digest("hex"), expected.sha1)) throw new IntegrityError(url, "empreinte SHA-1 différente");
     if (expected.sha256 && !hexEq(sha256.digest("hex"), expected.sha256)) throw new IntegrityError(url, "empreinte SHA-256 différente");
     if (expected.sha512 && !hexEq(sha512.digest("hex"), expected.sha512)) throw new IntegrityError(url, "empreinte SHA-512 différente");
-    await fsp.rename(tmp, dest);
-    renamed = true;
+    renamed = await replaceFile(tmp, dest, expected);
   } finally {
     if (!renamed) await fsp.unlink(tmp).catch(() => undefined);
   }
