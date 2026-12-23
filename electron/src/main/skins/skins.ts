@@ -8,15 +8,17 @@
 //
 // Provenance :
 // - ReLink : fichier téléchargé depuis le Worker, empreinte SHA-256 ET signature Ed25519 (clé publique
-//   épinglée ci-dessous, octets exacts du fichier) vérifiées AVANT de l'ouvrir ;
-// - aperçu local : fichier choisi par l'utilisateur sur son PC (pour créer et tester un skin), mêmes
+//   épinglée ci-dessous, octets exacts du fichier) vérifiées AVANT de l'ouvrir. L'archive et sa signature sont
+//   gardées telles quelles, revérifiées au chargement, et les images sont lues dedans : un dossier ajouté ou
+//   modifié à la main est ignoré ;
+// - aperçu local : fichier choisi sur le PC pour tester un skin, RÉSERVÉ aux comptes de l'équipe ; mêmes
 //   contrôles de contenu, marqué « non signé » ; le SVG y est refusé ;
 // - skin de saison : livré dans le launcher, présent seulement pendant sa période (voir seasonal.ts).
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { InstalledSkin, SkinManifest } from "../../shared/api";
-import { listZip, readEntry, safeRelPath } from "../modpacks/mrpack";
+import { listZip, readEntry, safeRelPath, type ZipEntry } from "../modpacks/mrpack";
 import { currentSeason, SEASONS, type SeasonEntry } from "./seasonal";
 
 export const SKIN_FORMAT = "relaunch-skin";
@@ -218,6 +220,8 @@ export interface SkinStoreDeps {
   fetchBytes?: (url: string, max: number) => Promise<Buffer>;
   assetUrl?: (assetId: string, signature: boolean) => string;
   publicKey?: string | null;
+  /** Aperçus locaux (non signés) permis : compte de l'équipe. Absent = non. */
+  allowLocal?: () => Promise<boolean>;
   /** Skins de saison livrés avec le launcher : dossier qui les contient, calendrier et date (tests). */
   seasonalDir?: string;
   seasons?: readonly SeasonEntry[];
@@ -227,7 +231,20 @@ export interface SkinStoreDeps {
 const KEY = /^(rl|local)-[a-z0-9-]{1,80}$/;
 const SEASON_KEY = /^season-([a-z0-9][a-z0-9-]{0,59})$/;
 
+const PACK = "pack.rlskin";
+const PACK_SIG = "pack.sig";
+const relinkKey = (id: string) => `rl-${id.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 80)}`;
+
+/** Archive signée dont la signature a été vérifiée pendant cette session. */
+interface VerifiedPack {
+  stamp: string;
+  sha256: string;
+  manifest: SkinManifest;
+  files: Map<string, { entry: ZipEntry; sha256: string }>;
+}
+
 export class SkinStore {
+  private readonly packs = new Map<string, VerifiedPack>();
   constructor(private readonly d: SkinStoreDeps) {}
   private get root() {
     return path.join(this.d.dataDir, "skins");
@@ -261,23 +278,52 @@ export class SkinStore {
     return out;
   }
 
-  /** Skins installés (manifeste revérifié à chaque lecture). */
+  private async localAllowed(): Promise<boolean> {
+    return (await this.d.allowLocal?.().catch(() => false)) === true;
+  }
+
+  /** Archive signée d'un skin ReLink : signature revérifiée si le fichier a changé ; null si elle n'est pas valable. */
+  private async verified(key: string): Promise<VerifiedPack | null> {
+    const file = path.join(this.root, key, PACK);
+    try {
+      const st = await stat(file);
+      if (!this.d.publicKey || st.size > MAX_PACK) return null;
+      const stamp = `${st.size}:${st.mtimeMs}`;
+      const known = this.packs.get(key);
+      if (known?.stamp === stamp) return known;
+      this.packs.delete(key);
+      const data = await readFile(file);
+      if (!verifyDetached(data, await readFile(path.join(this.root, key, PACK_SIG)), this.d.publicKey)) return null;
+      const { manifest, files } = await this.open(file, true);
+      const out: VerifiedPack = { stamp, sha256: createHash("sha256").update(data).digest("hex"), manifest, files: new Map() };
+      // empreinte de chaque fichier : l'archive peut encore changer sur le disque après cette vérification
+      for (const [rel, entry] of files) out.files.set(rel, { entry, sha256: createHash("sha256").update(await readEntry(file, entry, MAX_FILE)).digest("hex") });
+      if (!data.equals(await readFile(file))) return null; // remplacée pendant la lecture
+      this.packs.set(key, out);
+      return out;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Skins installés : signés (archive revérifiée), et aperçus locaux pour l'équipe seulement. */
   private async listInstalled(): Promise<InstalledSkin[]> {
     const out: InstalledSkin[] = [];
-    let names: string[] = [];
-    try {
-      names = (await readdir(this.root)).filter((n) => KEY.test(n));
-    } catch {
-      return [];
-    }
-    for (const key of names) {
+    const local = await this.localAllowed();
+    for (const key of await this.keys()) {
       try {
-        const dir = path.join(this.root, key);
-        const info = obj(JSON.parse(await readFile(path.join(dir, "install.json"), "utf8")));
-        const files = new Set<string>((Array.isArray(info["files"]) ? info["files"] : []).filter((x): x is string => typeof x === "string"));
-        const signed = info["signed"] === true;
-        const manifest = validateManifest(JSON.parse(await readFile(path.join(dir, "files", "skin.json"), "utf8")), (p) => files.has(p), signed);
-        out.push({ key, signed, source: key.startsWith("rl-") ? "relink" : "local", relinkId: typeof info["relinkId"] === "string" ? info["relinkId"] : null, sha256: String(info["sha256"] ?? ""), base: `app://wecraft/skin/${key}/`, manifest });
+        const base = `app://wecraft/skin/${key}/`;
+        const info = await this.info(key);
+        if (key.startsWith("rl-")) {
+          const p = await this.verified(key);
+          if (!p) continue;
+          const id = info["relinkId"];
+          out.push({ key, signed: true, source: "relink", relinkId: typeof id === "string" && relinkKey(id) === key ? id : null, sha256: p.sha256, base, manifest: p.manifest });
+        } else if (local) {
+          const files = new Set<string>((Array.isArray(info["files"]) ? info["files"] : []).filter((x): x is string => typeof x === "string"));
+          const manifest = validateManifest(JSON.parse(await readFile(path.join(this.root, key, "files", "skin.json"), "utf8")), (p) => files.has(p), false);
+          out.push({ key, signed: false, source: "local", relinkId: null, sha256: String(info["sha256"] ?? ""), base, manifest });
+        }
       } catch {
         // skin abîmé : ignoré (jamais appliqué)
       }
@@ -285,14 +331,40 @@ export class SkinStore {
     return out;
   }
 
-  /** Ouvre une archive .rlskin (déjà vérifiée si elle vient de ReLink) et l'installe sous `key`. */
-  async installArchive(file: string, key: string, signed: boolean, extra: Obj = {}): Promise<InstalledSkin> {
-    if (!KEY.test(key)) throw new SkinError("Nom de skin refusé.");
+  private async keys(): Promise<string[]> {
+    try {
+      return (await readdir(this.root)).filter((n) => KEY.test(n));
+    } catch {
+      return [];
+    }
+  }
+
+  private async info(key: string): Promise<Obj> {
+    return obj(JSON.parse(await readFile(path.join(this.root, key, "install.json"), "utf8")));
+  }
+
+  /**
+   * Skins ReLink installés par une version qui ne gardait pas l'archive signée : identifiants à retélécharger.
+   * Cette liste vient du disque : l'appelant refait tous les contrôles d'une installation normale.
+   */
+  async legacy(): Promise<string[]> {
+    const out: string[] = [];
+    for (const key of await this.keys()) {
+      if (!key.startsWith("rl-")) continue;
+      if (await stat(path.join(this.root, key, PACK)).catch(() => null)) continue;
+      const id = (await this.info(key).catch((): Obj => ({})))["relinkId"];
+      if (typeof id === "string" && relinkKey(id) === key) out.push(id);
+    }
+    return out;
+  }
+
+  /** Contrôle le contenu d'une archive .rlskin (chemins, types, tailles, skin.json). */
+  private async open(file: string, signed: boolean): Promise<{ manifest: SkinManifest; files: Map<string, ZipEntry> }> {
     const st = await stat(file);
     if (st.size > MAX_PACK) throw new SkinError("Fichier skin trop lourd (40 Mo au plus).");
     const { entries } = await listZip(file);
     if (entries.length > MAX_FILES) throw new SkinError("Trop de fichiers dans le skin.");
-    const files = new Map<string, (typeof entries)[number]>();
+    const files = new Map<string, ZipEntry>();
     let total = 0;
     for (const e of entries) {
       if (e.name.endsWith("/")) continue;
@@ -313,28 +385,43 @@ export class SkinStore {
     } catch {
       throw new SkinError("skin.json illisible.");
     }
-    const manifest = validateManifest(raw, (p) => files.has(p), signed);
+    return { manifest: validateManifest(raw, (p) => files.has(p), signed), files };
+  }
+
+  /** Installe une archive sous `key` : signée (signature à fournir), ou aperçu local. */
+  private async installArchive(file: string, key: string, signature: Buffer | null, extra: Obj = {}): Promise<InstalledSkin> {
+    if (!KEY.test(key)) throw new SkinError("Nom de skin refusé.");
+    const signed = signature !== null;
+    const { manifest, files } = await this.open(file, signed);
     const dir = path.join(this.root, key);
     const tmp = `${dir}.tmp`;
     await rm(tmp, { recursive: true, force: true });
-    await mkdir(path.join(tmp, "files"), { recursive: true });
-    for (const [rel, e] of files) {
-      const dest = path.join(tmp, "files", ...rel.split("/"));
-      await mkdir(path.dirname(dest), { recursive: true });
-      await writeFile(dest, await readEntry(file, e, MAX_FILE));
+    await mkdir(tmp, { recursive: true });
+    const data = await readFile(file);
+    if (signature) {
+      await writeFile(path.join(tmp, PACK), data);
+      await writeFile(path.join(tmp, PACK_SIG), signature);
+    } else {
+      for (const [rel, e] of files) {
+        const dest = path.join(tmp, "files", ...rel.split("/"));
+        await mkdir(path.dirname(dest), { recursive: true });
+        await writeFile(dest, await readEntry(file, e, MAX_FILE));
+      }
     }
-    const sha256 = createHash("sha256").update(await readFile(file)).digest("hex");
+    const sha256 = createHash("sha256").update(data).digest("hex");
     await writeFile(path.join(tmp, "install.json"), JSON.stringify({ signed, sha256, files: [...files.keys()], installedAt: new Date().toISOString(), ...extra }, null, 2));
     await rm(dir, { recursive: true, force: true });
     await rename(tmp, dir);
+    this.packs.delete(key);
     return { key, signed, source: key.startsWith("rl-") ? "relink" : "local", relinkId: typeof extra["relinkId"] === "string" ? extra["relinkId"] : null, sha256, base: `app://wecraft/skin/${key}/`, manifest };
   }
 
-  /** Aperçu local : fichier choisi sur ce PC (non signé). */
+  /** Aperçu local : fichier choisi sur ce PC (non signé), réservé à l'équipe. */
   async importLocal(file: string): Promise<InstalledSkin> {
+    if (!(await this.localAllowed())) throw new SkinError("L'aperçu d'un fichier skin est réservé à l'équipe ReLaunch.");
     const head = obj(await this.peek(file));
     const idv = typeof head["id"] === "string" && /^[a-z0-9][a-z0-9-]{1,59}$/.test(head["id"]) ? head["id"] : "skin";
-    return this.installArchive(file, `local-${idv}`, false);
+    return this.installArchive(file, `local-${idv}`, null);
   }
 
   private async peek(file: string): Promise<unknown> {
@@ -364,8 +451,7 @@ export class SkinStore {
     const tmp = path.join(dir, `${sha}.rlskin`);
     await writeFile(tmp, data);
     try {
-      const safeId = skin.id.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 80);
-      return await this.installArchive(tmp, `rl-${safeId}`, true, { relinkId: skin.id });
+      return await this.installArchive(tmp, relinkKey(skin.id), sig, { relinkId: skin.id });
     } finally {
       await rm(tmp, { force: true });
     }
@@ -403,11 +489,18 @@ export class SkinStore {
         return false;
       }
     }
+    const key = m[1]!;
     try {
-      const info = obj(JSON.parse(await readFile(path.join(this.root, m[1]!, "install.json"), "utf8")));
-      if (!Array.isArray(info["files"]) || !info["files"].includes(rel)) return false;
-      if (type === "image/svg+xml" && info["signed"] !== true) return false;
-      return { data: await readFile(path.join(this.root, m[1]!, "files", ...rel.split("/"))), type };
+      if (key.startsWith("rl-")) {
+        const f = (await this.verified(key))?.files.get(rel);
+        if (!f) return false;
+        const data = await readEntry(path.join(this.root, key, PACK), f.entry, MAX_FILE);
+        return createHash("sha256").update(data).digest("hex") === f.sha256 ? { data, type } : false;
+      }
+      if (!(await this.localAllowed()) || type === "image/svg+xml") return false;
+      const files = (await this.info(key))["files"];
+      if (!Array.isArray(files) || !files.includes(rel)) return false;
+      return { data: await readFile(path.join(this.root, key, "files", ...rel.split("/"))), type };
     } catch {
       return false;
     }

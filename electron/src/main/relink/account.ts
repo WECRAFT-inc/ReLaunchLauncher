@@ -47,6 +47,8 @@ interface Saved {
   expiresAt: string | null;
   me: Me | null;
   checkedAt: number | null;
+  /** Compte de l'équipe (permission admin.access, donnée par le Worker). */
+  team: boolean;
 }
 interface Me {
   launcherSkins: string[];
@@ -153,6 +155,7 @@ export class RelinkAccount {
         expiresAt: typeof o["expiresAt"] === "string" ? o["expiresAt"] : null,
         me: o["me"] ? decodeMe({ user: o["user"], launcherSkins: meO["launcherSkins"], minecraftSkin: meO["minecraftSkin"] }).me : null,
         checkedAt: typeof o["checkedAt"] === "number" ? o["checkedAt"] : null,
+        team: o["team"] === true,
       };
     } catch {
       this.saved = null; // pas de session, fichier illisible ou chiffré pour un autre compte Windows
@@ -192,6 +195,7 @@ export class RelinkAccount {
       loginPending: !!this.pending,
       launcherSkins: s?.me?.launcherSkins ?? [],
       minecraftSkin: s?.me?.minecraftSkin ? { model: s.me.minecraftSkin.model, sha256: s.me.minecraftSkin.sha256 } : null,
+      team: s?.team === true,
       persisted: this.d.secrets.isEncryptionAvailable(),
       error: this.lastError,
     };
@@ -332,6 +336,9 @@ export class RelinkAccount {
     if (!this.saved) return this.state();
     try {
       const d = decodeMe(await this.call("GET", "/launcher/me", { auth: true }));
+      // rôle : service séparé, facultatif (en cas d'échec, on garde ce qui était connu)
+      const role = await this.call("GET", "/site/me", { auth: true, timeout: 8000 }).catch(() => null);
+      if (this.saved && role) this.saved.team = role["isAdmin"] === true;
       if (this.saved && d.user) {
         this.saved = { ...this.saved, user: d.user, me: d.me, expiresAt: d.expiresAt ?? this.saved.expiresAt, checkedAt: this.now() };
         await this.persist().catch(() => undefined);
@@ -400,7 +407,7 @@ export class RelinkAccount {
         const token = typeof auth["access_token"] === "string" && /^[A-Za-z0-9._-]{20,4096}$/.test(auth["access_token"]) ? auth["access_token"] : "";
         const user = decodeUser(auth["user"]);
         if (!token || !user) throw new AccountError("Réponse de connexion ReLink invalide.");
-        this.saved = { token, user, expiresAt: null, me: null, checkedAt: null };
+        this.saved = { token, user, expiresAt: null, me: null, checkedAt: null, team: false };
         await this.persist();
         return await this.refresh();
       } catch (e) {

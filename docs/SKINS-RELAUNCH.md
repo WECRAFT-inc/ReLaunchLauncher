@@ -100,7 +100,7 @@ Une valeur invalide fait refuser **tout le skin**, avec un message qui dit laque
    ```
    node tools/relaunch-skin.mjs pack tools/skin-exemple vague.rlskin
    ```
-3. Teste-la dans ReLaunch : Réglages, Apparence, « Aperçu d'un fichier skin (.rlskin)… ». Le skin est installé en aperçu local, non signé, et s'applique tout de suite.
+3. Teste-la dans ReLaunch, connecté avec un compte de l'équipe : Réglages, Apparence, « Aperçu d'un fichier skin (.rlskin)… ». Le skin est installé en aperçu local, non signé, et s'applique tout de suite.
 4. Signe-la, sur un PC de confiance, avec la clé privée correspondant à `RELAUNCH_SIGNING_PUBLIC_KEY` du Worker :
    ```
    set RELAUNCH_SIGNING_KEY=<clé privée Ed25519, 32 octets base64>
@@ -132,7 +132,10 @@ Côté launcher, la **clé publique** `RELAUNCH_SIGNING_PUBLIC_KEY` est épingl�
 ## 5. Sécurité, côté launcher
 
 - **Skin publié par ReLink :** SHA-256 comparé à celui annoncé, **puis** signature Ed25519 vérifiée avec la clé épinglée, **avant** l'ouverture de l'archive. Le booléen `signatureVerified` du serveur n'est pas pris en compte.
-- **Ouverture de l'archive :** chaque chemin, chaque type, chaque taille et chaque valeur de `skin.json` sont revérifiés. Le skin est extrait dans `%APPDATA%\.wecraft\skins\<clé>`.
+- **Ouverture de l'archive :** chaque chemin, chaque type, chaque taille et chaque valeur de `skin.json` sont revérifiés. Dans `%APPDATA%\.wecraft\skins\<clé>`, un skin ReLink est gardé sous forme d'archive signée (`pack.rlskin` et `pack.sig`), jamais extraite.
+- **Rien à la main :** la signature est revérifiée au chargement, et les images sont lues dans l'archive. Un dossier ajouté ou un fichier modifié à la main est ignoré, quoi que dise `install.json`.
+- **Aperçu local (non signé) :** réservé aux comptes de l'équipe (permission `admin.access`, lue par `GET /site/me`). Pour les autres, le bouton est absent et un skin `local-…` est ignoré.
+- **Anciennes installations :** un skin ReLink sans archive signée est retéléchargé une fois, avec les contrôles d'une installation normale.
 - **Fichiers du skin :** l'interface ne lit que les fichiers listés à l'installation, servis par `app://wecraft/skin/<clé>/…` avec leur type réel. Un SVG est servi avec une politique qui bloque tout script.
 - **Application :** le skin ne passe que par des variables CSS, des styles d'éléments précis et l'API Web Animations. Le skin ne fournit jamais de chaîne CSS ou HTML.
 

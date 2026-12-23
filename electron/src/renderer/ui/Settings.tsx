@@ -1413,12 +1413,14 @@ function SkinsGroup() {
           </span>
         </div>
       ) : null}
-      <div className="row" style={{ justifyContent: "flex-start", gap: "8px" }}>
-        <button className="btn sm" disabled={busy === "local"} onClick={() => run("local", window.wecraft.skins.importLocal())}>
-          {t("Aperçu d'un fichier skin (.rlskin)…")}
-        </button>
-        <small className="faint">{t("Tester un skin avant envoi")}</small>
-      </div>
+      {account?.team ? (
+        <div className="row" style={{ justifyContent: "flex-start", gap: "8px" }}>
+          <button className="btn sm" disabled={busy === "local"} onClick={() => run("local", window.wecraft.skins.importLocal())}>
+            {t("Aperçu d'un fichier skin (.rlskin)…")}
+          </button>
+          <small className="faint">{t("Tester un skin avant envoi")}</small>
+        </div>
+      ) : null}
     </div>
   );
 }

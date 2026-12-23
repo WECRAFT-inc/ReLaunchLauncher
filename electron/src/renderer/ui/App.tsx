@@ -206,6 +206,9 @@ export function App() {
       setSkinsRead(true);
     }, () => undefined);
   }, []);
+  // aperçus locaux : visibles seulement avec un compte de l'équipe
+  const team = account?.team === true;
+  useEffect(() => reloadSkins(), [team, reloadSkins]);
   // Le processus principal est la seule source de vérité du compte ReLink (session expirée, déconnectée depuis le site,
   // connexion terminée…) : l'interface n'en garde qu'une copie, relue ici sans réseau.
   const syncAccount = useCallback(() => {

@@ -919,6 +919,8 @@ export interface AccountState {
   /** Skins du launcher possédés (offerts, gagnés en event…). */
   launcherSkins: string[];
   minecraftSkin: { model: "classic" | "slim"; sha256: string } | null;
+  /** Compte de l'équipe : peut tester un fichier .rlskin non signé. */
+  team: boolean;
   /** false : pas de chiffrement système disponible, la session n'est pas gardée après fermeture. */
   persisted: boolean;
   error: string | null;

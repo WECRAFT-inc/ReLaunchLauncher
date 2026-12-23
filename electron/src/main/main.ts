@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import type { ModpackEditInfo, ModpackJob, ModpackSearch, ModpackStartResult, PackRowView, UpdateCheck, UpdateStatus } from "../shared/api";
 import type { LoaderVersionList } from "../shared/api";
-import type { AppInfo, DeleteResult, InstanceList, InvalidFileNotice, LaunchStartResult, LaunchStatus, SettingResult } from "../shared/api";
+import type { AppInfo, DeleteResult, InstanceList, InvalidFileNotice, LaunchStartResult, LaunchStatus, SettingResult, SkinResult } from "../shared/api";
 import { CHANNELS } from "../shared/channels";
 import { cleanMusicSettings, Settings } from "./config";
 import { loadXmcl } from "./install/xmcl";
@@ -370,6 +370,7 @@ async function start(): Promise<void> {
   skins = new SkinStore({
     dataDir: wecraftDataDir(env),
     seasonalDir: path.join(RENDERER_ROOT, "skins-saison"),
+    allowLocal: async () => (await acc.state()).team,
     publicKey: RELINK_SIGNING_PUBLIC_KEY,
     assetUrl: (assetId, signature) => rl.assetUrl(assetId, signature),
     fetchBytes: (url, max) => fetchBytes(url, max, {}, { allowedHosts: WORKER_HOSTS, signal: AbortSignal.timeout(60000), headers: { "User-Agent": ua } }),
@@ -813,7 +814,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
   return true;
 });
   
-  const noAccount = { loggedIn: false, user: null, expiresAt: null, offline: true, loginPending: false, launcherSkins: [], minecraftSkin: null, persisted: false, error: "Indisponible." };
+  const noAccount = { loggedIn: false, user: null, expiresAt: null, offline: true, loginPending: false, launcherSkins: [], minecraftSkin: null, team: false, persisted: false, error: "Indisponible." };
   /** Lie le compte Minecraft officiel connecté dans ReLaunch au compte ReLink (si les deux sont connectés). */
   const linkOfficial = async (): Promise<string | null> => {
     if (!account || !microsoft) return null;
@@ -1134,9 +1135,28 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     const dest = /\.rlpack$/i.test(r.filePath) ? r.filePath : `${r.filePath}.rlpack`;
     return modpacks.exportShared(instanceId, dest);
   });
-  handle(CHANNELS.skinsList, async () => (skins ? skins.list() : []));
+  // Skins installés avant que l'archive signée soit gardée : retéléchargés une fois (un essai toutes les 10 min au plus),
+  // avec les mêmes contrôles qu'une installation normale. La liste attend, pour ne pas faire perdre son skin au joueur.
+  const retried = new Map<string, number>();
+  let renewing: Promise<void> | null = null;
+  const renewLegacySkins = async () => {
+    const todo = ((await skins?.legacy()) ?? []).filter((id) => Date.now() - (retried.get(id) ?? 0) >= 600_000);
+    if (todo.length) await relink?.refresh().catch(() => undefined); // le fichier publié a pu changer
+    for (const id of todo) {
+      retried.set(id, Date.now());
+      const r = await installSkin(id);
+      if (!r.ok) void appLog?.warn("Skins", `Skin « ${id} » à retélécharger : ${r.message}`);
+    }
+  };
+  handle(CHANNELS.skinsList, async () => {
+    if (!skins) return [];
+    renewing ??= renewLegacySkins().catch(() => undefined).finally(() => (renewing = null));
+    await renewing;
+    return skins.list();
+  });
   handle(CHANNELS.skinsImport, async () => {
     if (!skins) return { ok: false, message: "Indisponible." };
+    if (!(await account?.state())?.team) return { ok: false, message: "L'aperçu d'un fichier skin est réservé à l'équipe ReLaunch." };
     const opts = { title: "Aperçu d'un skin ReLaunch (.rlskin)", properties: ["openFile" as const], filters: [{ name: "Skin ReLaunch", extensions: ["rlskin", "zip"] }] };
     const r = mainWindow ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts);
     if (r.canceled || !r.filePaths[0]) return { ok: false, message: "", canceled: true };
@@ -1146,7 +1166,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
       return { ok: false, message: e instanceof SkinError ? e.message : "Fichier skin illisible." };
     }
   });
-  handle(CHANNELS.skinsInstall, async (relinkId) => {
+  async function installSkin(relinkId: unknown): Promise<SkinResult> {
     if (!skins || !relink) return { ok: false, message: "Indisponible." };
     const st = await relink.cached();
     const item = st.data?.skins.find((x) => x.id === relinkId); // seulement un skin annoncé par le Worker
@@ -1160,7 +1180,8 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     } catch (e) {
       return { ok: false, message: e instanceof SkinError ? e.message : explainWorkerError(e) };
     }
-  });
+  }
+  handle(CHANNELS.skinsInstall, installSkin);
   handle(CHANNELS.skinsRemove, async (key) => (skins ? skins.remove(key) : false));
   handle(CHANNELS.skinsSound, async (key, kind, track) => (skins ? skins.sound(key, kind, track) : null));
   // Boutons de la barre de titre (fenêtre principale seulement, aucune donnée reçue)
