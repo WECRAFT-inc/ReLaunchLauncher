@@ -47,9 +47,10 @@ export function SkinSound({ skin, launch, busy }: { skin: InstalledSkin | null; 
 
 function Playing({ skin, launch }: { skin: InstalledSkin; launch: LaunchPhase | null }) {
   const { pref } = useApp();
-  const { music, play, background, inGame } = soundPrefs(pref);
+  const { music, play, background, inGame, yields } = soundPrefs(pref);
   const snd = skin.manifest.sound;
-  const other = useMusic().sessions.some((s) => s.playing);
+  // ReLaunch lui-même ne compte pas comme une autre appli
+  const other = useMusic().sessions.some((s) => s.playing && !/relaunch/i.test(s.id));
   const visible = useVisible();
   const game = useGame(launch);
   const player = useRef<SkinPlayer | null>(null);
@@ -63,9 +64,9 @@ function Playing({ skin, launch }: { skin: InstalledSkin; launch: LaunchPhase | 
   }, [skin]);
   const m = gainOf(music, 1);
   useEffect(() => {
-    player.current?.setMusic(musicAllowed({ on: true, visible, other, game, background, inGame }), m);
-  }, [skin, visible, other, game, background, inGame, m]);
-  const watch = background || inGame;
+    player.current?.setMusic(musicAllowed({ on: true, visible, other, game, background, inGame, yields }), m);
+  }, [skin, visible, other, game, background, inGame, yields, m]);
+  const watch = yields && (background || inGame);
   useEffect(() => {
     watchInBackground(watch);
     return () => watchInBackground(false);
@@ -143,7 +144,7 @@ export function SkinSoundRows() {
       </span>
     </div>
   );
-  const toggle = (key: "skBg" | "skGame", value: boolean, label: string, sub: string) => (
+  const toggle = (key: "skBg" | "skGame" | "skYield", value: boolean, label: string, sub: string) => (
     <div className="setrow">
       <span>
         <b>{label}</b>
@@ -161,9 +162,10 @@ export function SkinSoundRows() {
         </span>
         <button className="toggle" role="switch" aria-checked={s.on === true ? "true" : "false"} onClick={() => editPref((p) => (p["skSnd"] = s.on !== true))} aria-label={t("Son du skin")}></button>
       </div>
-      {skin.manifest.sound.music.length ? slider("skMus", s.music, t("Volume de la musique"), t("Se tait si une autre appli joue")) : null}
+      {skin.manifest.sound.music.length ? slider("skMus", s.music, t("Volume de la musique")) : null}
       {skin.manifest.sound.music.length ? toggle("skBg", s.background, t("Musique en arrière-plan"), t("Continue quand le launcher est réduit")) : null}
       {skin.manifest.sound.music.length ? toggle("skGame", s.inGame, t("Musique en jeu"), t("Continue pendant la partie")) : null}
+      {skin.manifest.sound.music.length ? toggle("skYield", s.yields, t("Laisser la place aux autres applis"), t("Se tait quand Spotify, une vidéo… joue")) : null}
       {skin.manifest.sound.play ? slider("skPlay", s.play, t("Volume du son de lancement")) : null}
     </>
   );

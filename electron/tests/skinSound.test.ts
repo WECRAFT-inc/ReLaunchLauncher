@@ -51,16 +51,17 @@ test("son : lu seulement pour un skin de la liste, taille limitée", async () =>
 });
 
 test("son : muet tant que le joueur n'a pas dit oui, et quand il ne faut pas gêner", () => {
-  assert.deepEqual(soundPrefs({}), { on: null, background: false, inGame: false, music: 50, play: 50 });
-  assert.deepEqual(soundPrefs({ skSnd: true, skBg: true, skMus: 0, skPlay: 400 }), { on: true, background: true, inGame: false, music: 0, play: 50 });
-  const ok = { on: true, visible: true, other: false, game: false, background: false, inGame: false };
+  assert.deepEqual(soundPrefs({}), { on: null, background: false, inGame: false, yields: false, music: 50, play: 50 });
+  assert.deepEqual(soundPrefs({ skSnd: true, skBg: true, skMus: 0, skPlay: 400 }), { on: true, background: true, inGame: false, yields: false, music: 0, play: 50 });
+  const ok = { on: true, visible: true, other: false, game: false, background: false, inGame: false, yields: false };
   assert.equal(musicAllowed(ok), true);
-  for (const c of [{ on: false }, { visible: false }, { other: true }, { game: true }]) assert.equal(musicAllowed({ ...ok, ...c }), false);
-  // arrière-plan et partie : deux choix séparés ; une autre appli garde toujours la priorité
+  for (const c of [{ on: false }, { visible: false }, { other: true, yields: true }, { game: true }]) assert.equal(musicAllowed({ ...ok, ...c }), false);
+  assert.equal(musicAllowed({ ...ok, other: true }), true, "par défaut, un autre son ne coupe pas la musique");
+  // arrière-plan et partie : deux choix séparés
   assert.equal(musicAllowed({ ...ok, visible: false, background: true }), true);
   assert.equal(musicAllowed({ ...ok, visible: false, game: true, background: true }), false);
   assert.equal(musicAllowed({ ...ok, visible: false, game: true, inGame: true }), true);
-  assert.equal(musicAllowed({ ...ok, visible: false, background: true, other: true }), false);
+  assert.equal(musicAllowed({ ...ok, visible: false, background: true, other: true, yields: true }), false);
   assert.equal(gainOf(50, 0.8), 0.2);
   assert.equal(gainOf(0, 1), 0);
 });
