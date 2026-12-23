@@ -4,7 +4,7 @@
   "id": "nouvel-an-2027",
   "name": "Nouvel An 2027",
   "author": "Équipe ReLaunch",
-  "skinVersion": "1.0.0",
+  "skinVersion": "1.1.0",
   "description": "Minuit pile au village, en pixel art : feux d'artifice, confettis, et le phénix qui se dessine en étincelles d'or.",
   "followsTheme": false,
   "tokens": {
@@ -425,6 +425,16 @@
         "background": "linear-gradient(180deg, rgba(42,27,88,.98), rgba(17,12,42,.99))"
       },
       "cardBackground": "rgba(18,14,42,.90)"
+    }
+  },
+  "sound": {
+    "music": {
+      "file": "son/ambiance.ogg",
+      "volume": 0.7
+    },
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
     }
   }
 }

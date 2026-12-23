@@ -58,6 +58,7 @@ import { ProfilePage, StatsPage } from "./Profile";
 import { LivePage, MaintenanceBanner, NewsPage, VersionBanner } from "./Relink";
 import { SkinLayers, useActiveSkin, useSkinMotion, useSkinVars } from "./Skin";
 import { seasonPatch } from "./season";
+import { playLaunchSound, SkinSound } from "./SkinSound";
 import type { MpDraft } from "./ctx";
 
 const SECTION_NAMES: Record<View, string> = {
@@ -613,6 +614,7 @@ export function App() {
         if (res.offline) toast("Service ReLink injoignable : le jeu se lance, mais les serveurs d'event refuseront la connexion tant que ta session ReLink n'est pas vérifiée.", 7000);
         setDefaultRamState(r);
         setLaunchUi({ box: true, name: req.name || "Lancement", status: null, error: null });
+        playLaunchSound();
         pollJob(res.job);
       })
       .catch(() => toast("Le lancement n'a pas pu démarrer.", 4000));
@@ -1344,6 +1346,7 @@ function Shell({
           if (p.job.current) void window.wecraft.launch.answer(p.job.current, force);
         }}
       />
+      <SkinSound skin={skin} launch={p.launchUi.error ? null : (p.launchUi.status?.phase ?? null)} busy={p.launchUi.box} />
       <UpdateDialog check={p.upd} onClose={() => p.setUpd(null)} />
       <RamDialog open={!!p.ram} name={p.ram?.name ?? ""} ram={p.ram?.ram ?? 4} onCancel={() => p.setRam(null)} onGo={p.startLaunch} />
       <Drawer />

@@ -9,6 +9,7 @@ import { LogsTab } from "./Logs";
 import { BARSIZES, BG_FORMATS, MICROSOFT_LOCKED, bgFmtOf, dockSide, gapsOf, GAP_DEF, NAVINFO, occupied, pinCount, PRESETS, profPlace, type NavConfig, type Side } from "./model";
 import { LANGS, t } from "./i18n";
 import { chooseSkin } from "./season";
+import { SkinSoundRows } from "./SkinSound";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
 
@@ -1383,6 +1384,7 @@ function SkinsGroup() {
             );
           })}
       </div>
+      <SkinSoundRows />
       <div className="setrow">
         <span>
           <b>{t("Skins de saison automatiques")}</b>

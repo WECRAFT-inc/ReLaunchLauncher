@@ -15,8 +15,9 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { deflateRawSync } from "node:zlib";
 
-const EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".woff2", ".woff", ".ttf", ".otf"]);
+const EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".woff2", ".woff", ".ttf", ".otf", ".ogg", ".mp3"]);
 const MAX_FILE = 12 * 1024 * 1024;
+const MAX_SOUND = 3 * 1024 * 1024;
 const MAX_PACK = 40 * 1024 * 1024;
 const PKCS8 = Buffer.from("302e020100300506032b657004220420", "hex");
 const SPKI = Buffer.from("302a300506032b6570032100", "hex");
@@ -95,7 +96,7 @@ function zip(files) {
 function refs(m) {
   const r = [];
   for (const l of m.background?.layers ?? []) r.push(l.image);
-  r.push(m.bars?.pattern, m.playButton?.image, m.launchScreen?.image, m.fonts?.display?.file, m.fonts?.body?.file);
+  r.push(m.bars?.pattern, m.playButton?.image, m.launchScreen?.image, m.fonts?.display?.file, m.fonts?.body?.file, m.sound?.music?.file, m.sound?.play?.file);
   return r.filter((x) => typeof x === "string");
 }
 
@@ -118,6 +119,7 @@ if (cmd === "pack" && a) {
     if (statSync(path.join(root, f)).size > MAX_FILE) die(`fichier trop lourd (12 Mo max) : ${f}`);
     if (/[\\:*?"<>|]|(^|\/)\.\.?(\/|$)/.test(f)) die(`nom refusé : ${f}`);
   }
+  for (const f of [m.sound?.music?.file, m.sound?.play?.file]) if (list.includes(f) && statSync(path.join(root, f)).size > MAX_SOUND) die(`son trop lourd (3 Mo max) : ${f}`);
   for (const r of refs(m)) if (!list.includes(r)) die(`fichier référencé absent : ${r}`);
   for (const [k, an] of Object.entries(m.animations ?? {})) if (!Array.isArray(an.keyframes) || an.keyframes.length < 2) die(`animation « ${k} » : au moins 2 images-clés`);
   const out = path.resolve(b ?? `${m.id}-${m.skinVersion ?? "1"}.rlskin`);

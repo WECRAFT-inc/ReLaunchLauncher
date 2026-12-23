@@ -89,6 +89,7 @@ const SKINS_LIST = "skins:list";
 const SKINS_IMPORT = "skins:import-local";
 const SKINS_INSTALL = "skins:install";
 const SKINS_REMOVE = "skins:remove";
+const SKINS_SOUND = "skins:sound";
 const FILES = "instances:files";
 const OPEN_FOLDER = "instances:open-folder";
 const GAME_LOG = "instances:game-log";
@@ -258,6 +259,7 @@ joinServer: (id: string) =>
     importLocal: () => ipcRenderer.invoke(SKINS_IMPORT),
     install: (relinkId: string) => ipcRenderer.invoke(SKINS_INSTALL, relinkId),
     remove: (key: string) => ipcRenderer.invoke(SKINS_REMOVE, key),
+    sound: (key: string, kind: "music" | "play") => ipcRenderer.invoke(SKINS_SOUND, key, kind),
   }),
   win: Object.freeze({
     minimize: () => ipcRenderer.invoke(WIN_MINIMIZE),

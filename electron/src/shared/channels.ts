@@ -46,6 +46,7 @@ export const CHANNELS = {
   skinsImport: "skins:import-local",
   skinsInstall: "skins:install",
   skinsRemove: "skins:remove",
+  skinsSound: "skins:sound",
   rendered: "app:rendered",
   openDataDir: "app:open-data-dir",
   setRam: "settings:set-ram",

@@ -532,6 +532,8 @@ cardImage(bid: string): Promise<string | null>;
     importLocal(): Promise<SkinResult>;
     /** Skin publié sur ReLink (fichier vérifié : SHA-256 + signature Ed25519). */
     install(relinkId: string): Promise<SkinResult>;
+    /** Contenu d'un son du skin ; null s'il n'en a pas. */
+    sound(key: string, kind: "music" | "play"): Promise<Uint8Array<ArrayBuffer> | null>;
     remove(key: string): Promise<boolean>;
   };
   win: {
@@ -1017,6 +1019,10 @@ export interface SkinVariant {
   barBackground: string | undefined;
   cardBackground: string | undefined;
 }
+export interface SkinSound {
+  file: string;
+  volume: number;
+}
 export interface SkinManifest {
   id: string;
   name: string;
@@ -1033,6 +1039,8 @@ export interface SkinManifest {
   playButton: { image: string | undefined; background: string | undefined; text: string | undefined; radius: number | undefined; animation: string | undefined };
   transition: { type: "none" | "fade" | "slide" | "wave" | "zoom"; durationMs: number };
   launchScreen: { image: string | undefined; text: string; animation: string | undefined };
+  /** Ambiance en boucle et son joué au lancement d'une instance (volumes de 0 à 1). */
+  sound: { music: SkinSound | undefined; play: SkinSound | undefined };
   animations: Record<string, SkinAnimation>;
   variants: { liquidGlass: SkinVariant | undefined; mat: SkinVariant | undefined };
 }

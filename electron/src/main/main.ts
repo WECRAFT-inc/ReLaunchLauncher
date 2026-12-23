@@ -1162,6 +1162,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     }
   });
   handle(CHANNELS.skinsRemove, async (key) => (skins ? skins.remove(key) : false));
+  handle(CHANNELS.skinsSound, async (key, kind) => (skins ? skins.sound(key, kind) : null));
   // Boutons de la barre de titre (fenêtre principale seulement, aucune donnée reçue)
   handle(CHANNELS.winMinimize, async () => void mainWindow?.minimize());
   handle(CHANNELS.winMaximize, async () => {

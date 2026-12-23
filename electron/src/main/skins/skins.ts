@@ -23,13 +23,15 @@ export const SKIN_FORMAT = "relaunch-skin";
 export const MAX_PACK = 40 * 1024 * 1024;
 export const MAX_FILE = 12 * 1024 * 1024;
 export const MAX_FILES = 300;
+/** Un son est décodé entièrement en mémoire par l'interface : taille limitée. */
+export const MAX_SOUND = 3 * 1024 * 1024;
 /**
  * Clé publique Ed25519 (32 octets, base64) correspondant à RELAUNCH_SIGNING_PUBLIC_KEY du Worker.
  * null tant qu'elle n'est pas fournie : aucun skin téléchargé ne peut alors être installé.
  */
 export const RELINK_SIGNING_PUBLIC_KEY: string | null = "MgGSWwwFZQsyGY0oVhUUcuKOOnlAjvg6HMZ7r/FUB7c=";
 
-const EXT_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" };
+const EXT_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".ogg": "audio/ogg", ".mp3": "audio/mpeg" };
 
 export class SkinError extends Error {
   constructor(message: string) {
@@ -108,12 +110,12 @@ export function validateManifest(raw: unknown, has: (p: string) => boolean, allo
   if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(idv)) throw new SkinError("Identifiant du skin invalide (lettres minuscules, chiffres et tirets).");
   const name = str(o["name"], 60);
   if (!name) throw new SkinError("Nom du skin manquant.");
-  const file = (p: unknown, kinds: "image" | "font"): string | undefined => {
+  const file = (p: unknown, kinds: "image" | "font" | "sound"): string | undefined => {
     if (typeof p !== "string") return undefined;
     const rel = safeRelPath(p);
     if (!rel) throw new SkinError(`Chemin refusé : ${String(p).slice(0, 80)}`);
     const ext = path.extname(rel).toLowerCase();
-    const okExt = kinds === "image" ? [".png", ".jpg", ".jpeg", ".webp", ".gif", ...(allowSvg ? [".svg"] : [])] : [".woff2", ".woff", ".ttf", ".otf"];
+    const okExt = kinds === "image" ? [".png", ".jpg", ".jpeg", ".webp", ".gif", ...(allowSvg ? [".svg"] : [])] : kinds === "font" ? [".woff2", ".woff", ".ttf", ".otf"] : [".ogg", ".mp3"];
     if (!okExt.includes(ext)) throw new SkinError(`Type de fichier refusé pour « ${rel} »${ext === ".svg" ? " (SVG : seulement dans un skin signé)" : ""}.`);
     if (!has(rel)) throw new SkinError(`Fichier absent de l'archive : ${rel}`);
     return rel;
@@ -160,6 +162,12 @@ export function validateManifest(raw: unknown, has: (p: string) => boolean, allo
     const x = obj(v);
     return { tokens: tokens(x["tokens"]), barBackground: gradient(obj(x["bars"])["background"]), cardBackground: gradient(x["cardBackground"]) };
   };
+  const snd = obj(o["sound"]);
+  const sound = (v: unknown) => {
+    const s = obj(v);
+    const f = file(s["file"], "sound");
+    return f ? { file: f, volume: numIn(s["volume"], 0, 1) ?? 1 } : undefined;
+  };
   const vs = obj(o["variants"]);
   const m: SkinManifest = {
     id: idv,
@@ -176,6 +184,7 @@ export function validateManifest(raw: unknown, has: (p: string) => boolean, allo
     playButton: { image: file(play["image"], "image"), background: gradient(play["background"]), text: color(play["text"]), radius: numIn(play["radius"], 0, 999), animation: anim(play["animation"]) },
     transition: { type: oneOf(tr["type"], ["none", "fade", "slide", "wave", "zoom"] as const) ?? "fade", durationMs: numIn(tr["durationMs"], 0, 3000) ?? 300 },
     launchScreen: { image: file(ls["image"], "image"), text: str(ls["text"], 120), animation: anim(ls["animation"]) },
+    sound: { music: sound(snd["music"]), play: sound(snd["play"]) },
     animations: anims,
     variants: { liquidGlass: vs["liquidGlass"] ? variant(vs["liquidGlass"]) : undefined, mat: vs["mat"] ? variant(vs["mat"]) : undefined },
   };
@@ -362,6 +371,14 @@ export class SkinStore {
     if (typeof key !== "string" || !KEY.test(key)) return false;
     await rm(path.join(this.root, key), { recursive: true, force: true });
     return true;
+  }
+
+  /** Son d'un skin de la liste (le chemin vient du manifeste vérifié, jamais de l'interface). */
+  async sound(key: unknown, kind: unknown): Promise<Uint8Array | null> {
+    if (typeof key !== "string" || (kind !== "music" && kind !== "play")) return null;
+    const file = (await this.list()).find((s) => s.key === key)?.manifest.sound[kind]?.file;
+    const r = file ? await this.serve(`/skin/${key}/${file}`) : null;
+    return r && r.data.length <= MAX_SOUND ? new Uint8Array(r.data) : null;
   }
 
   /** app://wecraft/skin/<clé>/<chemin> : seulement un fichier installé, au type connu. */

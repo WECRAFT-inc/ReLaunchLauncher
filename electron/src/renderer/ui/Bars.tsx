@@ -1,5 +1,6 @@
 // Barres de navigation (port de renderBars, navBtn, pinsHTML… du prototype). Même balisage, mêmes règles.
 import { MusicBarButton } from "./Music";
+import { SkinMuteButton } from "./SkinSound";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { useApp } from "./ctx";
 import { useUnread } from "./Relink";
@@ -137,6 +138,7 @@ export function useBarsModel(): { node: ReactNode; grid: [string, string, string
     drawerBtn("downloads", "Download Manager", "downloads"),
     drawerBtn("friends", t("Amis"), "friends"),
     <MusicBarButton key={k("music")} pressed={ui.drawer === "music"} size={BS.b} />,
+    <SkinMuteButton key={k("skin-sound")} />,
   ];
   const logo = () =>
     goBtn(

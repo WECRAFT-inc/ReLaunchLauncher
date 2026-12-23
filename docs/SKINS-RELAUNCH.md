@@ -10,7 +10,8 @@ C'est une archive ZIP qui contient :
 
 - `skin.json` à la racine, décrit plus bas ;
 - les images : `.png`, `.jpg`, `.webp` ou `.gif`. Le `.svg` est accepté **seulement dans un skin signé publié par ReLink** et refusé en aperçu local ;
-- les polices : `.woff2`, `.woff`, `.ttf` ou `.otf`.
+- les polices : `.woff2`, `.woff`, `.ttf` ou `.otf` ;
+- les sons : `.ogg` ou `.mp3`, 3 Mo chacun au plus (voir la section 7).
 
 Limites :
 - 40 Mo par archive ;
@@ -149,3 +150,21 @@ Un skin de saison est inclus dans le launcher et n'apparaît que pendant sa pér
   - si deux périodes se chevauchent, le premier de la liste s'applique.
 - **Joueur :** un skin déjà choisi est gardé. Si le joueur quitte le skin de saison, il n'est pas remis pendant cette période. À la fin, le skin d'avant revient. Réglage « Skins de saison automatiques » dans Apparence.
 - **Limites :** la date est celle du PC. Ajouter un skin ou changer une date demande une nouvelle version du launcher.
+
+## 7. Son
+
+Un skin peut avoir une musique d'ambiance et un son joué au lancement d'une instance, tous deux facultatifs :
+
+```json
+"sound": {
+  "music": { "file": "son/ambiance.ogg", "volume": 0.7 },
+  "play": { "file": "son/lancement.ogg", "volume": 0.9 }
+}
+```
+
+- **Fichiers :** `.ogg` ou `.mp3`, 3 Mo chacun au plus. `volume` : 0 à 1 (1 par défaut). La musique tourne en boucle : le fichier doit se raccorder.
+- **Accord du joueur :** aucun son tant qu'il n'a pas répondu à « Ce skin a une ambiance sonore ». La réponse vaut pour tous les skins. Ensuite : haut-parleur dans la barre, et volumes dans Réglages, Apparence.
+- **La musique se tait** (avec un fondu) quand la fenêtre est réduite, pendant un lancement ou une partie, et quand une autre appli joue. Le joueur peut la garder « en arrière-plan » (fenêtre réduite, proposé aussi dans la question) et « en jeu » : deux réglages séparés, coupés par défaut. Une autre appli garde toujours la priorité ; ce point demande que le « Mini-lecteur » (Réglages, Musique) soit activé.
+- **Compatibilité :** les versions du launcher sorties avant cette fonction **refusent** un `.rlskin` qui contient un son. Attendre que les joueurs soient à jour avant d'en publier un par le panneau. Les skins de saison ne sont pas concernés.
+- **Sécurité :** la CSP reste à `media-src 'none'`. L'interface demande « la musique du skin X » au processus principal, sans jamais donner de chemin, et la lit par Web Audio.
+- **Droits :** seulement des morceaux dont on a les droits. Sons livrés : arrangements 8-bit faits pour ReLaunch d'airs du domaine public (« Jingle Bells », « Douce nuit », « Ce n'est qu'un au revoir »).

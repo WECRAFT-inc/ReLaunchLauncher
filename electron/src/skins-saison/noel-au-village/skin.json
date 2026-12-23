@@ -4,7 +4,7 @@
   "id": "noel-au-village",
   "name": "Noël au village",
   "author": "Équipe ReLaunch",
-  "skinVersion": "1.0.0",
+  "skinVersion": "1.1.0",
   "description": "Un village sous la neige en pixel art : le phénix danse dans l'aurore boréale, le sapin clignote et les flocons tombent.",
   "followsTheme": false,
   "tokens": {
@@ -300,6 +300,16 @@
         "background": "linear-gradient(180deg, rgba(122,22,36,.98), rgba(66,11,24,.99))"
       },
       "cardBackground": "rgba(12,21,42,.90)"
+    }
+  },
+  "sound": {
+    "music": {
+      "file": "son/ambiance.ogg",
+      "volume": 0.7
+    },
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
     }
   }
 }

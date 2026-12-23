@@ -14,11 +14,12 @@ let enabled: boolean | null = null;
 const subs = new Set<() => void>();
 let timer: number | null = null;
 let busy = false;
+let inBackground = false;
 
 const emit = () => subs.forEach((f) => f());
 
 async function pull(): Promise<void> {
-  if (busy || document.visibilityState !== "visible") return;
+  if (busy || (document.visibilityState !== "visible" && !inBackground)) return;
   busy = true;
   try {
     if (enabled === null) enabled = (await window.wecraft.music.settings()).enabled;
@@ -50,6 +51,11 @@ function subscribe(cb: () => void): () => void {
       timer = null;
     }
   };
+}
+
+/** La musique du skin continue fenêtre réduite : il faut alors toujours savoir si une autre appli joue. */
+export function watchInBackground(on: boolean): void {
+  inBackground = on;
 }
 
 export function useMusic(): MusicState {
