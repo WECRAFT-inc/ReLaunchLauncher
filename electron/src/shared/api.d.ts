@@ -1036,10 +1036,21 @@ export interface SkinManifest {
   animations: Record<string, SkinAnimation>;
   variants: { liquidGlass: SkinVariant | undefined; mat: SkinVariant | undefined };
 }
+/** Période en cours d'un skin de saison livré avec le launcher. */
+export interface SkinSeason {
+  /** Identifiant de cette occurrence (ex. « noel@2026-12-01 »). */
+  period: string;
+  /** Dernier jour inclus, AAAA-MM-JJ. */
+  until: string;
+  /** S'applique tout seul au début de la période. */
+  auto: boolean;
+}
 export interface InstalledSkin {
   key: string;
   signed: boolean;
-  source: "relink" | "local";
+  /** season : livré avec le launcher, présent dans la liste seulement pendant sa période. */
+  source: "relink" | "local" | "season";
+  season?: SkinSeason;
   relinkId: string | null;
   sha256: string;
   /** Adresse app:// du dossier du skin (images, polices). */

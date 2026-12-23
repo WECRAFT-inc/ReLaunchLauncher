@@ -57,6 +57,7 @@ import { QuestsPage } from "./Quests";
 import { ProfilePage, StatsPage } from "./Profile";
 import { LivePage, MaintenanceBanner, NewsPage, VersionBanner } from "./Relink";
 import { SkinLayers, useActiveSkin, useSkinMotion, useSkinVars } from "./Skin";
+import { seasonPatch } from "./season";
 import type { MpDraft } from "./ctx";
 
 const SECTION_NAMES: Record<View, string> = {
@@ -183,6 +184,7 @@ export function App() {
   const [notifs, setNotifs] = useState<RelinkNotification[]>([]);
   const [seen, setSeen] = useState<Set<string>>(() => new Set(load<string[]>("rl-seen", [])));
   const [skinList, setSkinList] = useState<InstalledSkin[]>([]);
+  const [skinsRead, setSkinsRead] = useState(false);
   const [account, setAccount] = useState<AccountState | null>(null);
   const markSeen = useCallback((ids: string[]) => {
     setSeen((s0) => {
@@ -196,7 +198,11 @@ export function App() {
     void window.wecraft.relink?.state(force).then(setRelink, () => undefined);
   }, []);
   const reloadSkins = useCallback(() => {
-    void window.wecraft.skins?.list().then(setSkinList, () => undefined);
+    void window.wecraft.skins?.list().then((l) => {
+      // même liste : même référence (le skin actif n'est pas réappliqué pour rien)
+      setSkinList((l0) => (JSON.stringify(l0) === JSON.stringify(l) ? l0 : l));
+      setSkinsRead(true);
+    }, () => undefined);
   }, []);
   // Le processus principal est la seule source de vérité du compte ReLink (session expirée, déconnectée depuis le site,
   // connexion terminée…) : l'interface n'en garde qu'une copie, relue ici sans réseau.
@@ -239,9 +245,12 @@ export function App() {
     // bootstrap toutes les 2 min, notifications toutes les 3 min (fenêtre visible seulement)
     const a = window.setInterval(() => document.visibilityState === "visible" && refreshRelink(), 30_000); // lives des partenaires : relevé toutes les 30s (le client limite à 1 requête / 30 s)
     const b = window.setInterval(() => document.visibilityState === "visible" && pull(), 180_000);
+    // skins de saison : début ou fin de période pendant que le launcher est ouvert
+    const c = window.setInterval(() => document.visibilityState === "visible" && reloadSkins(), 60_000);
     return () => {
       window.clearInterval(a);
       window.clearInterval(b);
+      window.clearInterval(c);
     };
   }, [refreshRelink, reloadSkins]);
   const setGroups = useCallback(
@@ -392,6 +401,11 @@ export function App() {
 
   // Thème dégradé automatique (affichage seulement) et animations réduites
   const rot = useMemo(() => cleanRotation(pref["rot"]), [pref]);
+  // skins de saison : appliqués au début de leur période, puis retour au skin d'avant
+  useEffect(() => {
+    const patch = skinsRead ? seasonPatch(pref, skinList) : null;
+    if (patch) editPref((p) => Object.assign(p, patch));
+  }, [pref, skinList, skinsRead, editPref]);
   // un skin qui impose ses couleurs met la rotation des thèmes en pause
   const skinColors = skinList.some((k) => k.key === pref["lskin"] && !k.manifest.followsTheme);
   useThemeRotation(skinColors ? { ...rot, on: false } : rot, pref.skin, pref.anim);
@@ -1245,7 +1259,7 @@ function Shell({
     pref.bg === "plain" ? "bg-plain" : "",
     pref.bg === "flat" ? "bg-flat" : "",
     fill ? "bg-fill" : "",
-    skin ? `has-skin${skin.manifest.followsTheme ? " skin-theme" : ""}` : "",
+    skin ? `has-skin${skin.manifest.followsTheme ? " skin-theme" : ""}${skin.season ? " skin-season" : ""}` : "",
   ]
     .filter(Boolean)
     .join(" ");

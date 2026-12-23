@@ -369,6 +369,7 @@ async function start(): Promise<void> {
   const rl = relink;
   skins = new SkinStore({
     dataDir: wecraftDataDir(env),
+    seasonalDir: path.join(RENDERER_ROOT, "skins-saison"),
     publicKey: RELINK_SIGNING_PUBLIC_KEY,
     assetUrl: (assetId, signature) => rl.assetUrl(assetId, signature),
     fetchBytes: (url, max) => fetchBytes(url, max, {}, { allowedHosts: WORKER_HOSTS, signal: AbortSignal.timeout(60000), headers: { "User-Agent": ua } }),

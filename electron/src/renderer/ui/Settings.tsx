@@ -8,6 +8,7 @@ import { Ic } from "./Ic";
 import { LogsTab } from "./Logs";
 import { BARSIZES, BG_FORMATS, MICROSOFT_LOCKED, bgFmtOf, dockSide, gapsOf, GAP_DEF, NAVINFO, occupied, pinCount, PRESETS, profPlace, type NavConfig, type Side } from "./model";
 import { LANGS, t } from "./i18n";
+import { chooseSkin } from "./season";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
 
@@ -1278,7 +1279,8 @@ function SkinsGroup() {
   const eclats = account?.user?.eclats ?? 0;
   const [busy, setBusy] = useState<string | null>(null);
   const cur = typeof pref["lskin"] === "string" ? (pref["lskin"] as string) : "";
-  const use = (k: string) => editPref((p) => (p["lskin"] = k || null));
+  const use = (k: string) => editPref((p) => Object.assign(p, chooseSkin(p, k)));
+  const until = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(pref.lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" });
   const catalog = relink?.data?.skins ?? [];
   const lock = (u: { event: boolean; shop: number; achievement: boolean; premium: boolean }) =>
     [u.event ? t("event ReLaunch") : "", u.shop ? `${u.shop} ${t("éclats")}` : "", u.achievement ? t("succès") : "", u.premium ? t("premium (boutique)") : ""].filter(Boolean);
@@ -1334,23 +1336,25 @@ function SkinsGroup() {
           <div key={k.key} className="skinc" aria-pressed={cur === k.key ? "true" : "false"}>
             <span className="pv" style={{ backgroundImage: k.manifest.background.layers[0] ? `url("${k.base}${k.manifest.background.layers[0].image}")` : undefined, ["--c1" as string]: k.manifest.tokens["acc"] ?? "#333", ["--c2" as string]: k.manifest.tokens["night"] ?? "#111" }}></span>
             <b>{k.manifest.name}</b>
-            <small>{[k.manifest.author, k.manifest.skinVersion ? `v${k.manifest.skinVersion}` : "", k.source === "local" ? t("aperçu local, non signé") : t("ReLink, signé")].filter(Boolean).join(" · ")}</small>
+            <small>{[k.manifest.author, k.manifest.skinVersion ? `v${k.manifest.skinVersion}` : "", k.season ? `${t("Skin de saison, jusqu'au")} ${until(k.season.until)}` : k.source === "local" ? t("aperçu local, non signé") : t("ReLink, signé")].filter(Boolean).join(" · ")}</small>
             {k.manifest.description ? <small>{k.manifest.description}</small> : null}
             <span className="row">
               <button className="btn sm pri" disabled={cur === k.key} onClick={() => use(k.key)}>
                 {cur === k.key ? t("Utilisé") : t("Utiliser")}
               </button>
-              <button
-                className="btn sm"
-                onClick={() =>
-                  void window.wecraft.skins.remove(k.key).then(() => {
-                    if (cur === k.key) use("");
-                    reloadSkins();
-                  })
-                }
-              >
-                {t("Retirer")}
-              </button>
+              {k.season ? null : (
+                <button
+                  className="btn sm"
+                  onClick={() =>
+                    void window.wecraft.skins.remove(k.key).then(() => {
+                      if (cur === k.key) use("");
+                      reloadSkins();
+                    })
+                  }
+                >
+                  {t("Retirer")}
+                </button>
+              )}
             </span>
           </div>
         ))}
@@ -1378,6 +1382,13 @@ function SkinsGroup() {
               </div>
             );
           })}
+      </div>
+      <div className="setrow">
+        <span>
+          <b>{t("Skins de saison automatiques")}</b>
+          <small>{t("Pendant les fêtes, si tu n'as pas choisi de skin")}</small>
+        </span>
+        <button className="toggle" role="switch" aria-checked={tf(pref["lskinAuto"] !== false)} onClick={() => editPref((p) => (p["lskinAuto"] = p["lskinAuto"] === false))} aria-label={t("Skins de saison automatiques")}></button>
       </div>
       {account?.loggedIn ? (
         <div className="setrow">

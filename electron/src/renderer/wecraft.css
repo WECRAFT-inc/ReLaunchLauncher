@@ -436,6 +436,7 @@ body.tb-off .app { height: 100vh !important; }
 .skin-ov.vignette { background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55)); }
 .skin-ov.grain { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
 .app.has-skin > .bg { background: var(--skin-bg-grad, var(--skin-bg-color, var(--night))); }
+.app.skin-season > .bg::after { display: none; }
 .app.has-skin .bar, .app.has-skin .dock, .app.has-skin .pfloat { background-color: transparent; background-image: var(--skin-bar-pattern, none), var(--skin-bar-bg, linear-gradient(rgba(10,12,18,.62), rgba(10,12,18,.62))); background-size: auto, cover; border-color: var(--skin-bar-border, var(--line)); }
 .app.has-skin .bar { border-radius: var(--skin-bar-radius, 16px); }
 .app.has-skin :is(.card, .icard2, .wcard, .favc, .setwin, .tablewrap, .ic-table) { border-radius: var(--skin-frame-radius, 16px); border-color: var(--skin-frame-border, var(--line)); background: var(--skin-frame-bg, var(--skin-card, rgba(255,255,255,.055))); box-shadow: 0 0 0 0 transparent, 0 0 24px -12px var(--skin-frame-glow, transparent); }

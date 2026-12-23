@@ -134,3 +134,18 @@ Côté launcher, la **clé publique** `RELAUNCH_SIGNING_PUBLIC_KEY` est épingl�
 - **Ouverture de l'archive :** chaque chemin, chaque type, chaque taille et chaque valeur de `skin.json` sont revérifiés. Le skin est extrait dans `%APPDATA%\.wecraft\skins\<clé>`.
 - **Fichiers du skin :** l'interface ne lit que les fichiers listés à l'installation, servis par `app://wecraft/skin/<clé>/…` avec leur type réel. Un SVG est servi avec une politique qui bloque tout script.
 - **Application :** le skin ne passe que par des variables CSS, des styles d'éléments précis et l'API Web Animations. Le skin ne fournit jamais de chaîne CSS ou HTML.
+
+## 6. Skins de saison (livrés avec le launcher)
+
+Un skin de saison est inclus dans le launcher et n'apparaît que pendant sa période. Il ne passe ni par le Worker ni par le panel, et n'a pas besoin de signature.
+
+- **Fichiers :** `electron/src/skins-saison/<dossier>/`, avec `skin.json` et ses images (même format que ci-dessus, non zippé).
+- **Calendrier :** `SEASONS`, dans `electron/src/main/skins/seasonal.ts`. Une ligne par skin :
+  ```ts
+  { folder: "noel-au-village", from: "12-01", to: "12-30", auto: true },
+  ```
+  - `from` et `to` sont inclus : `MM-JJ` = tous les ans, `AAAA-MM-JJ` = une seule fois ;
+  - `auto: true` : équipé tout seul si le joueur est en Classique ; `auto: false` : seulement proposé dans la liste ;
+  - si deux périodes se chevauchent, le premier de la liste s'applique.
+- **Joueur :** un skin déjà choisi est gardé. Si le joueur quitte le skin de saison, il n'est pas remis pendant cette période. À la fin, le skin d'avant revient. Réglage « Skins de saison automatiques » dans Apparence.
+- **Limites :** la date est celle du PC. Ajouter un skin ou changer une date demande une nouvelle version du launcher.

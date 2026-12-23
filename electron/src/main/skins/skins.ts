@@ -10,12 +10,14 @@
 // - ReLink : fichier téléchargé depuis le Worker, empreinte SHA-256 ET signature Ed25519 (clé publique
 //   épinglée ci-dessous, octets exacts du fichier) vérifiées AVANT de l'ouvrir ;
 // - aperçu local : fichier choisi par l'utilisateur sur son PC (pour créer et tester un skin), mêmes
-//   contrôles de contenu, marqué « non signé » ; le SVG y est refusé.
+//   contrôles de contenu, marqué « non signé » ; le SVG y est refusé ;
+// - skin de saison : livré dans le launcher, présent seulement pendant sa période (voir seasonal.ts).
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { InstalledSkin, SkinManifest } from "../../shared/api";
 import { listZip, readEntry, safeRelPath } from "../modpacks/mrpack";
+import { currentSeason, SEASONS, type SeasonEntry } from "./seasonal";
 
 export const SKIN_FORMAT = "relaunch-skin";
 export const MAX_PACK = 40 * 1024 * 1024;
@@ -203,9 +205,14 @@ export interface SkinStoreDeps {
   fetchBytes?: (url: string, max: number) => Promise<Buffer>;
   assetUrl?: (assetId: string, signature: boolean) => string;
   publicKey?: string | null;
+  /** Skins de saison livrés avec le launcher : dossier qui les contient, calendrier et date (tests). */
+  seasonalDir?: string;
+  seasons?: readonly SeasonEntry[];
+  now?: () => Date;
 }
 
 const KEY = /^(rl|local)-[a-z0-9-]{1,80}$/;
+const SEASON_KEY = /^season-([a-z0-9][a-z0-9-]{0,59})$/;
 
 export class SkinStore {
   constructor(private readonly d: SkinStoreDeps) {}
@@ -213,8 +220,36 @@ export class SkinStore {
     return path.join(this.d.dataDir, "skins");
   }
 
-  /** Skins installés (manifeste revérifié à chaque lecture). */
+  /** Skins de saison en cours, puis skins installés. */
   async list(): Promise<InstalledSkin[]> {
+    return [...(await this.listSeasonal()), ...(await this.listInstalled())];
+  }
+
+  /** Skins livrés avec le launcher dont la période est en cours. */
+  private async listSeasonal(): Promise<InstalledSkin[]> {
+    const dir = this.d.seasonalDir;
+    if (!dir) return [];
+    const now = this.d.now?.() ?? new Date();
+    const out: InstalledSkin[] = [];
+    for (const e of this.d.seasons ?? SEASONS) {
+      const season = currentSeason(e, now);
+      const key = `season-${e.folder}`;
+      if (!season || !SEASON_KEY.test(key)) continue;
+      try {
+        const root = path.join(dir, e.folder);
+        const files = new Set((await readdir(root, { recursive: true })).map((f) => f.replaceAll("\\", "/")));
+        const raw = await readFile(path.join(root, "skin.json"));
+        const manifest = validateManifest(JSON.parse(raw.toString("utf8")), (p) => files.has(p), true);
+        out.push({ key, signed: true, source: "season", season, relinkId: null, sha256: createHash("sha256").update(raw).digest("hex"), base: `app://wecraft/skin/${key}/`, manifest });
+      } catch {
+        // skin de saison abîmé : ignoré
+      }
+    }
+    return out;
+  }
+
+  /** Skins installés (manifeste revérifié à chaque lecture). */
+  private async listInstalled(): Promise<InstalledSkin[]> {
     const out: InstalledSkin[] = [];
     let names: string[] = [];
     try {
@@ -333,10 +368,19 @@ export class SkinStore {
   async serve(pathname: string): Promise<{ data: Buffer; type: string } | null | false> {
     if (!pathname.startsWith("/skin/")) return null;
     const m = /^\/skin\/([a-z0-9-]+)\/(.+)$/.exec(pathname);
-    if (!m || !KEY.test(m[1]!)) return false;
+    const season = m ? SEASON_KEY.exec(m[1]!) : null;
+    if (!m || (!season && !KEY.test(m[1]!))) return false;
     const rel = safeRelPath(m[2]);
     const type = rel ? EXT_TYPES[path.extname(rel).toLowerCase()] : undefined;
     if (!rel || !type) return false;
+    if (season) {
+      if (!this.d.seasonalDir || !(this.d.seasons ?? SEASONS).some((e) => e.folder === season[1])) return false;
+      try {
+        return { data: await readFile(path.join(this.d.seasonalDir, season[1]!, ...rel.split("/"))), type };
+      } catch {
+        return false;
+      }
+    }
     try {
       const info = obj(JSON.parse(await readFile(path.join(this.root, m[1]!, "install.json"), "utf8")));
       if (!Array.isArray(info["files"]) || !info["files"].includes(rel)) return false;

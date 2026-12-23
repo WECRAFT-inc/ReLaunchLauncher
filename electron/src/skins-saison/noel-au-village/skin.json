@@ -1,0 +1,305 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "noel-au-village",
+  "name": "Noël au village",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "Un village sous la neige en pixel art : le phénix danse dans l'aurore boréale, le sapin clignote et les flocons tombent.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#ffb84d",
+    "acc2": "#ffe0a3",
+    "accDeep": "#a81e2a",
+    "spark": "#58e0b0",
+    "night": "#0b1326",
+    "ink": "#fbf6ec",
+    "inkSoft": "#dbe2ee",
+    "inkFaint": "#b3c0d6",
+    "line": "rgba(255,236,208,.16)",
+    "card": "rgba(14,24,46,.72)"
+  },
+  "background": {
+    "color": "#0b152d",
+    "gradient": "linear-gradient(180deg, #070b1c, #17304f)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/aurore.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "aurore"
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "phenix"
+      },
+      {
+        "image": "img/village.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/lumieres-a.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "clignote-a"
+      },
+      {
+        "image": "img/lumieres-b.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "clignote-b"
+      },
+      {
+        "image": "img/neige-loin.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.8,
+        "animation": "neige-loin"
+      },
+      {
+        "image": "img/neige-pres.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.95,
+        "animation": "neige-pres"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/jacquard.png",
+    "patternOpacity": 0.2,
+    "background": "linear-gradient(180deg, rgba(126,24,38,.94), rgba(70,12,26,.96))",
+    "border": "rgba(255,224,163,.38)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(255,224,163,.24)",
+    "glow": "#ffb84d",
+    "background": "rgba(12,21,42,.80)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #cf2a38, #a81e2a)",
+    "text": "#ffffff",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "slide",
+    "durationMs": 320
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "Le traîneau est chargé, en route !",
+    "animation": "braise"
+  },
+  "animations": {
+    "aurore": {
+      "durationMs": 16000,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "scaleX(1.06) translateX(-1.5%)",
+          "opacity": 0.6
+        },
+        {
+          "transform": "scaleX(1.06) translateX(1.5%)",
+          "opacity": 1
+        }
+      ]
+    },
+    "phenix": {
+      "durationMs": 6500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.55,
+          "transform": "translateY(2px)"
+        },
+        {
+          "opacity": 1,
+          "transform": "translateY(-3px)"
+        }
+      ]
+    },
+    "clignote-a": {
+      "durationMs": 1700,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 1
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.35
+        },
+        {
+          "opacity": 0.12
+        }
+      ]
+    },
+    "clignote-b": {
+      "durationMs": 1700,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.12
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.65
+        },
+        {
+          "opacity": 1
+        }
+      ]
+    },
+    "neige-loin": {
+      "durationMs": 26000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.2) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.2) translate(4.9px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.2) translate(7.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.2) translate(4.9px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.2) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.2) translate(-4.9px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.2) translate(-7.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.2) translate(-4.9px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.2) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "neige-pres": {
+      "durationMs": 15000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.6) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.6) translate(8.5px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.6) translate(12.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.6) translate(8.5px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.6) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.6) translate(-8.5px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.6) translate(-12.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.6) translate(-8.5px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.6) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(178,38,52,.58), rgba(88,14,30,.66))"
+      },
+      "cardBackground": "rgba(14,26,52,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(122,22,36,.98), rgba(66,11,24,.99))"
+      },
+      "cardBackground": "rgba(12,21,42,.90)"
+    }
+  }
+}
