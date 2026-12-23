@@ -93,10 +93,12 @@ function zip(files) {
   return Buffer.concat([...loc, cd, end]);
 }
 
+const sounds = (m) => [m.sound?.music, m.sound?.play].flat().map((s) => s?.file);
+
 function refs(m) {
   const r = [];
   for (const l of m.background?.layers ?? []) r.push(l.image);
-  r.push(m.bars?.pattern, m.playButton?.image, m.launchScreen?.image, m.fonts?.display?.file, m.fonts?.body?.file, m.sound?.music?.file, m.sound?.play?.file);
+  r.push(m.bars?.pattern, m.playButton?.image, m.launchScreen?.image, m.fonts?.display?.file, m.fonts?.body?.file, ...sounds(m));
   return r.filter((x) => typeof x === "string");
 }
 
@@ -119,7 +121,7 @@ if (cmd === "pack" && a) {
     if (statSync(path.join(root, f)).size > MAX_FILE) die(`fichier trop lourd (12 Mo max) : ${f}`);
     if (/[\\:*?"<>|]|(^|\/)\.\.?(\/|$)/.test(f)) die(`nom refusé : ${f}`);
   }
-  for (const f of [m.sound?.music?.file, m.sound?.play?.file]) if (list.includes(f) && statSync(path.join(root, f)).size > MAX_SOUND) die(`son trop lourd (3 Mo max) : ${f}`);
+  for (const f of [...sounds(m)]) if (list.includes(f) && statSync(path.join(root, f)).size > MAX_SOUND) die(`son trop lourd (3 Mo max) : ${f}`);
   for (const r of refs(m)) if (!list.includes(r)) die(`fichier référencé absent : ${r}`);
   for (const [k, an] of Object.entries(m.animations ?? {})) if (!Array.isArray(an.keyframes) || an.keyframes.length < 2) die(`animation « ${k} » : au moins 2 images-clés`);
   const out = path.resolve(b ?? `${m.id}-${m.skinVersion ?? "1"}.rlskin`);

@@ -9,7 +9,7 @@ import { useActiveSkin } from "./Skin";
 import { SkinPlayer } from "./skinAudio";
 import { gainOf, musicAllowed, soundPrefs } from "./soundRules";
 
-const hasSound = (s: InstalledSkin | null): s is InstalledSkin => !!s && !!(s.manifest.sound.music || s.manifest.sound.play);
+const hasSound = (s: InstalledSkin | null): s is InstalledSkin => !!s && !!(s.manifest.sound.music.length || s.manifest.sound.play);
 
 let launchSound: (() => void) | null = null;
 /** Son du skin au lancement d'une instance (rien si le skin est muet ou le son coupé). */
@@ -28,7 +28,7 @@ export function SkinSound({ skin, launch, busy }: { skin: InstalledSkin | null; 
     <div className="skask" role="dialog" aria-label={t("Son du skin")}>
       <b>{t("Ce skin a une ambiance sonore")}</b>
       <small>{t("Tu pourras la couper avec le haut-parleur, dans la barre.")}</small>
-      {skin.manifest.sound.music ? (
+      {skin.manifest.sound.music.length ? (
         <label>
           <input type="checkbox" checked={bg} onChange={(e) => setBg(e.target.checked)} /> {t("Garder la musique en arrière-plan")}
         </label>
@@ -54,17 +54,17 @@ function Playing({ skin, launch }: { skin: InstalledSkin; launch: LaunchPhase | 
   const game = useGame(launch);
   const player = useRef<SkinPlayer | null>(null);
   useEffect(() => {
-    const p = new SkinPlayer((kind) => window.wecraft.skins.sound(skin.key, kind));
+    const p = new SkinPlayer((kind, track) => window.wecraft.skins.sound(skin.key, kind, track), skin.manifest.sound.music.map((x) => x.volume));
     player.current = p;
     return () => {
       player.current = null;
       p.close();
     };
-  }, [skin.key]);
-  const m = snd.music ? gainOf(music, snd.music.volume) : 0;
+  }, [skin]);
+  const m = gainOf(music, 1);
   useEffect(() => {
     player.current?.setMusic(musicAllowed({ on: true, visible, other, game, background, inGame }), m);
-  }, [skin.key, visible, other, game, background, inGame, m]);
+  }, [skin, visible, other, game, background, inGame, m]);
   const watch = background || inGame;
   useEffect(() => {
     watchInBackground(watch);
@@ -161,9 +161,9 @@ export function SkinSoundRows() {
         </span>
         <button className="toggle" role="switch" aria-checked={s.on === true ? "true" : "false"} onClick={() => editPref((p) => (p["skSnd"] = s.on !== true))} aria-label={t("Son du skin")}></button>
       </div>
-      {skin.manifest.sound.music ? slider("skMus", s.music, t("Volume de la musique"), t("Se tait si une autre appli joue")) : null}
-      {skin.manifest.sound.music ? toggle("skBg", s.background, t("Musique en arrière-plan"), t("Continue quand le launcher est réduit")) : null}
-      {skin.manifest.sound.music ? toggle("skGame", s.inGame, t("Musique en jeu"), t("Continue pendant la partie")) : null}
+      {skin.manifest.sound.music.length ? slider("skMus", s.music, t("Volume de la musique"), t("Se tait si une autre appli joue")) : null}
+      {skin.manifest.sound.music.length ? toggle("skBg", s.background, t("Musique en arrière-plan"), t("Continue quand le launcher est réduit")) : null}
+      {skin.manifest.sound.music.length ? toggle("skGame", s.inGame, t("Musique en jeu"), t("Continue pendant la partie")) : null}
       {skin.manifest.sound.play ? slider("skPlay", s.play, t("Volume du son de lancement")) : null}
     </>
   );

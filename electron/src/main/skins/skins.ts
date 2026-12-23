@@ -25,6 +25,8 @@ export const MAX_FILE = 12 * 1024 * 1024;
 export const MAX_FILES = 300;
 /** Un son est décodé entièrement en mémoire par l'interface : taille limitée. */
 export const MAX_SOUND = 3 * 1024 * 1024;
+/** Morceaux au plus dans la musique d'un skin. */
+export const MAX_TRACKS = 10;
 /**
  * Clé publique Ed25519 (32 octets, base64) correspondant à RELAUNCH_SIGNING_PUBLIC_KEY du Worker.
  * null tant qu'elle n'est pas fournie : aucun skin téléchargé ne peut alors être installé.
@@ -168,6 +170,8 @@ export function validateManifest(raw: unknown, has: (p: string) => boolean, allo
     const f = file(s["file"], "sound");
     return f ? { file: f, volume: numIn(s["volume"], 0, 1) ?? 1 } : undefined;
   };
+  // musique : un morceau, ou une liste jouée à la suite
+  const tracks = (v: unknown) => (Array.isArray(v) ? v : [v]).slice(0, MAX_TRACKS).flatMap((x) => sound(x) ?? []);
   const vs = obj(o["variants"]);
   const m: SkinManifest = {
     id: idv,
@@ -184,7 +188,7 @@ export function validateManifest(raw: unknown, has: (p: string) => boolean, allo
     playButton: { image: file(play["image"], "image"), background: gradient(play["background"]), text: color(play["text"]), radius: numIn(play["radius"], 0, 999), animation: anim(play["animation"]) },
     transition: { type: oneOf(tr["type"], ["none", "fade", "slide", "wave", "zoom"] as const) ?? "fade", durationMs: numIn(tr["durationMs"], 0, 3000) ?? 300 },
     launchScreen: { image: file(ls["image"], "image"), text: str(ls["text"], 120), animation: anim(ls["animation"]) },
-    sound: { music: sound(snd["music"]), play: sound(snd["play"]) },
+    sound: { music: tracks(snd["music"]), play: sound(snd["play"]) },
     animations: anims,
     variants: { liquidGlass: vs["liquidGlass"] ? variant(vs["liquidGlass"]) : undefined, mat: vs["mat"] ? variant(vs["mat"]) : undefined },
   };
@@ -374,9 +378,10 @@ export class SkinStore {
   }
 
   /** Son d'un skin de la liste (le chemin vient du manifeste vérifié, jamais de l'interface). */
-  async sound(key: unknown, kind: unknown): Promise<Uint8Array | null> {
-    if (typeof key !== "string" || (kind !== "music" && kind !== "play")) return null;
-    const file = (await this.list()).find((s) => s.key === key)?.manifest.sound[kind]?.file;
+  async sound(key: unknown, kind: unknown, track: unknown = 0): Promise<Uint8Array | null> {
+    if (typeof key !== "string" || (kind !== "music" && kind !== "play") || !Number.isInteger(track)) return null;
+    const snd = (await this.list()).find((s) => s.key === key)?.manifest.sound;
+    const file = (kind === "play" ? snd?.play : snd?.music[track as number])?.file;
     const r = file ? await this.serve(`/skin/${key}/${file}`) : null;
     return r && r.data.length <= MAX_SOUND ? new Uint8Array(r.data) : null;
   }

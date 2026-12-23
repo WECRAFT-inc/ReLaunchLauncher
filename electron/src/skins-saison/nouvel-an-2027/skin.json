@@ -428,10 +428,20 @@
     }
   },
   "sound": {
-    "music": {
-      "file": "son/ambiance.ogg",
-      "volume": 0.7
-    },
+    "music": [
+      {
+        "file": "son/1-au-revoir.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-hymne-a-la-joie.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-french-cancan.ogg",
+        "volume": 0.85
+      }
+    ],
     "play": {
       "file": "son/lancement.ogg",
       "volume": 0.9

@@ -4,69 +4,77 @@
 
 const FADE = 0.9;
 
-type Load = (kind: "music" | "play") => Promise<Uint8Array<ArrayBuffer> | null>;
+type Load = (kind: "music" | "play", track: number) => Promise<Uint8Array<ArrayBuffer> | null>;
 
 export class SkinPlayer {
   private ctx: AudioContext | null = null;
-  private music: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
-  private loading = false;
+  private gain: GainNode | null = null;
+  private track: number;
   private wanted = false;
   private level = 0;
   private fx = 0;
   private closed = false;
   private idle: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly load: Load) {}
+  /** `volumes` : un par morceau, dans l'ordre. Le premier joué est tiré au sort, puis ils s'enchaînent. */
+  constructor(
+    private readonly load: Load,
+    private readonly volumes: readonly number[],
+  ) {
+    this.track = Math.floor(Math.random() * volumes.length);
+  }
 
   private context(): AudioContext {
     // 32 kHz suffit pour ces sons et limite la mémoire du morceau décodé
     return (this.ctx ??= new AudioContext({ sampleRate: 32000, latencyHint: "playback" }));
   }
 
-  private async decode(kind: "music" | "play"): Promise<AudioBuffer | null> {
-    const b = await this.load(kind);
+  private async decode(kind: "music" | "play", track: number): Promise<AudioBuffer | null> {
+    const b = await this.load(kind, track);
     if (!b || this.closed) return null;
     return this.context().decodeAudioData(b.slice().buffer);
   }
 
   /** Musique voulue ou non, à ce niveau : fondu dans les deux sens, reprise là où elle s'était arrêtée. */
   setMusic(wanted: boolean, level: number): void {
+    if (this.closed || !this.volumes.length) return;
     this.wanted = wanted && level > 0;
     this.level = level;
-    if (this.closed) return;
-    if (!this.music) {
-      if (this.wanted) void this.start();
-      return;
-    }
+    if (this.gain) return this.fade();
+    if (!this.wanted) return;
+    const ctx = this.context();
+    this.gain = ctx.createGain();
+    this.gain.gain.value = 0;
+    this.gain.connect(ctx.destination);
     this.fade();
+    void this.next(0);
   }
 
-  private async start(): Promise<void> {
-    if (this.loading) return;
-    this.loading = true;
-    try {
-      const buffer = await this.decode("music");
-      if (!buffer || this.closed) return;
-      const ctx = this.context();
-      const src = ctx.createBufferSource();
-      const gain = ctx.createGain();
-      src.buffer = buffer;
-      src.loop = true;
-      gain.gain.value = 0;
-      src.connect(gain).connect(ctx.destination);
-      src.start();
-      this.music = { src, gain };
-      this.fade();
-    } catch {
-      // son illisible : le skin reste muet
-    } finally {
-      this.loading = false;
-    }
+  /** Joue le morceau courant, puis le suivant à sa fin (un seul décodé à la fois). `failed` : échecs de suite. */
+  private async next(failed: number): Promise<void> {
+    if (failed >= this.volumes.length) return; // aucun morceau lisible : le skin reste muet
+    const track = this.track;
+    this.track = (track + 1) % this.volumes.length;
+    const buffer = await this.decode("music", track).catch(() => null);
+    if (this.closed || !this.gain) return;
+    if (!buffer) return this.next(failed + 1);
+    const ctx = this.context();
+    const src = ctx.createBufferSource();
+    const own = ctx.createGain();
+    src.buffer = buffer;
+    src.loop = this.volumes.length === 1;
+    own.gain.value = this.volumes[track]!;
+    src.connect(own).connect(this.gain);
+    src.onended = () => {
+      own.disconnect();
+      if (!this.closed) void this.next(0);
+    };
+    src.start();
   }
 
   private fade(): void {
     const ctx = this.ctx;
-    const g = this.music?.gain.gain;
+    const g = this.gain?.gain;
     if (!ctx || !g) return;
     if (this.wanted) void ctx.resume();
     const now = ctx.currentTime;
@@ -93,7 +101,7 @@ export class SkinPlayer {
       if (!this.closed) this.rest();
     };
     try {
-      const buffer = await this.decode("play");
+      const buffer = await this.decode("play", 0);
       if (!buffer || this.closed) return done();
       const ctx = this.context();
       await ctx.resume();

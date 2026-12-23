@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { MAX_SOUND, SkinStore, validateManifest } from "../src/main/skins/skins";
+import { MAX_SOUND, MAX_TRACKS, SkinStore, validateManifest } from "../src/main/skins/skins";
 import { gainOf, musicAllowed, soundPrefs } from "../src/renderer/ui/soundRules";
 import { tempDir } from "./helpers";
 
@@ -11,9 +11,12 @@ const base = { format: "relaunch-skin", version: 1, id: "essai", name: "Essai" }
 const has = () => true;
 
 test("son : facultatif, volume borné, types limités", () => {
-  assert.deepEqual(validateManifest(base, has, true).sound, { music: undefined, play: undefined });
+  assert.deepEqual(validateManifest(base, has, true).sound, { music: [], play: undefined });
   const m = validateManifest({ ...base, sound: { music: { file: "son/a.ogg", volume: 0.4 }, play: { file: "son/b.mp3", volume: 9 } } }, has, false);
-  assert.deepEqual(m.sound, { music: { file: "son/a.ogg", volume: 0.4 }, play: { file: "son/b.mp3", volume: 1 } });
+  assert.deepEqual(m.sound, { music: [{ file: "son/a.ogg", volume: 0.4 }], play: { file: "son/b.mp3", volume: 1 } });
+  const list = (n: number) => validateManifest({ ...base, sound: { music: Array.from({ length: n }, (_, i) => ({ file: `son/${i}.ogg` })) } }, has, false).sound.music;
+  assert.deepEqual(list(3).map((x) => x.file), ["son/0.ogg", "son/1.ogg", "son/2.ogg"]);
+  assert.equal(list(30).length, MAX_TRACKS);
   assert.throws(() => validateManifest({ ...base, sound: { music: { file: "img/a.png" } } }, has, true), /Type de fichier refusé/);
   assert.throws(() => validateManifest({ ...base, sound: { music: { file: "../a.ogg" } } }, has, true), /Chemin refusé/);
   assert.throws(() => validateManifest({ ...base, sound: { music: { file: "a.ogg" } } }, () => false, true), /absent/);
@@ -24,15 +27,16 @@ test("son : lu seulement pour un skin de la liste, taille limitée", async () =>
   try {
     let now = new Date(2026, 11, 23, 12);
     const s = new SkinStore({ dataDir: t.dir, seasonalDir: path.join(process.cwd(), "src", "skins-saison"), now: () => now });
-    for (const k of ["music", "play"]) {
-      const b = await s.sound("season-noel-au-village", k);
+    for (const [k, n] of [["music", 0], ["music", 1], ["music", 2], ["play", 0]] as const) {
+      const b = await s.sound("season-noel-au-village", k, n);
       assert.equal(Buffer.from(b!.subarray(0, 4)).toString(), "OggS");
       assert.ok(b!.length <= MAX_SOUND);
     }
+    for (const n of [3, -1, 0.5, "0", null]) assert.equal(await s.sound("season-noel-au-village", "music", n), null);
     assert.equal(await s.sound("season-noel-au-village", "../skin.json"), null);
     assert.equal(await s.sound("season-nouvel-an-2027", "music"), null, "hors période");
     now = new Date(2026, 11, 31, 12);
-    assert.ok(await s.sound("season-nouvel-an-2027", "music"));
+    for (const n of [0, 1, 2]) assert.ok(await s.sound("season-nouvel-an-2027", "music", n));
 
     const dir = path.join(t.dir, "saison", "gros");
     mkdirSync(dir, { recursive: true });

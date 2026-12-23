@@ -259,7 +259,7 @@ joinServer: (id: string) =>
     importLocal: () => ipcRenderer.invoke(SKINS_IMPORT),
     install: (relinkId: string) => ipcRenderer.invoke(SKINS_INSTALL, relinkId),
     remove: (key: string) => ipcRenderer.invoke(SKINS_REMOVE, key),
-    sound: (key: string, kind: "music" | "play") => ipcRenderer.invoke(SKINS_SOUND, key, kind),
+    sound: (key: string, kind: "music" | "play", track: number) => ipcRenderer.invoke(SKINS_SOUND, key, kind, track),
   }),
   win: Object.freeze({
     minimize: () => ipcRenderer.invoke(WIN_MINIMIZE),
