@@ -396,11 +396,11 @@ export function ProfilePage() {
   const model = account?.minecraftSkin?.model;
   const streak = q?.ok ? q.streak : null;
   // menu façon écran d'accueil de jeu ; les stats ont leur propre page
-  const menu: { l: string; go: string; rl?: string; set?: string }[] = [
+  const menu: { l: string; go: string; rl?: string }[] = [
     { l: t("Jouer"), go: "wecraft" },
     { l: t("Statistiques"), go: "relink", rl: "stats" },
     { l: t("Quêtes"), go: "quests" },
-    { l: t("Mon skin"), go: "settings", set: "compte" },
+    { l: t("Mes skins"), go: "relink", rl: "skins" },
   ];
   return (
     <>
@@ -416,7 +416,7 @@ export function ProfilePage() {
         <ul className="pf-menu" aria-label={t("Menu du compte")}>
           {menu.map((m) => (
             <li key={m.l}>
-              <button data-go={m.go} {...(m.rl ? { "data-rl": m.rl } : {})} {...(m.set ? { "data-set": m.set } : {})} data-a={`pf-${m.go}${m.rl ? `-${m.rl}` : ""}`}>
+              <button data-go={m.go} {...(m.rl ? { "data-rl": m.rl } : {})} data-a={`pf-${m.go}${m.rl ? `-${m.rl}` : ""}`}>
                 {m.l}
               </button>
             </li>

@@ -802,3 +802,12 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .skask small { font-size: 12.5px; color: var(--ink-soft); }
 .skask .row { gap: 8px; justify-content: flex-end; }
 .skask label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+
+/* Mes skins (profil) : personnage à gauche, skins du launcher à droite */
+.mysk { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
+.mysk-fig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 230px; padding: 18px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--skin-frame-bg, rgba(255,255,255,.04)); text-align: center; }
+.mysk-fig small { font-size: 12px; color: var(--ink-soft); }
+.mysk-list .skinc { background: var(--skin-frame-bg, rgba(255,255,255,.04)); }
+.mysk-list .skinc .pv { height: 120px; }
+.mysk-list .skinc .row { margin-top: auto; }
+@media (max-width: 860px) { .mysk { grid-template-columns: 1fr; } }
