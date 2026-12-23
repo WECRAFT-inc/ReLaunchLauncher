@@ -811,3 +811,19 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .mysk-list .skinc .pv { height: 120px; }
 .mysk-list .skinc .row { margin-top: auto; }
 @media (max-width: 860px) { .mysk { grid-template-columns: 1fr; } }
+
+/* Grades (profil) */
+.gr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.gr-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--skin-frame-bg, rgba(255,255,255,.04)); }
+.gr-card[aria-current] { border-color: var(--acc); }
+.gr-card.off .gr-img { filter: grayscale(1); opacity: .45; }
+.gr-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.gr-txt small { font-size: 12.5px; color: var(--ink-soft); }
+.gr-txt .st-bar { width: 100%; margin: 4px 0 0; }
+.gr-txt .btn { margin-top: 6px; }
+.gr-img { display: block; image-rendering: pixelated; flex: none; }
+.gr-ph { display: grid; place-items: center; border-radius: 20%; background: var(--acc-deep, #444); color: #fff; font-weight: 800; }
+.gr-code { justify-content: flex-start; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; }
+.gr-code input { width: 170px; }
+.pf-grade { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+.fr-who b .gr-img, .frp-head .gr-img { display: inline-block; vertical-align: -4px; margin-left: 5px; }

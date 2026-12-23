@@ -512,6 +512,10 @@ cardImage(bid: string): Promise<string | null>;
     /** Skin à afficher pour la tête du joueur : skin envoyé, sinon celui du compte Minecraft lié (data:), ou null. */
     headSkin(): Promise<string | null>;
     /** Montrer ou non sa série de jours de jeu à ses amis. */
+    /** Grades du joueur (page « Grades » du profil). */
+    grades(): Promise<GradesState>;
+    /** Grade affiché à côté du pseudo (null : aucun). */
+    equipGrade(id: string | null): Promise<{ ok: boolean; message?: string }>;
     streakShare(share: boolean): Promise<{ ok: boolean; message?: string }>;
     /** Statistiques de jeu (gardées sur ce PC). */
     playStats(): Promise<PlayStatsView>;
@@ -864,6 +868,8 @@ export interface Friend extends FriendBrief {
   streak?: { current: number; validatedToday: boolean };
   /** Statistiques de jeu (si l'ami les partage). */
   stats?: FriendStats;
+  /** Grade que l'ami a choisi d'afficher. */
+  grade?: GradeBadge;
   /** L'ami est en direct sur sa chaîne Twitch (confirmé par Twitch). */
   live?: boolean;
 }
@@ -936,6 +942,27 @@ export interface Quest {
   reward: number;
   done: boolean;
   claimed: boolean;
+}
+export interface GradeBadge {
+  id: string;
+  name: string;
+  /** PNG en data: (pixel art) ; null : initiale du nom. */
+  image: string | null;
+}
+export interface Grade extends GradeBadge {
+  desc: string;
+  /** code : code ou offert ; play : temps de jeu sur une période ; age : ancienneté du compte. */
+  kind: "code" | "play" | "age";
+  window: { from: string; to: string; state: "soon" | "open" | "over" } | null;
+  progress: { value: number; goal: number; unit: "seconds" | "days" } | null;
+  /** Date d'obtention ; null si pas encore obtenu. */
+  earnedAt: string | null;
+}
+export interface GradesState {
+  ok: boolean;
+  error: string | null;
+  grades: Grade[];
+  equipped: string | null;
 }
 export interface QuestsState {
   ok: boolean;

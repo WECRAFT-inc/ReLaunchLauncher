@@ -10,6 +10,7 @@ import { PlayerModel } from "./PlayerModel";
 import { Head } from "./Bars";
 import { SKINS } from "./model";
 import { useQuests } from "./Quests";
+import { GradeIcon, useGrades } from "./Grades";
 
 /** Durée lisible : « 2 h 05 », « 45 min », « 30 s ». */
 export function fmtDur(sec: number): string {
@@ -395,11 +396,14 @@ export function ProfilePage() {
   const skin = usePlayerSkin();
   const model = account?.minecraftSkin?.model;
   const streak = q?.ok ? q.streak : null;
+  const { st: gr } = useGrades();
+  const grade = gr?.ok ? gr.grades.find((g) => g.id === gr.equipped && g.earnedAt) : null;
   // menu façon écran d'accueil de jeu ; les stats ont leur propre page
   const menu: { l: string; go: string; rl?: string }[] = [
     { l: t("Jouer"), go: "wecraft" },
     { l: t("Statistiques"), go: "relink", rl: "stats" },
     { l: t("Quêtes"), go: "quests" },
+    { l: t("Grades"), go: "relink", rl: "grades" },
     { l: t("Mes skins"), go: "relink", rl: "skins" },
   ];
   return (
@@ -412,6 +416,12 @@ export function ProfilePage() {
               ? [u.minecraftName && u.minecraftVerified ? `${t("Minecraft")} : ${u.minecraftName}` : "", `${u.eclats} ${t("éclats")}`].filter(Boolean).join(" · ")
               : t("Compte ReLink non connecté")}
           </div>
+          {grade ? (
+            <span className="pf-grade">
+              <GradeIcon g={grade} size={32} />
+              {grade.name}
+            </span>
+          ) : null}
         </div>
         <ul className="pf-menu" aria-label={t("Menu du compte")}>
           {menu.map((m) => (
@@ -499,7 +509,11 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
       <div className="frp-head">
         <div className="frp-fig">{skin ? <PlayerModel skin={skin.skin} {...(skin.model ? { model: skin.model } : {})} height={190} /> : <span className="frp-ph">{f.pseudo.slice(0, 1).toUpperCase()}</span>}</div>
         <div>
-          <h3>{f.pseudo}</h3>
+          <h3>
+            {f.pseudo}
+            {f.grade ? <GradeIcon g={f.grade} size={24} /> : null}
+          </h3>
+          {f.grade ? <small>{`${t("Grade")} : ${f.grade.name}`}</small> : null}
           <small className={`frp-st ${f.status}`}>{t(FRIEND_STATUS[f.status] ?? "Hors ligne")}</small>
           {f.minecraftName ? <small className="faint">{`${t("Minecraft")} : ${f.minecraftName}`}</small> : null}
           {g ? <small>{`${t("Joue à")} ${g.name}${g.mc ? ` · ${g.mc}` : ""}`}</small> : null}

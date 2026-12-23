@@ -77,6 +77,8 @@ const ACC_SKIN_RM = "account:skin-remove";
 const ACC_SKIN_IMG = "account:skin-image";
 const ACC_HEAD = "account:head";
 const ACC_STREAK_SHARE = "account:streak-share";
+const ACC_GRADES = "account:grades";
+const ACC_EQUIP_GRADE = "account:equip-grade";
 const STATS_GET = "stats:get";
 const ACC_PLAYER_SKIN = "account:player-skin";
 const SHARE_COPY = "share:copy";
@@ -244,6 +246,8 @@ joinServer: (id: string) =>
     removeMinecraftSkin: () => ipcRenderer.invoke(ACC_SKIN_RM),
     minecraftSkinImage: () => ipcRenderer.invoke(ACC_SKIN_IMG),
     headSkin: () => ipcRenderer.invoke(ACC_HEAD),
+    grades: () => ipcRenderer.invoke(ACC_GRADES),
+    equipGrade: (id: string | null) => ipcRenderer.invoke(ACC_EQUIP_GRADE, id),
     streakShare: (share: boolean) => ipcRenderer.invoke(ACC_STREAK_SHARE, share === true),
     playStats: () => ipcRenderer.invoke(STATS_GET),
     playerSkin: (name: string) => ipcRenderer.invoke(ACC_PLAYER_SKIN, String(name)),

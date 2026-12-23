@@ -54,6 +54,7 @@ import { InstancePage } from "./InstancePage";
 import { LoadingScreen } from "./Loading";
 import { TitleBar } from "./TitleBar";
 import { QuestsPage } from "./Quests";
+import { GradesPage } from "./Grades";
 import { MySkinsPage } from "./MySkins";
 import { ProfilePage, StatsPage } from "./Profile";
 import { LivePage, MaintenanceBanner, NewsPage, VersionBanner } from "./Relink";
@@ -1386,6 +1387,7 @@ function ViewBody({ v }: { v: View }) {
   if (v === "quests") return <QuestsPage />;
   if (v === "relink" && ui.rlTab === "stats") return <StatsPage />;
   if (v === "relink" && ui.rlTab === "skins") return <MySkinsPage />;
+  if (v === "relink" && ui.rlTab === "grades") return <GradesPage />;
   if (v === "relink" && ui.rlTab !== "shop") return <ProfilePage />;
   const s = SOON[v]!;
   return <Soon title={s.title} sub={s.sub} text={s.text} />;

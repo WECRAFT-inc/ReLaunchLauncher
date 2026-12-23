@@ -9,6 +9,7 @@ import { Ic } from "./Ic";
 import { FriendProfile } from "./Profile";
 import { MusicPanel } from "./Music";
 import { detail, gById, type Inst } from "./model";
+import { GradeIcon } from "./Grades";
 import { t } from "./i18n";
 import { InstIcon } from "./symbols";
 
@@ -237,6 +238,11 @@ function FriendsPanel() {
         <span className="fr-who fr-open" role="button" tabIndex={0} title={t("Voir son profil")} onClick={() => setOpenId(f.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpenId(f.id))}>
           <b>
             {f.pseudo}
+            {f.grade ? (
+              <span title={`${t("Grade")} : ${f.grade.name}`}>
+                <GradeIcon g={f.grade} size={18} />
+              </span>
+            ) : null}
             {f.streak && f.streak.current > 0 ? (
               <span className={`fr-streak${f.streak.validatedToday ? " on" : ""}`} title={`${t("Série de jours de jeu")} : ${f.streak.current}${f.streak.validatedToday ? ` · ${t("validée aujourd'hui")}` : ""}`}>
                 <Ic n="flame" />

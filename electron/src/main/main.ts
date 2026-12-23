@@ -1083,6 +1083,16 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     const uuid = ms?.connected && ms.profile ? ms.profile.id : st?.user?.minecraftVerified ? st.user.minecraftUuid : null;
     return uuid ? heads.forUuid(uuid) : null;
   });
+  handle(CHANNELS.accountGrades, async () => (account ? account.grades() : { ok: false, error: "Compte ReLink indisponible.", grades: [], equipped: null }));
+  handle(CHANNELS.accountEquipGrade, async (id) => {
+    if (!account || (id !== null && typeof id !== "string")) return { ok: false, message: "Indisponible." };
+    try {
+      await account.equipGrade(id);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, message: e instanceof AccountError ? e.message : "Action impossible pour le moment." };
+    }
+  });
   handle(CHANNELS.accountStreakShare, async (share) => {
     if (!account || typeof share !== "boolean") return { ok: false, message: "Indisponible." };
     try {

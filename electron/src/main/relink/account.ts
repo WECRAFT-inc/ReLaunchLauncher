@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { FriendStats, AccountState, Quest, QuestsState } from "../../shared/api";
+import type { FriendStats, AccountState, Grade, GradeBadge, GradesState, Quest, QuestsState } from "../../shared/api";
 import { checkUrl, HttpError, type NetOptions } from "../net/download";
 import { str, WORKER_HOSTS, WORKER_URL } from "./worker";
 import { isOfflineName } from "../auth/offline";
@@ -76,6 +76,8 @@ export interface RawFriend extends FriendBrief {
   streak?: { current: number; validatedToday: boolean };
   /** Statistiques de jeu (si l'ami les partage). */
   stats?: FriendStats;
+  /** Grade affiché par l'ami. */
+  grade?: GradeBadge;
   lastSeen: number | null;
 }
 
@@ -288,7 +290,8 @@ export class RelinkAccount {
       const skN = skX.status === "broken" ? 0 : typeof sk["current"] === "number" && Number.isFinite(sk["current"]) ? Math.max(0, Math.min(10000, Math.floor(sk["current"]))) : 0;
       const skToday = sk["validatedToday"] === true || skX.status === "validated";
       const fst = decodeFriendStats(o["stats"]);
-      friends.push({ ...b, ...(/^[A-Za-z0-9_]{1,40}$/.test(chRaw) ? { channel: chRaw } : {}), ...(skN > 0 ? { streak: { current: skN, validatedToday: skToday } } : {}), ...(fst ? { stats: fst } : {}), minecraftName: typeof o["minecraftName"] === "string" ? str(o["minecraftName"], 16) || null : null, status, game, music, lastSeen: Number.isFinite(seen) ? seen : null });
+      const grade = decodeGradeBadge(o["grade"]);
+      friends.push({ ...b, ...(/^[A-Za-z0-9_]{1,40}$/.test(chRaw) ? { channel: chRaw } : {}), ...(skN > 0 ? { streak: { current: skN, validatedToday: skToday } } : {}), ...(fst ? { stats: fst } : {}), ...(grade ? { grade } : {}), minecraftName: typeof o["minecraftName"] === "string" ? str(o["minecraftName"], 16) || null : null, status, game, music, lastSeen: Number.isFinite(seen) ? seen : null });
     }
     return { friends, incoming: list(r["incoming"]).map(brief).filter((x): x is FriendBrief => !!x), outgoing: list(r["outgoing"]).map(brief).filter((x): x is FriendBrief => !!x) };
   }
@@ -497,6 +500,25 @@ export class RelinkAccount {
     return { state: await this.refresh(), skinId, skinName: str(r["skinName"], 60) || skinId };
   }
 
+  /** Grades : liste, progression et attribution viennent du Worker (module relink-grades.js). */
+  async grades(): Promise<GradesState> {
+    await this.load();
+    if (!this.saved) return { ok: false, error: "Connecte-toi à ReLink pour voir tes grades.", grades: [], equipped: null };
+    try {
+      const r = await this.call("GET", "/launcher/me/grades", { auth: true });
+      return { ok: true, error: null, ...decodeGrades(r) };
+    } catch (e) {
+      const missing = e instanceof AccountError && e.data["status"] === 404; // module pas encore installé
+      return { ok: false, error: missing ? "Les grades arrivent bientôt." : e instanceof Error ? e.message : String(e), grades: [], equipped: null };
+    }
+  }
+
+  /** Grade affiché à côté du pseudo (null : aucun). */
+  async equipGrade(id: string | null): Promise<void> {
+    if (id !== null && !GRADE_ID.test(id)) throw new AccountError("Grade invalide.");
+    await this.call("PUT", "/launcher/me/grades", { auth: true, json: { equipped: id } });
+  }
+
   /** Avantages & Quêtes : liste lue sur ReLink (données du serveur, rien n'est calculé ici). */
   async quests(): Promise<QuestsState> {
     await this.load();
@@ -537,6 +559,44 @@ export class RelinkAccount {
     await this.load();
     return !!this.saved?.me?.launcherSkins.includes(skinId);
   }
+}
+
+const GRADE_ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
+const GRADE_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Grade affiché : identifiant, nom, image PNG en data: de taille limitée (rien d'autre n'est accepté). */
+export function decodeGradeBadge(v: unknown): GradeBadge | null {
+  const o = obj(v);
+  const id = typeof o["id"] === "string" && GRADE_ID.test(o["id"]) ? o["id"] : "";
+  const name = str(o["name"], 40);
+  if (!id || !name) return null;
+  const img = o["image"];
+  return { id, name, image: typeof img === "string" && img.length <= 4096 && /^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(img) ? img : null };
+}
+/** Réponse de GET /launcher/me/grades : chaque champ revérifié, fiche abîmée ignorée. */
+export function decodeGrades(v: unknown): { grades: Grade[]; equipped: string | null } {
+  const o = obj(v);
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.min(1e9, Math.floor(x))) : 0);
+  const grades = (Array.isArray(o["grades"]) ? (o["grades"] as unknown[]) : []).slice(0, 60).flatMap((x): Grade[] => {
+    const badge = decodeGradeBadge(x);
+    if (!badge) return [];
+    const g = obj(x);
+    const w = obj(g["window"]);
+    const p = obj(g["progress"]);
+    const day = (d: unknown) => (typeof d === "string" && GRADE_DAY.test(d) ? d : "");
+    const at = typeof g["earnedAt"] === "string" ? Date.parse(g["earnedAt"]) : NaN;
+    return [
+      {
+        ...badge,
+        desc: str(g["desc"], 200),
+        kind: g["kind"] === "play" || g["kind"] === "age" ? g["kind"] : "code",
+        window: day(w["from"]) && day(w["to"]) ? { from: day(w["from"]), to: day(w["to"]), state: w["state"] === "soon" || w["state"] === "over" ? w["state"] : "open" } : null,
+        progress: num(p["goal"]) > 0 ? { value: Math.min(num(p["value"]), num(p["goal"])), goal: num(p["goal"]), unit: p["unit"] === "days" ? "days" : "seconds" } : null,
+        earnedAt: Number.isFinite(at) ? new Date(at).toISOString() : null,
+      },
+    ];
+  });
+  const eq = o["equipped"];
+  return { grades, equipped: typeof eq === "string" && grades.some((g) => g.id === eq && g.earnedAt) ? eq : null };
 }
 
 /** Statistiques partagées par un ami : nombres bornés, 3 modpacks au plus ; null si absentes ou abîmées. */
