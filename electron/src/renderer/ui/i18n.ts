@@ -351,6 +351,8 @@ const EN: Record<string, string> = {
   "+ Nouveau groupe…": "+ New group…",
   "Ajouter aux favoris": "Add to favorites",
   "Ranger comme inactives": "Mark as inactive",
+  "Exporter pour un ami": "Export for a friend",
+  "Exporter pour un ami (.rlpack)": "Export for a friend (.rlpack)",
   "Désélectionner": "Deselect",
   "Échap": "Esc",
   "Toutes les instances correspondantes sont masquées (jamais lancées ou pas lancées depuis longtemps).": "All matching instances are hidden (never launched or not for a long time).",

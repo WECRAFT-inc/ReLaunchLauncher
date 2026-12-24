@@ -175,6 +175,66 @@ test("Modrinth sans base lisible : simple liste des dossiers", async () => {
   }
 });
 
+/** Base de l'app Modrinth depuis juin 2026 (migrations 20260611… et 20260619… : plus de table « profiles »). */
+async function newModrinthDb(e: PathEnv, custom: string | null = null) {
+  const { DatabaseSync } = await import("node:sqlite");
+  mkdirSync(launcherDirs(e).modrinth, { recursive: true });
+  const db = new DatabaseSync(path.join(launcherDirs(e).modrinth, "app.db"));
+  db.exec(`PRAGMA journal_mode = WAL;
+    CREATE TABLE settings (id INTEGER PRIMARY KEY, custom_dir TEXT NULL);
+    CREATE TABLE instances (id TEXT PRIMARY KEY, path TEXT NOT NULL UNIQUE, applied_content_set_id TEXT NULL, name TEXT NOT NULL, icon_path TEXT NULL);
+    CREATE TABLE instance_content_sets (id TEXT PRIMARY KEY, instance_id TEXT NOT NULL, game_version TEXT NOT NULL, loader TEXT NOT NULL, loader_version TEXT NULL);
+    CREATE TABLE instance_quarantines (instance_id TEXT PRIMARY KEY);`);
+  db.prepare("INSERT INTO settings VALUES (0, ?)").run(custom);
+  const add = (id: string, dir: string, name: string, v: string, l: string, lv: string | null) => {
+    db.prepare("INSERT INTO instances VALUES (?, ?, ?, ?, ?)").run(id, dir, `${id}-set`, name, null);
+    db.prepare("INSERT INTO instance_content_sets VALUES (?, ?, ?, ?, ?)").run(`${id}-set`, id, v, l, lv);
+    // autre jeu de contenu, non appliqué : ne doit ni être lu ni doubler l'instance
+    db.prepare("INSERT INTO instance_content_sets VALUES (?, ?, ?, ?, ?)").run(`${id}-old`, id, "1.7.10", "forge", "1");
+  };
+  return { db, add };
+}
+
+test("Modrinth 2026 (table « instances ») : nom, version et loader lus, app Modrinth ouverte ou non", async () => {
+  const { dir, cleanup } = tempDir("e2-mr26");
+  try {
+    const e = envFor(dir);
+    const profiles = path.join(launcherDirs(e).modrinth, "profiles");
+    for (const n of ["CivShow (1)", "Rebirth", "Danger", "Reste"]) mkdirSync(path.join(profiles, n), { recursive: true });
+    const { db, add } = await newModrinthDb(e);
+    add("a", "CivShow (1)", "CivShow", "1.21.1", "neoforge", "21.1.200");
+    add("b", "Rebirth", "Rebirth Modpack", "1.20.1", "vanilla", null);
+    add("c", "Danger", "Bloquée", "1.20.1", "forge", "47.2.0");
+    add("d", "../../evil", "Dehors", "1.20.1", "forge", "47.2.0");
+    db.prepare("INSERT INTO instance_quarantines VALUES (?)").run("c");
+    const want = [
+      ["CivShow", "CivShow (1)", "1.21.1", "NeoForge", "21.1.200"],
+      ["Rebirth Modpack", "Rebirth", "1.20.1", null, null],
+    ];
+    const got = async () => (await detectExternal(e)).map((i) => [i.name, path.basename(i.path), i.version, i.loader, i.loaderVersion]);
+    assert.deepEqual(await got(), want); // base encore ouverte (journal WAL non vidé)
+    db.close();
+    assert.deepEqual(await got(), want);
+  } finally {
+    cleanup();
+  }
+});
+
+test("Modrinth 2026 : dossier déplacé dans les réglages de l'app Modrinth", async () => {
+  const { dir, cleanup } = tempDir("e2-mrdir");
+  try {
+    const e = envFor(dir);
+    const custom = path.join(dir, "Jeux", "Modrinth");
+    mkdirSync(path.join(custom, "profiles", "Pack"), { recursive: true });
+    const { db, add } = await newModrinthDb(e, custom);
+    add("a", "Pack", "Mon pack", "1.21.1", "fabric", "0.16.0");
+    db.close();
+    assert.deepEqual((await detectExternal(e)).map((i) => [i.name, i.path, i.version]), [["Mon pack", path.join(custom, "profiles", "Pack"), "1.21.1"]]);
+  } finally {
+    cleanup();
+  }
+});
+
 test("cache : un dossier non modifié n'est pas relu ; un dossier supprimé disparaît", async () => {
   const { dir, cleanup } = tempDir("e2-cache");
   try {

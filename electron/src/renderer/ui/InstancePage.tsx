@@ -80,11 +80,19 @@ export function InstancePage() {
             <Ic n="play" />
             {t("Jouer")}
           </button>
+          {x.ev ? null : (
+            <button className="btn" data-act="instExport" data-id={x.id} title={t("Exporter pour un ami (.rlpack)")}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
+              </svg>
+              {t("Exporter pour un ami")}
+            </button>
+          )}
           <PinBtn id={x.id} />
           <button className="ib big" data-act="instEdit" data-id={x.id} aria-label={t("Réglages")} title={t("Réglages (nom, version, loader, RAM, icône, fond)")}>
             ⚙
           </button>
-          <Menu className="ib big" items={instMenu(x, groups, moveTo, inactive).filter((m) => m === "sep" || m.data?.["act"] !== "openInst")} />
+          <Menu className="ib big" items={instMenu(x, groups, moveTo, inactive).filter((m) => m === "sep" || !["openInst", "instExport"].includes(m.data?.["act"] ?? ""))} />
         </div>
       </div>
       <div className="itabs" role="tablist">

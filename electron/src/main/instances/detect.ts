@@ -107,26 +107,60 @@ export interface ModrinthProfile {
   icon?: string;
 }
 
+/**
+ * Requêtes selon la version de l'app Modrinth. Depuis juin 2026, la table « profiles » n'existe plus : le nom et
+ * le dossier sont dans « instances », la version de Minecraft et le loader dans le jeu de contenu appliqué.
+ */
+const MODRINTH_NEW =
+  "SELECT i.id AS id, i.path AS path, i.name AS name, i.icon_path AS icon_path, " +
+  "c.game_version AS game_version, c.loader AS mod_loader, c.loader_version AS mod_loader_version " +
+  "FROM instances i LEFT JOIN instance_content_sets c ON c.id = i.applied_content_set_id AND c.instance_id = i.id";
+const MODRINTH_OLD = "SELECT * FROM profiles";
+
+export interface ModrinthDb {
+  /** Dossier « profiles » réellement utilisé (dossier choisi dans l'app Modrinth, sinon celui d'origine). */
+  profilesDir: string;
+  profiles: ModrinthProfile[];
+}
+
 /** Base SQLite de l'app Modrinth, ouverte en LECTURE SEULE (read_modrinth_db en Python). */
-export async function readModrinthDb(dbFile: string, profilesDir: string): Promise<ModrinthProfile[]> {
+export async function readModrinthDb(dbFile: string, defaultProfilesDir: string): Promise<ModrinthDb> {
   await stat(dbFile); // absent : erreur -> repli sur la liste des dossiers
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(dbFile, { readOnly: true });
   try {
-    const rows = db.prepare("SELECT * FROM profiles").all() as Record<string, unknown>[];
-    return rows.map((r) => {
-      const get = (k: string) => (k in r ? r[k] : null);
-      const lv = get("mod_loader_version");
-      const p = get("path") ?? "None"; // str(None) en Python
-      return {
-        folder: path.join(profilesDir, String(p)),
-        name: String(get("name") || p),
-        version: get("game_version") == null ? null : String(get("game_version")),
-        loader: loaderFromKey(get("mod_loader")),
-        loaderVersion: lv === null || lv === undefined || lv === "" || lv === "None" ? null : String(lv),
-        ...(typeof get("icon_path") === "string" && get("icon_path") ? { icon: String(get("icon_path")) } : {}),
-      };
-    });
+    db.exec("PRAGMA busy_timeout = 1000"); // l'app Modrinth peut être ouverte en même temps
+    const tables = new Set((db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: unknown }[]).map((r) => String(r.name)));
+    const rows = db.prepare(tables.has("instances") ? MODRINTH_NEW : MODRINTH_OLD).all() as Record<string, unknown>[];
+    // instances mises en quarantaine par Modrinth (contenu jugé dangereux) : son app refuse de les lancer, nous aussi
+    const blocked = new Set<unknown>();
+    if (tables.has("instances") && tables.has("instance_quarantines"))
+      for (const r of db.prepare("SELECT instance_id FROM instance_quarantines").all()) blocked.add(r["instance_id"]);
+    let profilesDir = defaultProfilesDir;
+    if (tables.has("settings")) {
+      const st = db.prepare("SELECT * FROM settings LIMIT 1").get() as Record<string, unknown> | undefined;
+      const custom = st?.["custom_dir"];
+      if (typeof custom === "string" && path.isAbsolute(custom)) {
+        const dir = path.join(custom, "profiles");
+        if (await isDir(dir)) profilesDir = dir;
+      }
+    }
+    const profiles = rows
+      .filter((r) => !blocked.has(r["id"]))
+      .map((r) => {
+        const get = (k: string) => (k in r ? r[k] : null);
+        const lv = get("mod_loader_version");
+        const p = get("path") ?? "None"; // str(None) en Python
+        return {
+          folder: path.join(profilesDir, String(p)),
+          name: String(get("name") || p),
+          version: get("game_version") == null ? null : String(get("game_version")),
+          loader: loaderFromKey(get("mod_loader")),
+          loaderVersion: lv === null || lv === undefined || lv === "" || lv === "None" ? null : String(lv),
+          ...(typeof get("icon_path") === "string" && get("icon_path") ? { icon: String(get("icon_path")) } : {}),
+        };
+      });
+    return { profilesDir, profiles };
   } finally {
     db.close();
   }
@@ -154,8 +188,9 @@ export async function detectExternal(e: PathEnv): Promise<Instance[]> {
 
   const profilesDir = path.join(d.modrinth, "profiles");
   try {
-    for (const p of await readModrinthDb(path.join(d.modrinth, "app.db"), profilesDir)) {
-      if ((await isDir(p.folder)) && (await isInside(p.folder, profilesDir))) add("Modrinth", p.name, p.folder, p.folder, p);
+    const mr = await readModrinthDb(path.join(d.modrinth, "app.db"), profilesDir);
+    for (const p of mr.profiles) {
+      if ((await isDir(p.folder)) && (await isInside(p.folder, mr.profilesDir))) add("Modrinth", p.name, p.folder, p.folder, p);
     }
   } catch {
     for (const inst of await subdirs(profilesDir)) add("Modrinth", path.basename(inst), inst, inst);
