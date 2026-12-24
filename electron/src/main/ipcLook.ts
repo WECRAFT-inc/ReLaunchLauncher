@@ -8,7 +8,7 @@ import type { CreateInstanceResult, IconChoice, InstanceEdit, SettingResult } fr
 import { CHANNELS } from "../shared/channels";
 import { currentShader, EventLockError, listPacks, readEventManifest, removePack, setResourcePack, setShader, type EventManifest } from "./events/eventLock";
 import { cleanCreate, createCustomInstance } from "./instances/create";
-import { ContentError, contentDetails, gameLog, listContent, listFiles, listWorlds, openableDir, removeContent, toggleContent } from "./instances/content";
+import { ContentError, contentDetails, gameLog, listContent, listFiles, listWorlds, openableDir, removeContent, sameProjectFiles, toggleContent } from "./instances/content";
 import { parseIconMeta, type IconMeta } from "./instances/detect";
 import { InstanceService } from "./instances/service";
 import type { LinkStore } from "./links";
@@ -71,6 +71,10 @@ export interface ProjectDeps {
   pickMrpack: () => Promise<string | null>;
   /** Un lancement est en cours (installation refusée pendant ce temps). */
   launching: () => boolean;
+  /** Informations Modrinth des fichiers installés (même fichier que la page d'une instance). */
+  cacheFile: string;
+  /** Corbeille du système (jamais d'effacement définitif). */
+  trash: (file: string) => Promise<void>;
 }
 
 export function registerProjectIpc(handle: Handle, d: ProjectDeps): void {
@@ -111,13 +115,18 @@ export function registerProjectIpc(handle: Handle, d: ProjectDeps): void {
       return [];
     }
   });
-  handle(CHANNELS.projInstallFile, async (instanceId, versionId) => {
+  const installing = new Set<string>(); // double clic : un seul ajout à la fois par projet et par instance
+  handle(CHANNELS.projInstallFile, async (instanceId, versionId, replace) => {
     const mp = d.modpacks();
     const inst = d.instances().target(instanceId);
     if (!mp || !inst) return { ok: false, message: "Instance introuvable." };
     if (d.launching() || mp.busy()) return { ok: false, message: "Une opération est en cours : réessayez dans un instant." };
+    let lock = "";
     try {
       const plan = await planContent(mp.api, versionId);
+      const key = `${inst.path}|${plan.projectId}`;
+      if (installing.has(key)) return { ok: false, message: `« ${plan.title} » est déjà en cours d'ajout.` };
+      installing.add((lock = key));
       const ev = await readEventManifest(inst.folder);
       if (ev && !ev.editable.has(plan.dir)) return { ok: false, message: "Pack d'event : seuls les shaders peuvent être ajoutés." };
       const dir = path.join(inst.path, plan.dir);
@@ -128,11 +137,18 @@ export function registerProjectIpc(handle: Handle, d: ProjectDeps): void {
       } catch {
         // fichier absent : on installe
       }
+      // autre version (ou fichier renommé, désactivé) du même projet : doublon refusé, ou remplacée si c'est demandé
+      const old = await sameProjectFiles(inst.path, inst.folder, plan.type, plan.projectId, mp.api, d.cacheFile);
+      if (old.length && replace !== true) return { ok: false, duplicate: true, message: `« ${plan.title} » est déjà dans cette instance (${old[0]}). Pour changer de version, ouvre sa page, onglet Versions.` };
       await mkdir(dir, { recursive: true });
       await mp.downloader(plan.url, dest, plan.sha512, null); // cdn.modrinth.com seulement, SHA-512 vérifié
-      return { ok: true, file: plan.file, dir: plan.dir };
+      const kept: string[] = [];
+      for (const f of old) await removeContent(inst.path, inst.folder, plan.type, f, d.trash).catch(() => kept.push(f)); // seulement une fois la nouvelle en place
+      return { ok: true, file: plan.file, dir: plan.dir, replaced: old.length - kept.length, kept };
     } catch (e) {
       return { ok: false, message: e instanceof Error ? e.message : String(e) };
+    } finally {
+      if (lock) installing.delete(lock);
     }
   });
   handle(CHANNELS.projOpenLink, async (token) => {

@@ -630,6 +630,8 @@ function registerIpc(): void {
     instances: () => ({ target: (id) => instances?.target(id) ?? null }),
     media: () => media,
     links: new LinkStore(),
+    cacheFile: path.join(wecraftDataDir(pathEnv()), "cache", "content_meta.json"),
+    trash: (f) => shell.trashItem(f),
     openExternal: (url) => shell.openExternal(url),
     launching: () => launcher?.busy() ?? false,
     pickMrpack: async () => {

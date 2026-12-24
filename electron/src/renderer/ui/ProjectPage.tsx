@@ -78,6 +78,8 @@ export interface ProjectContext {
   /** Ajouter du contenu : fichiers de l'instance reconnus par Modrinth (clé « type/fichier »). */
   present?: Record<string, ContentMeta>;
   instName?: string;
+  /** Pack de ressources ou shader installé depuis cette page. */
+  onInstalled?: (projectId: string) => void;
   /** Installer une version précise d'un mod dans l'instance (en remplaçant `old`, fichiers de l'ancienne version). */
   addVersion?: (p: { id: string; title: string }, v: ProjectVersion, old: string[]) => void;
 }
@@ -92,6 +94,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
   const [onlyCompat, setOnlyCompat] = useState(true);
   const [installed, setInstalled] = useState<string[]>([]);
   const [shot, setShot] = useState<number | null>(null);
+  const [busyPack, setBusyPack] = useState(false);
   const { job, follow } = useJob((j) => j.phase === "termine" && refreshInstances());
   // Échap : ferme l'image agrandie, sinon revient aux résultats
   useEscapeLayer(true, onBack);
@@ -161,20 +164,26 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
       });
     } else if (type === "resourcepack" || type === "shader") {
       if (!ctx.target) return toast("Choisis d'abord l'instance où installer.");
-      void window.wecraft.projects.installFile(ctx.target, v.id).then((r) => {
-        if (r.ok) {
-          toast(`« ${r.file} » installé dans ${r.dir} de « ${targetInst?.n ?? "l'instance"} ».`);
-          setInstalled((l) => [...l, r.file]);
-        } else toast(r.message);
-      });
+      setBusyPack(true);
+      void window.wecraft.projects
+        .installFile(ctx.target, v.id, mineFiles.length > 0)
+        .then((r) => {
+          if (r.ok) {
+            const done = `« ${r.file} » installé dans ${r.dir} de « ${targetInst?.n ?? "l'instance"} ».`;
+            toast(r.kept?.length ? `${done} ${t("L'ancienne version n'a pas pu être retirée.")}` : r.replaced ? `${done} ${t("L'ancienne version est à la corbeille : réactive-le dans le jeu.")}` : done);
+            void window.wecraft.projects.installed(ctx.target, type).then(setInstalled);
+          } else toast(r.message);
+          if (r.ok || r.duplicate) ctx.onInstalled?.(p.id);
+        })
+        .finally(() => setBusyPack(false));
     }
   };
   const best = versions?.find((v) => v.channel === "release") ?? versions?.[0] ?? null;
-  // Ajouter du contenu : fichiers de CE mod déjà dans l'instance (une ou plusieurs versions)
-  const mine = p && ctx.present ? Object.entries(ctx.present).filter(([k, m]) => k.startsWith("mod/") && (m.projectId ? m.projectId === p.id : !!p.slug && m.slug === p.slug)) : [];
-  const mineFiles = mine.map(([k]) => k.slice(4));
+  // fichiers de CE projet déjà dans l'instance (une ou plusieurs versions), pour son genre seulement
+  const mine = p && ctx.present ? Object.entries(ctx.present).filter(([k, m]) => k.startsWith(`${type}/`) && (m.projectId ? m.projectId === p.id : !!p.slug && m.slug === p.slug)) : [];
+  const mineFiles = mine.map(([k]) => k.slice(`${type}/`.length));
   const plain = (f: string) => f.replace(/\.disabled$/i, "").toLowerCase();
-  const hasModVersion = (v: ProjectVersion) => (!!v.file && mineFiles.some((f) => plain(f) === v.file!.name.toLowerCase())) || mine.some(([, m]) => !!m.version && m.version === v.number);
+  const hasVersion = (v: ProjectVersion) => (!!v.file && mineFiles.some((f) => plain(f) === v.file!.name.toLowerCase())) || mine.some(([, m]) => !!m.version && m.version === v.number);
 
   if (err)
     return (
@@ -222,10 +231,14 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
               ))}
             </select>
           )}
-          <button className="btn pri" disabled={!best || !ctx.target} onClick={() => best && installVersion(best)}>
+          {mine.length ? (
+            <button className="btn present" disabled title={mineFiles.join(", ")}>
+              {`✓ ${t("Déjà dans")} « ${ctx.instName || targetInst?.n || ""} »`}
+            </button>
+          ) : <button className="btn pri" disabled={!best || !ctx.target || busyPack} onClick={() => best && installVersion(best)}>
             <Ic n="dl" />
             {ctx.lockTarget ? `${t("Installer dans")} « ${targetInst?.n ?? ""} »` : t("Installer")}
-          </button>
+          </button>}
           {ctx.toggleExtra ? (
             <button className={`btn${ctx.extraIn ? "" : " ghost"}`} onClick={() => ctx.toggleExtra!({ id: p.id, title: p.title })}>
               {ctx.extraIn ? t("✓ Dans Mon modpack") : t("+ Ajouter à Mon modpack")}
@@ -315,7 +328,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
               {!versions && !vErr ? <small className="faint">{t("Chargement des versions…")}</small> : null}
               {versions && !versions.length ? <div className="empty">{t("Aucune version publiée pour ce filtre.")}</div> : null}
               {versions?.map((v) => {
-                const has = !!v.file && installed.includes(v.file.name);
+                const has = (!!v.file && installed.includes(v.file.name)) || (type !== "modpack" && hasVersion(v));
                 return (
                   <div key={v.id} className="pj-ver">
                     <span className={`pj-ch ${v.channel}`}>{v.channel === "release" ? "R" : v.channel === "beta" ? "B" : "A"}</span>
@@ -325,7 +338,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
                       <small className="faint">{`${frDate(v.published)} · ${shortCount(v.downloads)} téléchargements${v.dependencies ? ` · ${v.dependencies} dépendance${v.dependencies > 1 ? "s" : ""} requise${v.dependencies > 1 ? "s" : ""}` : ""}${v.file ? ` · ${v.file.name}` : ""}`}</small>
                     </span>
                     {type === "mod" && ctx.present ? (
-                      hasModVersion(v) ? (
+                      hasVersion(v) ? (
                         <span className="pj-has" title={`${t("Cette version est déjà dans")} « ${ctx.instName ?? ""} »`} aria-label={t("Déjà présente")}>
                           ✓
                         </span>
@@ -340,8 +353,8 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
                           ✓
                         </span>
                       ) : (
-                        <button className="btn sm" disabled={(type !== "modpack" && !ctx.target) || job?.phase === "en-cours"} onClick={() => installVersion(v)}>
-                          {t("Installer")}
+                        <button className="btn sm" disabled={(type !== "modpack" && !ctx.target) || busyPack || job?.phase === "en-cours"} onClick={() => installVersion(v)}>
+                          {mineFiles.length ? t("Remplacer par celle-ci") : t("Installer")}
                         </button>
                       )
                     ) : null}

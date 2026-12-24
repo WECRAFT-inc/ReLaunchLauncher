@@ -620,7 +620,12 @@ cardImage(bid: string): Promise<string | null>;
     /** Fichiers déjà présents dans resourcepacks / shaderpacks de l'instance (noms seuls). */
     installed(instanceId: string, type: "resourcepack" | "shader"): Promise<string[]>;
     /** Télécharge (SHA-512 vérifié) la version d'un pack de ressources ou d'un shader dans l'instance. */
-    installFile(instanceId: string, versionId: string): Promise<{ ok: true; file: string; dir: string } | { ok: false; message: string }>;
+    installFile(
+      instanceId: string,
+      versionId: string,
+      /** Remplacer l'autre version déjà présente (sinon : refusé, `duplicate`). */
+      replace?: boolean,
+    ): Promise<{ ok: true; file: string; dir: string; replaced?: number; kept?: string[] } | { ok: false; message: string; duplicate?: boolean }>;
   };
   discord: {
     /** askNow : demander l'accord (premier démarrage de cette version). */

@@ -284,6 +284,14 @@ export async function contentDetails(gameDir: string, items: ContentItem[], fetc
   return out;
 }
 
+/** Fichiers de ce genre qui viennent du même projet Modrinth, quels que soient leur version et leur nom (désactivés compris). */
+export async function sameProjectFiles(gameDir: string, root: string, kind: ContentKind, projectId: string, fetch: Fetch, cacheFile: string): Promise<string[]> {
+  const items = (await listContent(gameDir, root)).items.filter((i) => i.kind === kind);
+  if (!items.length) return [];
+  const meta = await contentDetails(gameDir, items, fetch, cacheFile, () => null);
+  return items.filter((i) => meta[`${kind}/${i.file}`]?.projectId === projectId).map((i) => i.file);
+}
+
 // ---------------------------------------------------------------- mondes, fichiers, journal
 /** Nom d'un monde lu dans level.dat (NBT compressé), sinon nom du dossier. */
 export function levelName(buf: Buffer): string | null {

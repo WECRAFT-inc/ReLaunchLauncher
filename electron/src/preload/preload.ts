@@ -324,7 +324,7 @@ joinServer: (id: string) =>
     versions: (id: string, mc?: string, loader?: string) => ipcRenderer.invoke(PROJ_VERSIONS, id, mc ?? null, loader ?? null),
     openLink: (token: string) => ipcRenderer.invoke(PROJ_OPEN_LINK, token),
     installed: (instanceId: string, type: string) => ipcRenderer.invoke(PROJ_INSTALLED, instanceId, type),
-    installFile: (instanceId: string, versionId: string) => ipcRenderer.invoke(PROJ_INSTALL_FILE, instanceId, versionId),
+    installFile: (instanceId: string, versionId: string, replace?: boolean) => ipcRenderer.invoke(PROJ_INSTALL_FILE, instanceId, versionId, replace === true),
   }),
   update: Object.freeze({
     check: (manual: boolean) => ipcRenderer.invoke(UPDATE_CHECK, manual === true),

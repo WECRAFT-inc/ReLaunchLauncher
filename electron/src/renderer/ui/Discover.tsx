@@ -107,23 +107,32 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
     }
   });
   const [infoKey, setInfoKey] = useState(0);
-  // Ajouter du contenu : ce qui est déjà dans l'instance (fichiers reconnus par Modrinth, mods du WePack)
-  const [present, setPresent] = useState<{ files: Record<string, ContentMeta>; ids: Set<string> } | null>(null);
+  // Ce qui est déjà dans l'instance (fichiers reconnus par Modrinth, mods du WePack) : celle de la page, ou,
+  // dans « Parcourir », celle choisie pour installer un pack de ressources ou un shader
+  const presentIn = fi?.id ?? (tab === "resourcepack" || tab === "shader" ? target : "");
+  const [found, setPresent] = useState<{ inst: string; files: Record<string, ContentMeta>; ids: Set<string> } | null>(null);
+  const present = found && found.inst === presentIn ? found : null;
   useEffect(() => {
-    if (!fi) return setPresent(null);
+    if (!presentIn) return;
     let alive = true;
-    void Promise.all([window.wecraft.content.details(fi.id).catch(() => ({}) as Record<string, ContentMeta>), fi.mp ? window.wecraft.modpacks.editInfo(fi.id).catch(() => null) : Promise.resolve(null)]).then(([files, info]) => {
+    void Promise.all([window.wecraft.content.details(presentIn).catch(() => ({}) as Record<string, ContentMeta>), fi?.mp ? window.wecraft.modpacks.editInfo(fi.id).catch(() => null) : Promise.resolve(null)]).then(([files, info]) => {
       if (!alive) return;
       const ids = new Set<string>((info?.selected ?? []).map((m) => m.project_id));
       for (const m of Object.values(files)) if (m.projectId) ids.add(m.projectId);
-      setPresent({ files, ids });
+      setPresent({ inst: presentIn, files, ids });
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fi?.id, infoKey]);
+  }, [presentIn, infoKey]);
   const isPresent = (pid: string) => !!present?.ids.has(pid);
+  /** Pack ou shader ajouté : reconnu tout de suite, puis liste relue. */
+  const packAdded = (pid: string) => {
+    setPresent((s) => (s ? { ...s, ids: new Set([...s.ids, pid]) } : s));
+    setInfoKey((k) => k + 1);
+  };
+  const [adding, setAdding] = useState<string | null>(null);
   /** Une version précise d'un mod (avec ses dépendances) ; les fichiers de l'ancienne version partent à la corbeille une fois la nouvelle en place. */
   const replaceAfter = useRef<{ file: string; old: string[] } | null>(null);
   const addModVersion = (p: { id: string; title: string }, v: ProjectVersion, old: string[]) => {
@@ -206,18 +215,23 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
 
   /** Installation rapide depuis la liste : dernière version stable compatible avec les filtres. */
   const quickInstall = (h: ProjectHit) => {
+    if (adding) return;
     const forInst = tab === "resourcepack" || tab === "shader";
     if (forInst && !target) return toast("Choisis d'abord l'instance où installer.");
     const vMc = forInst ? (targetInst?.v ?? "") : mcF;
-    void window.wecraft.projects.versions(h.id, vMc || undefined, tab === "modpack" ? loaderF || undefined : undefined).then((r) => {
+    setAdding(h.id);
+    void window.wecraft.projects.versions(h.id, vMc || undefined, tab === "modpack" ? loaderF || undefined : undefined).then(async (r) => {
       if (!Array.isArray(r)) return toast(r.error);
       const best = r.find((v) => v.channel === "release") ?? r[0];
       if (!best) return toast(vMc ? `Aucune version de « ${h.title} » pour Minecraft ${vMc} : ouvre sa page pour en choisir une autre.` : `Aucune version publiée pour « ${h.title} ».`);
       if (tab === "modpack")
         void window.wecraft.modpacks.installVersion(best.id, h.title).then((x) => (x.ok ? quick.follow(x.job) : toast(START_ERRORS[x.reason] ?? "Installation impossible.")));
       else
-        void window.wecraft.projects.installFile(target, best.id).then((x) => toast(x.ok ? `« ${x.file} » installé dans ${x.dir} de « ${targetInst?.n ?? ""} ».` : x.message));
-    });
+        await window.wecraft.projects.installFile(target, best.id).then((x) => {
+          if (x.ok || x.duplicate) packAdded(h.id);
+          toast(x.ok ? `« ${x.file} » installé dans ${x.dir} de « ${targetInst?.n ?? ""} ».` : x.message);
+        });
+    }).finally(() => setAdding(null));
   };
 
   const go = () => {
@@ -319,9 +333,10 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                       packName: `l'instance « ${fi.n} »`,
                       present: present?.files ?? {},
                       instName: fi.n,
+                      onInstalled: packAdded,
                       ...(fi.mp || fi.ev ? {} : { addVersion: addModVersion }),
                     }
-                  : { inPack: selectedIds.has(open), togglePack, packMc: mp.mc, packLoader: mp.loader, target, setTarget, extraIn: extraIds.has(open), toggleExtra }
+                  : { inPack: selectedIds.has(open), togglePack, packMc: mp.mc, packLoader: mp.loader, target, setTarget, extraIn: extraIds.has(open), toggleExtra, onInstalled: packAdded, ...(present ? { present: present.files, instName: targetInst?.n ?? "" } : {}) }
               }
             />
           ) : (
@@ -430,8 +445,8 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                             {t("✓ Déjà présent")}
                           </button>
                         ) : fi ? (
-                          <button className="btn sm pri" onClick={() => (tab === "mod" ? addModToInst(h) : quickInstall(h))} disabled={busy}>
-                            {t("+ Ajouter")}
+                          <button className="btn sm pri" onClick={() => (tab === "mod" ? addModToInst(h) : quickInstall(h))} disabled={busy || !!adding}>
+                            {adding === h.id ? t("Ajout…") : t("+ Ajouter")}
                           </button>
                         ) : tab === "mod" && editing && !on && rows.some((r) => r.kind === "dep" && r.id === h.id) ? (
                           <button className="btn sm present" disabled title={t("Déjà dans le modpack comme dépendance d'un autre mod")}>
@@ -450,9 +465,15 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                             <button className={`btn sm${extraIds.has(h.id) ? "" : " pri"}`} aria-pressed={extraIds.has(h.id) ? "true" : "false"} onClick={() => toggleExtra(h)} disabled={busy} title={t("Ajouter au nouveau WePack (panneau de droite)")}>
                               {extraIds.has(h.id) ? "✓ Ajouté" : "+ Ajouter"}
                             </button>
-                            <button className="btn sm" onClick={() => quickInstall(h)} disabled={busy || !target} title={t("Installer dans l'instance choisie plus haut")}>
-                              {t("Installer")}
-                            </button>
+                            {isPresent(h.id) ? (
+                              <button className="btn sm present" disabled title={`${t("Déjà présent dans")} « ${targetInst?.n ?? ""} »`}>
+                                {t("✓ Déjà présent")}
+                              </button>
+                            ) : (
+                              <button className="btn sm" onClick={() => quickInstall(h)} disabled={busy || !target || !!adding} title={t("Installer dans l'instance choisie plus haut")}>
+                                {adding === h.id ? t("Ajout…") : t("Installer")}
+                              </button>
+                            )}
                           </span>
                         )}
                         <small>

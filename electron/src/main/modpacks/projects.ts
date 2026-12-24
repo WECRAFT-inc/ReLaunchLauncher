@@ -207,6 +207,8 @@ export interface ContentPlan {
   sha512: string;
   size: number;
   title: string;
+  /** Projet Modrinth, pour reconnaître une autre version déjà installée. */
+  projectId: string;
 }
 
 /** Version d'un pack de ressources ou d'un shader -> fichier à installer, vérifié. */
@@ -223,5 +225,5 @@ export async function planContent(fetch: Fetch, versionId: unknown): Promise<Con
   const hashes = obj(f?.["hashes"]);
   const sha512 = typeof hashes["sha512"] === "string" && /^[0-9a-f]{128}$/i.test(hashes["sha512"]) ? hashes["sha512"].toLowerCase() : null;
   if (!f || !safeContentFile(f["filename"]) || typeof f["url"] !== "string" || !sha512) throw new Error("Cette version n'a pas de fichier .zip vérifiable : installation impossible.");
-  return { type, dir: CONTENT_DIRS[type], file: f["filename"], url: f["url"], sha512, size: num(f["size"]), title: str(p["title"], 200) };
+  return { type, dir: CONTENT_DIRS[type], file: f["filename"], url: f["url"], sha512, size: num(f["size"]), title: str(p["title"], 200), projectId: pid };
 }
