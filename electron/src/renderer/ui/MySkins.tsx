@@ -1,10 +1,10 @@
-// Mes skins (bouton du profil) : le skin ReLaunch du joueur (son personnage) et ses skins du launcher.
-// On ne fait ici qu'équiper : achat, codes, import et retrait restent dans Réglages > Apparence.
-import { useState, type CSSProperties } from "react";
-import type { InstalledSkin } from "../../shared/api";
+// Mes skins (bouton du profil), en deux catégories : les skins du joueur (PNG gardés sur ce PC, un seul coché) et ses
+// skins du launcher, qu'on ne fait ici qu'équiper (achat, codes, import et retrait restent dans Réglages > Apparence).
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import type { InstalledSkin, PlayerSkin } from "../../shared/api";
 import { useApp } from "./ctx";
 import { t } from "./i18n";
-import { PlayerModel } from "./PlayerModel";
+import { PlayerFlat, PlayerModel } from "./PlayerModel";
 import { chooseSkin } from "./season";
 import { usePlayerSkin } from "./SkinHead";
 
@@ -19,6 +19,106 @@ function preview(k: InstalledSkin): CSSProperties {
     backgroundPosition: layers.map((l) => l.position).join(", "),
     backgroundBlendMode: layers.map((l) => l.blend).join(", "),
   };
+}
+
+/** Skins du joueur : ajout de PNG, et une coche pour choisir celui qu'il porte. */
+function PlayerSkinsGroup() {
+  const { account, setAccount, toast } = useApp();
+  const [list, setList] = useState<PlayerSkin[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const logged = !!account?.loggedIn;
+  const sha = account?.minecraftSkin?.sha256 ?? "";
+  const load = useCallback(
+    () =>
+      window.wecraft.account.playerSkins().then(
+        (r) => {
+          setList(r.skins);
+          if (!r.ok && r.message) toast(r.message);
+        },
+        () => setList([]),
+      ),
+    [toast],
+  );
+  useEffect(() => void load(), [load, logged, sha]);
+  const act = async (id: string, f: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(id);
+    try {
+      await f();
+    } catch {
+      toast(t("Action impossible pour le moment."));
+    } finally {
+      await load();
+      setBusy("");
+    }
+  };
+  const add = () =>
+    act("add", async () => {
+      const r = await window.wecraft.account.addPlayerSkins();
+      if (r.errors.length) toast(r.errors.slice(0, 3).join(" · "), 6000);
+    });
+  const equip = (k: PlayerSkin) =>
+    act(k.id, async () => {
+      const r = await window.wecraft.account.equipPlayerSkin(k.id);
+      if (r.ok) setAccount(r.state);
+      toast(r.message || `${t("Skin équipé")} : ${k.name}`);
+    });
+  const arms = (k: PlayerSkin) =>
+    act(k.id, async () => {
+      const r = await window.wecraft.account.setPlayerSkinModel(k.id, k.model === "slim" ? "classic" : "slim", k.equipped);
+      if (r.state) setAccount(r.state);
+      if (r.message) toast(r.message);
+    });
+  const remove = (k: PlayerSkin) => {
+    if (!window.confirm(`${t("Supprimer ce skin de ta liste ?")} (${k.name})`)) return;
+    void act(k.id, async () => {
+      const r = await window.wecraft.account.removePlayerSkin(k.id);
+      if (r.message) toast(r.message);
+    });
+  };
+  return (
+    <div className="sect mysk-list">
+      <div className="mysk-h">
+        <h3>{t("Skins du joueur")}</h3>
+        <button className="btn sm" disabled={!!busy} onClick={() => void add()} data-a="pskin-add">
+          {t("Ajouter des skins")}
+        </button>
+      </div>
+      {!logged ? (
+        <p className="faint mysk-note">
+          {t("Connecte-toi à ReLink pour équiper un skin.")}{" "}
+          <button className="btn sm ghost" data-go="settings" data-set="compte">
+            {t("Se connecter")}
+          </button>
+        </p>
+      ) : null}
+      {list?.length ? (
+        <div className="mysk-pl" role="radiogroup" aria-label={t("Skins du joueur")}>
+          {list.map((k) => (
+            <div key={k.id} className="mysk-p" aria-busy={busy === k.id}>
+              <button className="mysk-ck" role="radio" aria-checked={k.equipped} aria-label={`${k.equipped ? t("Équipé") : t("Équiper")} : ${k.name}`} disabled={!logged || !!busy} onClick={() => (k.equipped ? undefined : void equip(k))} data-a={`pskin-${k.id.slice(0, 8)}`}>
+                <span className="box" aria-hidden="true">
+                  {k.equipped ? "✓" : ""}
+                </span>
+                <PlayerFlat skin={k.image} model={k.model} height={128} />
+                <b title={k.name}>{k.name}</b>
+              </button>
+              <span className="row">
+                <button className="btn sm" disabled={!!busy} onClick={() => void arms(k)} title={t("Changer la largeur des bras")}>
+                  {k.model === "slim" ? t("Bras fins") : t("Bras larges")}
+                </button>
+                <button className="btn sm ghost" disabled={!!busy || k.equipped} onClick={() => remove(k)} aria-label={`${t("Supprimer")} : ${k.name}`} title={k.equipped ? t("Équipe un autre skin avant de supprimer celui-ci.") : t("Supprimer")}>
+                  ✕
+                </button>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : list ? (
+        <p className="faint mysk-note">{t("Ajoute tes skins (PNG 64 × 64) : ils restent sur ton PC, et tu coches celui à porter.")}</p>
+      ) : null}
+    </div>
+  );
 }
 
 export function MySkinsPage() {
@@ -82,13 +182,12 @@ export function MySkinsPage() {
             ) : (
               <>
                 <small>{t("Aucun skin pour l'instant")}</small>
-                <button className="btn sm" data-go="settings" data-set="compte">
-                  {t("Ajouter un skin")}
-                </button>
               </>
             )}
           </div>
         </div>
+        <div className="mysk-cats">
+        <PlayerSkinsGroup />
         <div className="sect mysk-list">
           <h3>{t("Skins du launcher")}</h3>
           <div className="skins">
@@ -99,6 +198,7 @@ export function MySkinsPage() {
             })}
             {toGet.map((c) => card(c.id, c.name, c.desc, false, () => getAndEquip(c.id), undefined, busy === c.id))}
           </div>
+        </div>
         </div>
       </div>
     </>

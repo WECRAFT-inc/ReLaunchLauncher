@@ -200,3 +200,23 @@ export function PlayerModel({ skin, model, height }: { skin: string; model?: "cl
     </div>
   );
 }
+
+/** Joueur de face, à plat : aperçu léger pour une liste de skins. */
+export function PlayerFlat({ skin, model, height }: { skin: string; model: "classic" | "slim"; height: number }) {
+  const [parts, setParts] = useState<PlayerParts | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void playerParts(skin, model).then((p) => alive && setParts(p));
+    return () => {
+      alive = false;
+    };
+  }, [skin, model]);
+  const s = height / 32;
+  return (
+    <span className="pm-flat" style={{ width: 16 * s, height }} aria-hidden="true">
+      {parts?.parts.flatMap((p) =>
+        [p.base, p.over].map((f, i) => (f ? <i key={`${p.key}${i}`} style={{ left: p.x * s, top: p.y * s, width: p.w * s, height: p.h * s, backgroundImage: `url("${f.front}")` }}></i> : null)),
+      )}
+    </span>
+  );
+}

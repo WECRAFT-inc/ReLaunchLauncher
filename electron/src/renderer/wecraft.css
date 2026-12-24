@@ -813,6 +813,25 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .mysk-list .skinc { background: var(--skin-frame-bg, rgba(255,255,255,.04)); }
 .mysk-list .skinc .pv { height: 120px; }
 .mysk-list .skinc .row { margin-top: auto; }
+.mysk-cats { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.mysk-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.mysk-h h3 { margin: 0; }
+.mysk .sect h3 { font: 700 16px var(--f-body); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.mysk-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
+.mysk-pl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.mysk-p { display: flex; flex-direction: column; border-radius: 14px; border: 2px solid var(--line); background: var(--skin-frame-bg, rgba(255,255,255,.04)); }
+.mysk-p:has([aria-checked="true"]) { border-color: var(--acc); }
+.mysk-p[aria-busy="true"] { opacity: .6; }
+.mysk-ck { all: unset; cursor: pointer; position: relative; box-sizing: border-box; width: 100%; padding: 16px 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 10px; border-radius: 12px; }
+.mysk-ck:focus-visible { outline: 2px solid var(--acc); }
+.mysk-ck:disabled { cursor: default; }
+.mysk-ck b { max-width: 100%; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mysk-ck .box { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; box-sizing: border-box; display: grid; place-items: center; border-radius: 6px; border: 2px solid var(--ink-soft); font-size: 14px; font-weight: 800; line-height: 1; }
+.mysk-ck:hover:not(:disabled) .box { border-color: var(--acc); }
+.mysk-ck[aria-checked="true"] .box { background: var(--acc); border-color: var(--acc); color: #14161c; }
+.mysk-p .row { justify-content: space-between; gap: 6px; padding: 4px 10px 10px; }
+.pm-flat { position: relative; display: block; }
+.pm-flat i { position: absolute; background-size: 100% 100%; image-rendering: pixelated; }
 @media (max-width: 860px) { .mysk { grid-template-columns: 1fr; } }
 
 /* Grades (profil) */

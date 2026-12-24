@@ -509,6 +509,15 @@ cardImage(bid: string): Promise<string | null>;
     setSkinMod(on: boolean): Promise<boolean>;
     /** Image du skin Minecraft actuel (data:), ou null. */
     minecraftSkinImage(): Promise<string | null>;
+    /** Skins Minecraft gardés sur ce PC. */
+    playerSkins(): Promise<{ ok: boolean; skins: PlayerSkin[]; message?: string }>;
+    /** Fenêtre « Ouvrir » : ajoute un ou plusieurs PNG à la liste, sans équiper. */
+    addPlayerSkins(): Promise<{ added: number; errors: string[]; canceled?: boolean }>;
+    /** Équipe un skin de la liste (envoyé à ReLink). */
+    equipPlayerSkin(id: string): Promise<AccountResult>;
+    /** Bras larges ou fins ; un skin équipé est renvoyé à ReLink. */
+    setPlayerSkinModel(id: string, model: "classic" | "slim", equipped: boolean): Promise<{ ok: boolean; message?: string; state?: AccountState }>;
+    removePlayerSkin(id: string): Promise<{ ok: boolean; message?: string }>;
     /** Skin à afficher pour la tête du joueur : skin envoyé, sinon celui du compte Minecraft lié (data:), ou null. */
     headSkin(): Promise<string | null>;
     /** Montrer ou non sa série de jours de jeu à ses amis. */
@@ -1063,6 +1072,16 @@ export interface PlayStatsView {
   since: number | null;
   /** Une partie est en cours. */
   playing: boolean;
+}
+/** Skin Minecraft gardé sur ce PC (page « Mes skins »). */
+export interface PlayerSkin {
+  id: string;
+  name: string;
+  model: "classic" | "slim";
+  /** Porté par le compte ReLink. */
+  equipped: boolean;
+  /** PNG en data:. */
+  image: string;
 }
 export type AccountResult = { ok: true; state: AccountState; message?: string } | { ok: false; message: string; canceled?: boolean };
 

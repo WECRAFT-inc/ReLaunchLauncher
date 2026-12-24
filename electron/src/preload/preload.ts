@@ -75,6 +75,11 @@ const ACC_REFRESH = "account:refresh";
 const ACC_SKIN_UP = "account:skin-upload";
 const ACC_SKIN_RM = "account:skin-remove";
 const ACC_SKIN_IMG = "account:skin-image";
+const ACC_PS = "account:pskins";
+const ACC_PS_ADD = "account:pskin-add";
+const ACC_PS_EQUIP = "account:pskin-equip";
+const ACC_PS_MODEL = "account:pskin-model";
+const ACC_PS_RM = "account:pskin-remove";
 const ACC_HEAD = "account:head";
 const ACC_STREAK_SHARE = "account:streak-share";
 const ACC_GRADES = "account:grades";
@@ -247,6 +252,11 @@ joinServer: (id: string) =>
     uploadMinecraftSkin: (model: "classic" | "slim") => ipcRenderer.invoke(ACC_SKIN_UP, model === "slim" ? "slim" : "classic"),
     removeMinecraftSkin: () => ipcRenderer.invoke(ACC_SKIN_RM),
     minecraftSkinImage: () => ipcRenderer.invoke(ACC_SKIN_IMG),
+    playerSkins: () => ipcRenderer.invoke(ACC_PS),
+    addPlayerSkins: () => ipcRenderer.invoke(ACC_PS_ADD),
+    equipPlayerSkin: (id: string) => ipcRenderer.invoke(ACC_PS_EQUIP, String(id)),
+    setPlayerSkinModel: (id: string, model: "classic" | "slim", equipped: boolean) => ipcRenderer.invoke(ACC_PS_MODEL, String(id), model === "slim" ? "slim" : "classic", equipped === true),
+    removePlayerSkin: (id: string) => ipcRenderer.invoke(ACC_PS_RM, String(id)),
     headSkin: () => ipcRenderer.invoke(ACC_HEAD),
     grades: () => ipcRenderer.invoke(ACC_GRADES),
     shop: () => ipcRenderer.invoke(ACC_SHOP),

@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import type { ModpackEditInfo, ModpackJob, ModpackSearch, ModpackStartResult, PackRowView, UpdateCheck, UpdateStatus } from "../shared/api";
 import type { LoaderVersionList } from "../shared/api";
-import type { AppInfo, DeleteResult, InstanceList, InvalidFileNotice, LaunchStartResult, LaunchStatus, SettingResult, SkinResult } from "../shared/api";
+import type { AccountState, AppInfo, DeleteResult, InstanceList, InvalidFileNotice, LaunchStartResult, LaunchStatus, SettingResult, SkinResult } from "../shared/api";
 import { CHANNELS } from "../shared/channels";
 import { cleanMusicSettings, Settings } from "./config";
 import { loadXmcl } from "./install/xmcl";
@@ -25,6 +25,7 @@ import { isMusicAction, MUSIC_APPS, MusicBridge } from "./media/music";
 import { RELINK_SIGNING_PUBLIC_KEY, SkinError, SkinStore, verifyDetached } from "./skins/skins";
 import { hostedByHash, modrinthByHash } from "./modpacks/lookups";
 import { PackIntegrityError } from "./modpacks/relaunchPack";
+import { PlayerSkinError, PlayerSkins } from "./skins/playerSkins";
 import { syncSkinMod } from "./launch/skinMod";
 import { trashFolder } from "./instances/trash";
 import { readEventManifest } from "./events/eventLock";
@@ -1046,6 +1047,64 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
   });
   handle(CHANNELS.accountLogout, async () => (account ? account.logout() : noAccount));
   handle(CHANNELS.accountRefresh, async () => (account ? account.refresh() : noAccount));
+  /** Envoie un skin à ReLink et, compte Microsoft connecté, au profil Minecraft officiel (visible partout). */
+  const sendPlayerSkin = async (png: Buffer, variant: "classic" | "slim"): Promise<{ state: AccountState; message?: string }> => {
+    if (!account) throw new AccountError("Indisponible.");
+    const state = await account.uploadMinecraftSkin(png, variant);
+    if (!microsoft || !(await microsoft.state()).connected) return { state };
+    const err = await microsoft.uploadSkin(png, variant);
+    return { state, message: err ? `Skin envoyé à ReLink, mais pas à Mojang : ${err}` : "Skin envoyé à ReLink et appliqué à ton compte Minecraft officiel." };
+  };
+  // skins Minecraft gardés sur ce PC (page « Mes skins »)
+  let lastSend: { state: AccountState; message?: string } | null = null;
+  const playerSkins = new PlayerSkins({
+    dataDir: wecraftDataDir(pathEnv()),
+    isSlim: (png) => {
+      const im = nativeImage.createFromBuffer(png);
+      const { width, height } = im.getSize();
+      if (width !== 64 || height !== 64) return false;
+      const px = im.toBitmap(); // 4 octets par pixel, alpha en dernier : la 4e colonne du bras droit est vide si bras fins
+      for (let y = 20; y < 32; y++) for (let x = 54; x < 56; x++) if (px[(y * 64 + x) * 4 + 3] !== 0) return false;
+      return true;
+    },
+    current: async () => (account ? (await account.state()).minecraftSkin : null),
+    currentImage: async () => (account ? account.minecraftSkinImage() : null),
+    send: async (png, model) => {
+      lastSend = await sendPlayerSkin(png, model);
+      return lastSend.state.minecraftSkin?.sha256 ?? null;
+    },
+  });
+  const skinFail = (e: unknown) => ({ ok: false as const, message: e instanceof AccountError || e instanceof PlayerSkinError ? e.message : "Action impossible pour le moment." });
+  handle(CHANNELS.accountPskins, async () => playerSkins.list().then((skins) => ({ ok: true, skins }), (e: unknown) => ({ ...skinFail(e), skins: [] })));
+  handle(CHANNELS.accountPskinAdd, async () => {
+    const opts = { title: "Skins Minecraft (PNG 64 × 64)", properties: ["openFile" as const, "multiSelections" as const], filters: [{ name: "Image PNG", extensions: ["png"] }] };
+    const r = mainWindow ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts);
+    if (r.canceled || !r.filePaths.length) return { added: 0, errors: [], canceled: true };
+    return playerSkins.add(r.filePaths).catch((e: unknown) => ({ added: 0, errors: [skinFail(e).message] }));
+  });
+  handle(CHANNELS.accountPskinEquip, async (id) => {
+    if (typeof id !== "string") return { ok: false, message: "Skin inconnu." };
+    try {
+      await playerSkins.equip(id);
+      return { ok: true, ...lastSend! };
+    } catch (e) {
+      return skinFail(e);
+    }
+  });
+  handle(CHANNELS.accountPskinModel, async (id, model, equipped) => {
+    if (typeof id !== "string" || (model !== "slim" && model !== "classic")) return { ok: false, message: "Skin inconnu." };
+    try {
+      if (equipped !== true) return await playerSkins.setModel(id, model).then(() => ({ ok: true }));
+      await playerSkins.equip(id, model);
+      return { ok: true, ...lastSend! };
+    } catch (e) {
+      return skinFail(e);
+    }
+  });
+  handle(CHANNELS.accountPskinRemove, async (id) => {
+    if (typeof id !== "string") return { ok: false, message: "Skin inconnu." };
+    return playerSkins.remove(id).then(() => ({ ok: true }), skinFail);
+  });
   handle(CHANNELS.accountSkinUpload, async (model) => {
     if (!account) return { ok: false, message: "Indisponible." };
     const opts = { title: "Skin Minecraft (PNG 64 × 64)", properties: ["openFile" as const], filters: [{ name: "Image PNG", extensions: ["png"] }] };
@@ -1056,13 +1115,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
       if (!st.isFile() || st.size > 64 * 1024) return { ok: false, message: "Image trop lourde (64 Ko maximum)." };
       const png = await readFile(r.filePaths[0]);
       const variant = model === "slim" ? "slim" : "classic";
-      const state = await account.uploadMinecraftSkin(png, variant);
-      // compte Microsoft connecté : le skin est aussi appliqué au profil Minecraft officiel (visible partout)
-      if (microsoft && (await microsoft.state()).connected) {
-        const err = await microsoft.uploadSkin(png, variant);
-        return { ok: true, state, message: err ? `Skin envoyé à ReLink, mais pas à Mojang : ${err}` : "Skin envoyé à ReLink et appliqué à ton compte Minecraft officiel." };
-      }
-      return { ok: true, state };
+      return { ok: true, ...(await sendPlayerSkin(png, variant)) };
     } catch (e) {
       return { ok: false, message: e instanceof AccountError ? e.message : "Image illisible." };
     }
