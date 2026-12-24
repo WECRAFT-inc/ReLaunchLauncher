@@ -403,9 +403,9 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
   );
 }
 
-/** Hauteur du joueur en 3D : le plus grand possible dans la page, sans déborder. */
+/** Hauteur du joueur en 3D : grand, avec de l'air autour, et sans déborder de la page. */
 function useFigureHeight(): number {
-  const calc = () => (window.innerWidth <= 860 ? 420 : Math.round(Math.max(440, Math.min(820, window.innerHeight - 230, window.innerWidth * 0.62))));
+  const calc = () => (window.innerWidth <= 860 ? 380 : Math.round(Math.max(400, Math.min(700, (window.innerHeight - 230) * 0.85, window.innerWidth * 0.52))));
   const [h, setH] = useState(calc);
   useEffect(() => {
     const on = () => setH(calc());
@@ -451,17 +451,25 @@ export function ProfilePage() {
       <section className="pf-hero">
         <div className="pf-id">
           <h2>{name}</h2>
-          <div className="sub">
-            {u
-              ? [u.minecraftName && u.minecraftVerified ? `${t("Minecraft")} : ${u.minecraftName}` : "", `${u.eclats} ${t("éclats")}`].filter(Boolean).join(" · ")
-              : t("Compte ReLink non connecté")}
-          </div>
-          {grade ? (
-            <span className="pf-grade">
-              <GradeIcon g={grade} size={32} />
-              {grade.name}
-            </span>
+          {!u ? (
+            <div className="sub">{t("Compte ReLink non connecté")}</div>
+          ) : u.minecraftName && u.minecraftVerified ? (
+            <div className="sub">{`${t("Minecraft")} : ${u.minecraftName}`}</div>
           ) : null}
+          <div className="pf-badges">
+            {u ? (
+              <span className="qbal" aria-label={`${t("Tes éclats")} : ${u.eclats}`}>
+                <Ic n="gem" />
+                {`${u.eclats} ${t("éclats")}`}
+              </span>
+            ) : null}
+            {grade ? (
+              <span className="pf-grade">
+                <GradeIcon g={grade} size={32} />
+                {grade.name}
+              </span>
+            ) : null}
+          </div>
         </div>
         <ul className="pf-menu" aria-label={t("Menu du compte")}>
           {menu.map((m) => (
