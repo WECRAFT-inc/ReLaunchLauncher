@@ -820,7 +820,9 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .gr-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .gr-txt small { font-size: 12.5px; color: var(--ink-soft); }
 .gr-txt .st-bar { width: 100%; margin: 4px 0 0; }
-.gr-txt .btn { margin-top: 6px; }
+.gr-acts { justify-content: flex-start; align-items: center; gap: 12px; margin-top: 6px; }
+.gr-oncard { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
+.gr-hint { display: block; margin: -4px 0 10px; }
 .gr-img { display: block; image-rendering: pixelated; flex: none; }
 .gr-ph { display: grid; place-items: center; border-radius: 20%; background: var(--acc-deep, #444); color: #fff; font-weight: 800; }
 .gr-code { justify-content: flex-start; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; }

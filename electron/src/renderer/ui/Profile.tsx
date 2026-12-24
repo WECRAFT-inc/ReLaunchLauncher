@@ -1,7 +1,7 @@
 // Profil (bouton du compte dans la barre) : vraie tête du joueur, série de jours de jeu (ReLink) et
 // statistiques de jeu (gardées sur ce PC). La série vient du serveur ; les stats sont comptées localement.
 import { useEffect, useState, type ReactNode } from "react";
-import type { Friend, PlayStatsView, Streak } from "../../shared/api";
+import type { Friend, Grade, PlayStatsView, Streak } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
 import { t } from "./i18n";
@@ -10,6 +10,7 @@ import { PlayerModel } from "./PlayerModel";
 import { Head } from "./Bars";
 import { SKINS } from "./model";
 import { useQuests } from "./Quests";
+import { pickCardGrades, savedCardGrades } from "./cardGrades";
 import { GradeIcon, useGrades } from "./Grades";
 
 /** Durée lisible : « 2 h 05 », « 45 min », « 30 s ». */
@@ -31,8 +32,19 @@ const STATUS: Record<NonNullable<Streak["status"]>, string> = {
   broken: "Série perdue : rejoue aujourd'hui pour en lancer une nouvelle.",
 };
 
+/** Image déjà présente dans l'appli (data:) ; vide si elle est illisible. */
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  await new Promise<void>((r) => {
+    img.onload = () => r();
+    img.onerror = () => r();
+    img.src = src;
+  });
+  return img;
+}
+
 /** Image de partage (PNG) de la série, dessinée ici : rien n'est chargé depuis Internet. */
-async function streakImage(s: Streak, name: string, skin: string | null, st: PlayStatsView | null): Promise<string> {
+async function streakImage(s: Streak, name: string, skin: string | null, st: PlayStatsView | null, grades: Grade[]): Promise<string> {
   const W = 960;
   const H = 480;
   const cv = document.createElement("canvas");
@@ -74,12 +86,7 @@ async function streakImage(s: Streak, name: string, skin: string | null, st: Pla
   if (skin) {
     const f = await headFaces(skin);
     if (f) {
-      const img = new Image();
-      await new Promise<void>((r) => {
-        img.onload = () => r();
-        img.onerror = () => r();
-        img.src = f.f;
-      });
+      const img = await loadImage(f.f);
       c.imageSmoothingEnabled = false;
       c.drawImage(img, x, 46, 76, 76);
       nx = x + 94;
@@ -121,17 +128,37 @@ async function streakImage(s: Streak, name: string, skin: string | null, st: Pla
       c.fillText(l, tx + 18, ty + 68);
     });
   }
+  // grades choisis (5 au plus) : pixel art agrandi 2 fois, net
+  for (const [i, g] of grades.entries()) {
+    const gx = x + i * 78;
+    const img = g.image ? await loadImage(g.image) : null;
+    if (img?.naturalWidth) {
+      c.imageSmoothingEnabled = false;
+      c.drawImage(img, gx, 352, 64, 64);
+    } else {
+      c.beginPath();
+      c.roundRect(gx + 4, 356, 56, 56, 12);
+      c.fillStyle = "rgba(255,255,255,.14)";
+      c.fill();
+      c.textAlign = "center";
+      c.fillStyle = "#fff";
+      c.font = "800 28px 'Segoe UI', system-ui, sans-serif";
+      c.fillText(g.name.slice(0, 1).toUpperCase(), gx + 32, 394);
+      c.textAlign = "left";
+    }
+  }
   c.font = "800 30px 'Segoe UI', system-ui, sans-serif";
   c.fillStyle = "#ff8a2a";
-  c.fillText("ReLaunch", x, 440);
+  c.fillText("ReLaunch", x, grades.length ? 456 : 440);
   return cv.toDataURL("image/png");
 }
 
 /** Copie l'image « mes stats » (série + statistiques de jeu) dans le presse-papiers. */
-async function shareStats(s: Streak, name: string, skin: string | null, toast: (m: string) => void): Promise<void> {
+async function shareStats(s: Streak, name: string, skin: string | null, uid: string, toast: (m: string) => void): Promise<void> {
   try {
     const st = await window.wecraft.account.playStats().catch(() => null);
-    const png = await streakImage(s, name, skin, st);
+    const gr = await window.wecraft.account.grades().catch(() => null); // indisponible : carte sans grades
+    const png = await streakImage(s, name, skin, st, gr?.ok ? pickCardGrades(gr.grades, gr.equipped, savedCardGrades(uid)) : []);
     const ok = await window.wecraft.account.shareImage(png, `🔥 ${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")} ${t("sur ReLaunch")} (${t("record")} : ${s.longest})`);
     toast(ok ? t("Image de tes stats copiée : colle-la sur Discord ou ailleurs.") : t("Copie impossible."));
   } catch {
@@ -141,7 +168,7 @@ async function shareStats(s: Streak, name: string, skin: string | null, toast: (
 
 /** Série de jours de jeu : progression du jour, gels, paliers, partage. */
 export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; onChanged?: () => void }) {
-  const { toast } = useApp();
+  const { account, toast } = useApp();
   const skin = usePlayerSkin();
   const [busy, setBusy] = useState(false);
   const [share, setShare] = useState(s.share !== false);
@@ -154,7 +181,7 @@ export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; on
   const copy = async () => {
     setBusy(true);
     try {
-      await shareStats(s, name, skin, toast);
+      await shareStats(s, name, skin, account?.user?.id ?? "", toast);
     } finally {
       setBusy(false);
     }
@@ -304,7 +331,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
 
 /** Petite carte du bas : série du jour, modpack préféré, meilleur ami de jeu (défile toute seule). */
 function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsView | null; name: string; loggedIn: boolean }) {
-  const { toast } = useApp();
+  const { account, toast } = useApp();
   const skin = usePlayerSkin();
   const [i, setI] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -328,7 +355,7 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
           disabled={busy}
           onClick={() => {
             setBusy(true);
-            void shareStats(s, name, skin, toast).finally(() => setBusy(false));
+            void shareStats(s, name, skin, account?.user?.id ?? "", toast).finally(() => setBusy(false));
           }}
         >
           {busy ? t("Copie…") : t("Partager mes stats")}

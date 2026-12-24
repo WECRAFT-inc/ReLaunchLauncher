@@ -2,6 +2,7 @@
 // Tout vient de ReLink (Worker) : conditions, progression et attribution. Rien n'est calculé ici.
 import { useCallback, useEffect, useState } from "react";
 import type { Grade, GradesState } from "../../shared/api";
+import { CARD_MAX, pickCardGrades, saveCardGrades, savedCardGrades } from "./cardGrades";
 import { useApp } from "./ctx";
 import { t } from "./i18n";
 
@@ -66,6 +67,16 @@ export function GradesPage() {
   const { st, setSt, reload } = useGrades();
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
+  const uid = account?.loggedIn ? (account.user?.id ?? "") : "";
+  const [saved, setSaved] = useState<string[] | null>(() => savedCardGrades(uid));
+  useEffect(() => setSaved(savedCardGrades(uid)), [uid]);
+  const onCard = st ? pickCardGrades(st.grades, st.equipped, saved).map((g) => g.id) : [];
+  const toggleCard = (id: string) => {
+    if (!onCard.includes(id) && onCard.length >= CARD_MAX) return toast(t("5 grades au plus sur la carte : retires-en un d'abord."));
+    const next = onCard.includes(id) ? onCard.filter((x) => x !== id) : [...onCard, id];
+    saveCardGrades(uid, next);
+    setSaved(next);
+  };
   const loc = pref.lang === "en" ? "en-GB" : "fr-FR";
   const day = (d: string) => new Date(d.length === 10 ? `${d}T12:00:00` : d).toLocaleDateString(loc, { day: "numeric", month: "long", year: "numeric" });
   const equip = (id: string | null) => {
@@ -121,9 +132,15 @@ export function GradesPage() {
             </span>
           ) : null}
           {g.earnedAt ? (
-            <button className={`btn sm${on ? "" : " pri"}`} disabled={busy} onClick={() => equip(on ? null : g.id)} aria-label={`${on ? t("Ne plus afficher") : t("Afficher")} : ${g.name}`} data-a={`grade-${g.id}`}>
-              {on ? t("Ne plus afficher") : t("Afficher")}
-            </button>
+            <span className="row gr-acts">
+              <button className={`btn sm${on ? "" : " pri"}`} disabled={busy} onClick={() => equip(on ? null : g.id)} aria-label={`${on ? t("Ne plus afficher") : t("Afficher")} : ${g.name}`} data-a={`grade-${g.id}`}>
+                {on ? t("Ne plus afficher") : t("Afficher")}
+              </button>
+              <label className="gr-oncard">
+                <input type="checkbox" checked={onCard.includes(g.id)} onChange={() => toggleCard(g.id)} aria-label={`${t("Sur ma carte")} : ${g.name}`} data-a={`card-${g.id}`} />
+                {t("Sur ma carte")}
+              </label>
+            </span>
           ) : null}
         </span>
       </div>
@@ -157,6 +174,7 @@ export function GradesPage() {
         <>
           <div className="sect">
             <h3>{`${t("Obtenus")} (${got.length})`}</h3>
+            {got.length ? <small className="faint gr-hint">{`${t("Sur ta carte « Partager mes stats »")} : ${onCard.length} / ${CARD_MAX}`}</small> : null}
             {got.length ? <div className="gr-grid">{got.map(card)}</div> : <div className="empty">{t("Aucun grade pour l'instant")}</div>}
           </div>
           {todo.length ? (
