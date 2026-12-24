@@ -13,10 +13,11 @@ import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { FriendStats, AccountState, Grade, GradeBadge, GradesState, Quest, QuestsState } from "../../shared/api";
+import type { FriendStats, AccountState, Grade, GradeBadge, GradesState, Quest, QuestsState, ShopState } from "../../shared/api";
 import { checkUrl, HttpError, type NetOptions } from "../net/download";
 import { str, WORKER_HOSTS, WORKER_URL } from "./worker";
 import { isOfflineName } from "../auth/offline";
+import { decodePurchases, decodeShop, SHOP_MAX_QTY } from "./shop";
 
 export const CALLBACK_PORT = 47321;
 export const REDIRECT_URI = `http://127.0.0.1:${CALLBACK_PORT}/relaunch/callback`;
@@ -127,6 +128,7 @@ export class RelinkAccount {
   private loaded = false;
   private offlineFlag = false;
   private lastError: string | null = null;
+  private buying = false;
   private pending: { server: Server; done: Promise<AccountState> } | null = null;
 
   constructor(private readonly d: AccountDeps) {}
@@ -489,6 +491,47 @@ export class RelinkAccount {
     const spent = typeof r["spent"] === "number" ? r["spent"] : 0;
     const left = typeof r["eclats"] === "number" ? r["eclats"] : null;
     return { state: await this.refresh(), message: `Skin débloqué pour ${spent} éclats${left !== null ? ` (il t'en reste ${left})` : ""}.` };
+  }
+
+  /** Boutique : articles visibles par tous, et achats du joueur s'il est connecté. */
+  async shop(): Promise<ShopState> {
+    try {
+      const logged = !!(await this.token());
+      const [items, purchases] = await Promise.all([
+        this.call("GET", "/shop").then(decodeShop),
+        logged ? this.call("GET", "/shop/purchases/me", { auth: true }).then(decodePurchases, () => null) : null, // achats illisibles : la boutique reste affichée
+      ]);
+      return { ok: true, error: null, items, purchases };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e), items: [], purchases: null };
+    }
+  }
+
+  /** Achat d'un article. Le Worker revérifie tout et débite ; ici, on refuse seulement si le prix n'est plus celui affiché. */
+  async buyItem(id: number, quantity: number, total: number): Promise<{ state: AccountState; message: string }> {
+    if (!Number.isSafeInteger(id) || id < 1) throw new AccountError("Article inconnu.");
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > SHOP_MAX_QTY) throw new AccountError(`Quantité invalide (1 à ${SHOP_MAX_QTY}).`);
+    if (this.buying) throw new AccountError("Un achat est déjà en cours.");
+    this.buying = true;
+    try {
+      const item = decodeShop(await this.call("GET", "/shop")).find((x) => x.id === id);
+      if (!item) throw new AccountError("Cet article n'est plus en vente.");
+      if (item.price * quantity !== total) throw new AccountError("Le prix vient de changer : vérifie-le avant d'acheter.");
+      let r: Obj;
+      try {
+        r = await this.call("POST", `/shop/${id}/purchase`, { auth: true, json: { quantity } });
+      } catch (e) {
+        // sans réponse, l'achat a pu passer quand même : ne pas pousser le joueur à payer deux fois
+        if (this.offlineFlag) throw new AccountError("Pas de réponse de ReLink : regarde « Mes achats » avant de réessayer.");
+        throw e;
+      }
+      const spent = typeof r["spent"] === "number" ? r["spent"] : total;
+      const left = typeof r["balance"] === "number" ? r["balance"] : null;
+      const message = `Achat enregistré : ${item.name}${quantity > 1 ? ` × ${quantity}` : ""} pour ${spent} éclats${left !== null ? ` (il t'en reste ${left})` : ""}.`;
+      return { state: await this.refresh(), message };
+    } finally {
+      this.buying = false;
+    }
   }
 
   /** Code de déblocage (12 lettres et chiffres). */

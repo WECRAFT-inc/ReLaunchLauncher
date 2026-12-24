@@ -78,6 +78,8 @@ const ACC_SKIN_IMG = "account:skin-image";
 const ACC_HEAD = "account:head";
 const ACC_STREAK_SHARE = "account:streak-share";
 const ACC_GRADES = "account:grades";
+const ACC_SHOP = "account:shop";
+const ACC_BUY_ITEM = "account:buy-item";
 const ACC_EQUIP_GRADE = "account:equip-grade";
 const STATS_GET = "stats:get";
 const ACC_PLAYER_SKIN = "account:player-skin";
@@ -247,6 +249,8 @@ joinServer: (id: string) =>
     minecraftSkinImage: () => ipcRenderer.invoke(ACC_SKIN_IMG),
     headSkin: () => ipcRenderer.invoke(ACC_HEAD),
     grades: () => ipcRenderer.invoke(ACC_GRADES),
+    shop: () => ipcRenderer.invoke(ACC_SHOP),
+    buyItem: (id: number, quantity: number, total: number) => ipcRenderer.invoke(ACC_BUY_ITEM, Number(id), Number(quantity), Number(total)),
     equipGrade: (id: string | null) => ipcRenderer.invoke(ACC_EQUIP_GRADE, id),
     streakShare: (share: boolean) => ipcRenderer.invoke(ACC_STREAK_SHARE, share === true),
     playStats: () => ipcRenderer.invoke(STATS_GET),

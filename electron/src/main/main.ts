@@ -1119,6 +1119,16 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
       return { ok: false, message: e instanceof AccountError ? e.message : "Achat impossible pour le moment." };
     }
   });
+  handle(CHANNELS.accountShop, async () => (account ? account.shop() : { ok: false, error: "Compte ReLink indisponible.", items: [], purchases: null }));
+  handle(CHANNELS.accountBuyItem, async (id, quantity, total) => {
+    if (!account || typeof id !== "number" || typeof quantity !== "number" || typeof total !== "number") return { ok: false, message: "Indisponible." };
+    try {
+      const r = await account.buyItem(id, quantity, total);
+      return { ok: true, state: r.state, message: r.message };
+    } catch (e) {
+      return { ok: false, message: e instanceof AccountError ? e.message : "Achat impossible pour le moment." };
+    }
+  });
   handle(CHANNELS.accountQuests, async () => (account ? account.quests() : { ok: false, error: "Compte ReLink indisponible.", quests: [], streak: null }));
   handle(CHANNELS.accountRedeem, async (code) => {
     if (!account || typeof code !== "string" || code.length > 40) return { ok: false, message: "Code invalide." };

@@ -37,6 +37,8 @@ export const CHANNELS = {
   accountHead: "account:head",
   accountStreakShare: "account:streak-share",
   accountGrades: "account:grades",
+  accountShop: "account:shop",
+  accountBuyItem: "account:buy-item",
   accountEquipGrade: "account:equip-grade",
   statsGet: "stats:get",
   accountPlayerSkin: "account:player-skin",

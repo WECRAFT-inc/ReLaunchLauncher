@@ -525,6 +525,10 @@ cardImage(bid: string): Promise<string | null>;
     shareImage(png: string, text: string): Promise<boolean>;
     /** Achète un skin du launcher avec des Éclats. */
     buySkin(relinkId: string): Promise<AccountResult>;
+    /** Boutique : articles (public) et achats du joueur connecté. */
+    shop(): Promise<ShopState>;
+    /** Achète un article ; `total` est le prix montré au joueur : refusé si le prix a changé entre-temps. */
+    buyItem(id: number, quantity: number, total: number): Promise<AccountResult>;
     /** Débloque un skin avec un code (event, succès, partenaire…). */
     redeemCode(code: string): Promise<AccountResult & { skinId?: string; skinName?: string }>;
     /** Avantages & Quêtes du joueur (lu sur ReLink). */
@@ -935,6 +939,39 @@ export interface AccountState {
   /** false : pas de chiffrement système disponible, la session n'est pas gardée après fermeture. */
   persisted: boolean;
   error: string | null;
+}
+/** Article de la boutique ReLink, payé en Éclats et livré par l'équipe. */
+export interface ShopItem {
+  id: number;
+  name: string;
+  category: string;
+  desc: string;
+  /** Prix actuel d'un pack (promo comprise). */
+  price: number;
+  /** Prix normal, seulement pendant une promo. */
+  oldPrice: number | null;
+  /** Quantité reçue par pack. */
+  pack: number;
+  maxPerPlayer: number | null;
+  /** Stock restant ; null : illimité. */
+  left: number | null;
+}
+export interface ShopPurchase {
+  id: number;
+  itemId: number;
+  name: string;
+  category: string;
+  quantity: number;
+  spent: number;
+  status: "pending" | "fulfilled" | "cancelled";
+  at: string | null;
+}
+export interface ShopState {
+  ok: boolean;
+  error: string | null;
+  items: ShopItem[];
+  /** Achats du joueur ; null : pas connecté ou liste illisible. */
+  purchases: ShopPurchase[] | null;
 }
 /** Quête « Avantages & Quêtes » (récompense en Éclats). */
 export interface Quest {

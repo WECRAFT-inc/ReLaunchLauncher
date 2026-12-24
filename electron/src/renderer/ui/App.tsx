@@ -49,6 +49,7 @@ import { CreateModal } from "./Create";
 import { ImportModal } from "./Import";
 import { InstanceEditor } from "./InstanceEditor";
 import { EventEditor, RelaunchEvents } from "./EventEditor";
+import { ShopPage } from "./Shop";
 import { Favorites, Home, homeBg, homeList, PinsPage, Soon, SOON, Wecraft } from "./Views";
 import { InstancePage } from "./InstancePage";
 import { LoadingScreen } from "./Loading";
@@ -1388,7 +1389,8 @@ function ViewBody({ v }: { v: View }) {
   if (v === "relink" && ui.rlTab === "stats") return <StatsPage />;
   if (v === "relink" && ui.rlTab === "skins") return <MySkinsPage />;
   if (v === "relink" && ui.rlTab === "grades") return <GradesPage />;
-  if (v === "relink" && ui.rlTab !== "shop") return <ProfilePage />;
+  if (v === "relink" && ui.rlTab === "shop") return <ShopPage />;
+  if (v === "relink") return <ProfilePage />;
   const s = SOON[v]!;
   return <Soon title={s.title} sub={s.sub} text={s.text} />;
 }

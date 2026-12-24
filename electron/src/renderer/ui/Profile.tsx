@@ -403,6 +403,18 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
   );
 }
 
+/** Hauteur du joueur en 3D : le plus grand possible dans la page, sans déborder. */
+function useFigureHeight(): number {
+  const calc = () => (window.innerWidth <= 860 ? 420 : Math.round(Math.max(440, Math.min(820, window.innerHeight - 230, window.innerWidth * 0.62))));
+  const [h, setH] = useState(calc);
+  useEffect(() => {
+    const on = () => setH(calc());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return h;
+}
+
 export function ProfilePage() {
   const { account, ui } = useApp();
   const faces = usePlayerHead();
@@ -420,6 +432,7 @@ export function ProfilePage() {
     };
   }, []);
   const name = u?.pseudo ?? u?.minecraftName ?? t("Joueur");
+  const figH = useFigureHeight();
   const skin = usePlayerSkin();
   const model = account?.minecraftSkin?.model;
   const streak = q?.ok ? q.streak : null;
@@ -460,7 +473,7 @@ export function ProfilePage() {
           ))}
         </ul>
         <div className="pf-figure">
-          {skin ? <PlayerModel skin={skin} {...(model ? { model } : {})} height={380} /> : faces ? <RealHead faces={faces} size={150} /> : <Head skin={SKINS[ui.skin] ?? SKINS[0]!} size={150} />}
+          {skin ? <PlayerModel skin={skin} {...(model ? { model } : {})} height={figH} /> : faces ? <RealHead faces={faces} size={150} /> : <Head skin={SKINS[ui.skin] ?? SKINS[0]!} size={150} />}
         </div>
         <HeroCard s={streak ?? null} st={st} name={u?.minecraftName ?? u?.pseudo ?? name} loggedIn={!!u} />
       </section>

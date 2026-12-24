@@ -226,7 +226,7 @@ export const NAVINFO: Record<string, NavInfo> = {
   discover: { l: "Découvrir du contenu MC", d: "Modpacks, mods, shaders…", view: "discover" },
   create: { l: "Créer un WePack", d: "Nouvelle instance", act: "create" },
   favorites: { l: "Favoris", d: "Instances favorites", view: "favorites" },
-  shop: { l: "Shop", d: "Capes, cosmétiques, grades", view: "relink", rl: "shop" },
+  shop: { l: "Boutique", d: "Skins et articles en Éclats", view: "relink", rl: "shop" },
   quests: { l: "Avantages & Quêtes", d: "Quêtes, série de jours, quêtes d'events", view: "quests" },
   pins: { l: "Instances épinglées", d: "Affichage choisi plus bas" },
   spacer: { l: "Espace flexible", d: "Ce qui suit va au bout de la barre" },
