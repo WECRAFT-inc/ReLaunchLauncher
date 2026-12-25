@@ -400,6 +400,7 @@ const EN: Record<string, string> = {
   "Bras larges": "Wide arms",
   "Équipe un autre skin avant de supprimer celui-ci.": "Equip another skin before deleting this one.",
   "Ajoute tes skins (PNG 64 × 64) : ils restent sur ton PC, et tu coches celui à porter.": "Add your skins (64 × 64 PNG): they stay on your PC, and you tick the one to wear.",
+  "code": "code",
   "Ranger comme inactives": "Mark as inactive",
   "Exporter pour un ami": "Export for a friend",
   "Exporter pour un ami (.rlpack)": "Export for a friend (.rlpack)",

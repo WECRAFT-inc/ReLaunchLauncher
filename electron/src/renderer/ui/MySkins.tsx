@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { InstalledSkin, PlayerSkin } from "../../shared/api";
 import { useApp } from "./ctx";
+import { allSkins } from "./shopRules";
 import { t } from "./i18n";
 import { PlayerFlat, PlayerModel } from "./PlayerModel";
 import { chooseSkin } from "./season";
@@ -131,7 +132,7 @@ export function MySkinsPage() {
   const equip = (key: string) => editPref((p) => Object.assign(p, chooseSkin(p, key)));
   // skins débloqués sur le compte mais pas encore téléchargés sur ce PC
   const owned = new Set(account?.launcherSkins ?? []);
-  const toGet = (relink?.data?.skins ?? []).filter((c) => c.file && owned.has(c.id) && !skins.some((k) => k.relinkId === c.id));
+  const toGet = allSkins(relink?.data?.skins, account?.codeSkins).filter((c) => c.file && owned.has(c.id) && !skins.some((k) => k.relinkId === c.id));
   const getAndEquip = (id: string) => {
     setBusy(id);
     void window.wecraft.skins

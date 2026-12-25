@@ -13,9 +13,9 @@ import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { FriendStats, AccountState, Grade, GradeBadge, GradesState, Quest, QuestsState, ShopState } from "../../shared/api";
+import type { FriendStats, AccountState, Grade, GradeBadge, GradesState, Quest, QuestsState, RelinkSkin, ShopState } from "../../shared/api";
 import { checkUrl, HttpError, type NetOptions } from "../net/download";
-import { str, WORKER_HOSTS, WORKER_URL } from "./worker";
+import { decodeSkin, str, WORKER_HOSTS, WORKER_URL } from "./worker";
 import { isOfflineName } from "../auth/offline";
 import { decodePurchases, decodeShop, SHOP_MAX_QTY } from "./shop";
 
@@ -53,6 +53,7 @@ interface Saved {
 }
 interface Me {
   launcherSkins: string[];
+  codeSkins: RelinkSkin[];
   minecraftSkin: { url: string; model: "classic" | "slim"; sha256: string } | null;
   eclats: number;
 }
@@ -116,6 +117,8 @@ function decodeMe(v: unknown): { user: AccountState["user"]; me: Me; expiresAt: 
     user,
     me: {
       launcherSkins: skins,
+      // seulement des skins que ce compte possède
+      codeSkins: (Array.isArray(o["codeSkins"]) ? o["codeSkins"].slice(0, 200) : []).flatMap((x) => decodeSkin(x) ?? []).filter((x) => skins.includes(x.id)),
       minecraftSkin: sha ? { url: `${WORKER_URL}/launcher/mcskin/textures/${sha}`, model: mc["model"] === "slim" ? "slim" : "classic", sha256: sha } : null,
       eclats: user?.eclats ?? 0,
     },
@@ -157,7 +160,7 @@ export class RelinkAccount {
       this.saved = {
         token, user,
         expiresAt: typeof o["expiresAt"] === "string" ? o["expiresAt"] : null,
-        me: o["me"] ? decodeMe({ user: o["user"], launcherSkins: meO["launcherSkins"], minecraftSkin: meO["minecraftSkin"] }).me : null,
+        me: o["me"] ? decodeMe({ user: o["user"], launcherSkins: meO["launcherSkins"], codeSkins: meO["codeSkins"], minecraftSkin: meO["minecraftSkin"] }).me : null,
         checkedAt: typeof o["checkedAt"] === "number" ? o["checkedAt"] : null,
         team: o["team"] === true,
       };
@@ -198,6 +201,7 @@ export class RelinkAccount {
       offline: this.offlineFlag,
       loginPending: !!this.pending,
       launcherSkins: s?.me?.launcherSkins ?? [],
+      codeSkins: s?.me?.codeSkins ?? [],
       minecraftSkin: s?.me?.minecraftSkin ? { model: s.me.minecraftSkin.model, sha256: s.me.minecraftSkin.sha256 } : null,
       team: s?.team === true,
       persisted: this.d.secrets.isEncryptionAvailable(),

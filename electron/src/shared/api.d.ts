@@ -762,7 +762,8 @@ export interface RelinkSkin {
   id: string;
   name: string;
   desc: string;
-  unlock: { event: boolean; shop: number; achievement: boolean; premium: boolean };
+  /** `code` : se débloque avec un code (seul : le skin est caché du catalogue public). */
+  unlock: { event: boolean; shop: number; achievement: boolean; premium: boolean; code: boolean };
   versions: { liquidGlass: boolean; mat: boolean };
   followsTheme: boolean;
   /** Fichier .rlskin publié (null tant que le Worker n'en annonce pas). */
@@ -942,6 +943,8 @@ export interface AccountState {
   loginPending: boolean;
   /** Skins du launcher possédés (offerts, gagnés en event…). */
   launcherSkins: string[];
+  /** Skins à code possédés : absents du catalogue public, connus seulement de leurs propriétaires. */
+  codeSkins: RelinkSkin[];
   minecraftSkin: { model: "classic" | "slim"; sha256: string } | null;
   /** Compte de l'équipe : peut tester un fichier .rlskin non signé. */
   team: boolean;

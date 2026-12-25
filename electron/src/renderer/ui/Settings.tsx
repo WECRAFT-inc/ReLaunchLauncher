@@ -2,6 +2,8 @@
 import { MusicSettingsGroup } from "./Music";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { ShaderPrefsView } from "../../shared/api";
+import type { RelinkSkin } from "../../shared/api";
+import { allSkins, inCatalog } from "./shopRules";
 import { useApp } from "./ctx";
 import { BASE_THEMES, cleanRotation, ROT_FADES, ROT_INTERVALS, THEME_COLORS, THEME_NAMES, type BaseTheme } from "./theme";
 import { Ic } from "./Ic";
@@ -1282,9 +1284,9 @@ function SkinsGroup() {
   const cur = typeof pref["lskin"] === "string" ? (pref["lskin"] as string) : "";
   const use = (k: string) => editPref((p) => Object.assign(p, chooseSkin(p, k)));
   const until = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(pref.lang === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" });
-  const catalog = relink?.data?.skins ?? [];
-  const lock = (u: { event: boolean; shop: number; achievement: boolean; premium: boolean }) =>
-    [u.event ? t("event ReLaunch") : "", u.shop ? `${u.shop} ${t("éclats")}` : "", u.achievement ? t("succès") : "", u.premium ? t("premium (boutique)") : ""].filter(Boolean);
+  const catalog = allSkins(relink?.data?.skins, account?.codeSkins).filter((c) => inCatalog(c, owned));
+  const lock = (u: RelinkSkin["unlock"]) =>
+    [u.event ? t("event ReLaunch") : "", u.shop ? `${u.shop} ${t("éclats")}` : "", u.achievement ? t("succès") : "", u.premium ? t("premium (boutique)") : "", u.code ? t("code") : ""].filter(Boolean);
   const run = (key: string, p: Promise<{ ok: boolean; message?: string; canceled?: boolean; skin?: { key: string; manifest: { name: string } } }>) => {
     setBusy(key);
     void p
@@ -1309,7 +1311,7 @@ function SkinsGroup() {
         setAccount(r.state);
         if (r.message) toast(r.message);
         const id = skinId ?? r.skinId;
-        const item = catalog.find((c) => c.id === id);
+        const item = allSkins(relink?.data?.skins, r.state.codeSkins).find((c) => c.id === id); // skin à code : connu seulement après déblocage
         if (item?.file) run(item.id, window.wecraft.skins.install(item.id));
       })
       .finally(() => setBusy((b) => (b === key ? null : b)));

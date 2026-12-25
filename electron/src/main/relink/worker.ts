@@ -204,7 +204,7 @@ export function decodeSkin(v: unknown): RelinkSkin | null {
     id: i,
     name: n,
     desc: pick(o, ["d", "desc", "description"], 400),
-    unlock: { event: bool(u["event"]), shop: Math.round(num(u["shop"], 0, 1e7)), achievement: bool(u["achievement"]), premium: bool(u["premium"]) },
+    unlock: { event: bool(u["event"]), shop: Math.round(num(u["shop"], 0, 1e7)), achievement: bool(u["achievement"]), premium: bool(u["premium"]), code: bool(u["code"]) },
     versions: { liquidGlass: bool(vs["liquidGlass"]), mat: bool(vs["mat"]) },
     followsTheme: bool(o["followsTheme"]),
     file: decodeAsset(o["file"] ?? o["asset"]),

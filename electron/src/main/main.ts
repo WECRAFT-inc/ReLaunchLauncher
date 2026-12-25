@@ -860,7 +860,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
   return true;
 });
   
-  const noAccount = { loggedIn: false, user: null, expiresAt: null, offline: true, loginPending: false, launcherSkins: [], minecraftSkin: null, team: false, persisted: false, error: "Indisponible." };
+  const noAccount = { loggedIn: false, user: null, expiresAt: null, offline: true, loginPending: false, launcherSkins: [], codeSkins: [], minecraftSkin: null, team: false, persisted: false, error: "Indisponible." };
   /** Lie le compte Minecraft officiel connecté dans ReLaunch au compte ReLink (si les deux sont connectés). */
   const linkOfficial = async (): Promise<string | null> => {
     if (!account || !microsoft) return null;
@@ -1287,11 +1287,12 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
   async function installSkin(relinkId: unknown): Promise<SkinResult> {
     if (!skins || !relink) return { ok: false, message: "Indisponible." };
     const st = await relink.cached();
-    const item = st.data?.skins.find((x) => x.id === relinkId); // seulement un skin annoncé par le Worker
+    // seulement un skin annoncé par le Worker : catalogue public, ou skin à code possédé par ce compte
+    const item = st.data?.skins.find((x) => x.id === relinkId) ?? (await account?.state())?.codeSkins.find((x) => x.id === relinkId);
     if (!item) return { ok: false, message: "Skin introuvable dans le catalogue ReLink." };
     const u = item.unlock;
-    if ((u.event || u.shop > 0 || u.achievement || u.premium) && !(await account?.owns(item.id))) {
-      return { ok: false, message: (await account?.state())?.loggedIn ? "Tu ne possèdes pas encore ce skin : débloque-le (event, boutique, succès…) puis réessaie." : "Connecte-toi à ReLink pour obtenir ce skin." };
+    if ((u.event || u.shop > 0 || u.achievement || u.premium || u.code) && !(await account?.owns(item.id))) {
+      return { ok: false, message: (await account?.state())?.loggedIn ? "Tu ne possèdes pas encore ce skin : débloque-le (event, boutique, code…) puis réessaie." : "Connecte-toi à ReLink pour obtenir ce skin." };
     }
     try {
       return { ok: true, skin: await skins.installRemote(item) };
