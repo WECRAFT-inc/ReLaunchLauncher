@@ -1072,6 +1072,8 @@ export interface PlayStatsView {
   since: number | null;
   /** Une partie est en cours. */
   playing: boolean;
+  /** Le fichier des stats est bloqué pour l'instant : gardées en mémoire, nouvel essai chaque minute. */
+  problem: boolean;
 }
 /** Skin Minecraft gardé sur ce PC (page « Mes skins »). */
 export interface PlayerSkin {

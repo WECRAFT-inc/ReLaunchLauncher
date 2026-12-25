@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { localDay, PlayStats } from "../src/main/stats/playStats";
@@ -157,4 +157,73 @@ test("stats d'un ami : nombres bornés, 3 modpacks au plus, entrées vides ignor
   assert.deepEqual(s?.top.map((x) => x.name), ["ATM10", "B", "C"]);
   assert.equal(decodeFriendStats(null), null);
   assert.equal(decodeFriendStats({ totalSeconds: 0, launches: 0 }), null, "rien à montrer");
+});
+
+test("stats : fichier bloqué en écriture puis en lecture, rien n'est perdu ni écrasé", async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), "rl-stats-lock-"));
+  try {
+    const file = path.join(dir, "play-stats.dat");
+    let now = new Date(2026, 11, 25, 12, 0, 0).getTime();
+    let lockW = true;
+    let lockR = false;
+    const logs: string[] = [];
+    const eperm = () => Object.assign(new Error("bloqué"), { code: "EPERM" });
+    const make = () =>
+      new PlayStats({
+        dataDir: dir,
+        now: () => now,
+        secrets,
+        retryMs: 0,
+        log: (l) => logs.push(l),
+        fs: {
+          readFile: async (f) => {
+            if (lockR) throw eperm();
+            return readFile(f);
+          },
+          writeFile: async (f, b) => {
+            if (lockW) throw eperm();
+            await writeFile(f, b);
+          },
+          rename: (a, b) => rename(a, b),
+          mkdir: async () => undefined,
+        },
+      });
+    const play = async (s: PlayStats, min: number) => {
+      for (let i = 0; i < min; i++) {
+        now += 60_000;
+        await s.tick();
+      }
+    };
+    const game = { key: "a", name: "Créa", mc: "1.21.1", group: null };
+    let s = make();
+    await s.start("A", game);
+    await play(s, 5);
+    assert.equal((await s.view()).problem, true);
+    assert.equal(logs.length, 1, "signalé une seule fois");
+    await s.stop("A");
+    lockW = false;
+    await s.tick(); // plus de partie en cours : l'écriture ratée est quand même retentée
+    assert.equal((await s.view()).problem, false);
+    assert.equal((await make().view()).totalSeconds, 300);
+
+    // illisible au démarrage : jamais écrasé par des stats vides, et la nouvelle partie s'ajoute à l'ancienne
+    lockR = true;
+    const before = await readFile(file);
+    s = make();
+    await s.start("A", game);
+    await play(s, 2);
+    assert.deepEqual(await readFile(file), before);
+    lockR = false;
+    await play(s, 1);
+    await s.stop("A");
+    const v = await make().view();
+    assert.deepEqual([v.totalSeconds, v.launches, v.sessions, v.top[0]!.seconds, v.problem], [480, 2, 2, 480, false]);
+
+    // reprise après un redémarrage de ReLaunch : pas de lancement en plus
+    s = make();
+    await s.start("A", game, true);
+    assert.equal((await s.view()).launches, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

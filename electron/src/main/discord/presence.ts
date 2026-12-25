@@ -1,22 +1,20 @@
 // Statut Discord « Joue à <instance> » (lot E9), port de DiscordPresence (wecraft_launcher.py).
 // Désactivé par défaut (clé « discord » de launcher_config.json, partagée avec la version Python) ; tout est
 // facultatif et silencieux : Discord fermé ou identifiant invalide = rien ne se passe.
-// Le jeu est détecté par son processus Java ; la recherche est faite PAR POWERSHELL, qui ne renvoie qu'un nombre :
-// les lignes de commande de Java (celle de Minecraft contient le jeton de session) ne sont jamais lues par ReLaunch.
+// Le jeu est détecté par la présence d'un processus Java : les lignes de commande (celle de Minecraft contient le
+// jeton de session) ne sont jamais lues par ReLaunch.
 import { execFile } from "node:child_process";
 import path from "node:path";
 import { DiscordIpc, type Activity, type RpcClient } from "./ipc";
 
 export const DISCORD_CLIENT_ID = "1557352573097218068";
-export const PS_COUNT_MINECRAFT =
-  "@(Get-CimInstance Win32_Process -Filter \"Name='javaw.exe' OR Name='java.exe'\" " + "| Where-Object { $_.CommandLine -match '(?i)--gameDir|net\\.minecraft' }).Count";
 
 /** discord_client_id : variable WECRAFT_DISCORD_ID, sinon « discord_app_id » de la config, sinon la constante. */
 export function discordClientId(config: Record<string, unknown> | null, env: NodeJS.ProcessEnv = process.env): string {
   return String(env["WECRAFT_DISCORD_ID"] || config?.["discord_app_id"] || DISCORD_CLIENT_ID).trim();
 }
 
-/** minecraft_running : Windows (PowerShell, nombre seulement ; repli tasklist) ou pgrep. */
+/** minecraft_running : Windows (tasklist ; pas de PowerShell, souvent bloqué par les antivirus) ou pgrep. */
 export function minecraftRunning(platform: NodeJS.Platform = process.platform, env: NodeJS.ProcessEnv = process.env): Promise<boolean> {
   const run = (file: string, args: string[]) =>
     new Promise<{ ok: boolean; out: string }>((resolve) =>
@@ -24,12 +22,7 @@ export function minecraftRunning(platform: NodeJS.Platform = process.platform, e
     );
   if (platform === "win32") {
     const sys = path.win32.join(env["SystemRoot"] ?? "C:\\Windows", "System32");
-    return run(path.win32.join(sys, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-NonInteractive", "-Command", PS_COUNT_MINECRAFT]).then(async (r) => {
-      const n = Number(r.out.trim() || "NaN");
-      if (r.ok && Number.isFinite(n)) return n > 0;
-      const t = await run(path.win32.join(sys, "tasklist.exe"), ["/FI", "IMAGENAME eq javaw.exe", "/NH"]);
-      return t.out.toLowerCase().includes("javaw.exe");
-    });
+    return run(path.win32.join(sys, "tasklist.exe"), ["/FI", "IMAGENAME eq javaw.exe", "/NH"]).then((r) => r.out.toLowerCase().includes("javaw.exe"));
   }
   return run("pgrep", ["-f", "gameDir|net\\.minecraft"]).then((r) => r.ok && r.out.trim() !== "");
 }

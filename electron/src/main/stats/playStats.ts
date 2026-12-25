@@ -41,6 +41,9 @@ export interface PlayStatsDeps {
   now?: () => number;
   /** Chiffrement du système (safeStorage). Indisponible : les stats restent en mémoire, jamais écrites en clair. */
   secrets: SecretBox;
+  log?: (line: string) => void;
+  /** Attente entre deux essais quand le fichier est bloqué (tests : 0). */
+  retryMs?: number;
   fs?: { readFile: (f: string) => Promise<Buffer | string>; writeFile: (f: string, d: Buffer) => Promise<void>; rename: (a: string, b: string) => Promise<void>; mkdir: (d: string) => Promise<unknown>; rm?: (f: string) => Promise<void> };
 }
 
@@ -94,6 +97,9 @@ export class PlayStats {
   /** Parties en cours, par dossier de jeu. */
   private readonly running = new Map<string, { game: StatGame; start: number; last: number; sec: number }>();
   private dirty = false;
+  /** Fichier illisible pour l'instant (bloqué) : on garde les nouvelles parties en mémoire sans jamais l'écraser. */
+  private unread = false;
+  private failed = false;
   private saving: Promise<void> = Promise.resolve();
 
   constructor(private readonly d: PlayStatsDeps) {
@@ -110,10 +116,17 @@ export class PlayStats {
       this.loading = (async () => {
         const read = this.d.fs?.readFile ?? readFile;
         let raw: Buffer | null = null;
-        try {
-          raw = Buffer.from(await read(this.file));
-        } catch {
-          raw = null; // pas encore de stats
+        for (let i = 0; i < 4; i++) {
+          this.unread = false;
+          try {
+            raw = Buffer.from(await read(this.file));
+            break;
+          } catch (e) {
+            if ((e as { code?: string }).code === "ENOENT" || !(e as { code?: string }).code) break; // pas encore de stats
+            this.unread = true;
+            if (i === 3) this.report("lecture", e);
+            else await this.wait(i);
+          }
         }
         this.data = empty();
         if (raw && this.d.secrets.isEncryptionAvailable()) {
@@ -133,6 +146,41 @@ export class PlayStats {
     return this.loading;
   }
 
+  private wait(i: number): Promise<void> {
+    return new Promise((r) => setTimeout(r, (this.d.retryMs ?? 250) * (i + 1)));
+  }
+  private report(what: string, e: unknown): void {
+    if (!this.failed) this.d.log?.(`play-stats.dat : ${what} impossible (${(e as { code?: string })?.code ?? String(e)}), nouvel essai plus tard.`);
+    this.failed = true;
+  }
+
+  /** Fichier bloqué à l'ouverture : relu dès qu'il se libère, et les parties faites entre-temps y sont ajoutées. */
+  private async recover(): Promise<void> {
+    if (!this.unread || !this.data) return;
+    const mem = this.data;
+    this.data = null;
+    this.loading = null;
+    const d = await this.load();
+    if (this.unread) {
+      this.data = mem;
+      this.loading = Promise.resolve(mem);
+      return;
+    }
+    d.total += mem.total;
+    d.launches += mem.launches;
+    d.sessions += mem.sessions;
+    d.longest = Math.max(d.longest, mem.longest);
+    d.since ??= mem.since;
+    for (const [k, v] of Object.entries(mem.days)) d.days[k] = (d.days[k] ?? 0) + v;
+    for (const [k, v] of Object.entries(mem.inst)) {
+      const o = d.inst[k];
+      d.inst[k] = o ? { ...v, sec: o.sec + v.sec, launches: o.launches + v.launches } : v;
+    }
+    for (const [k, v] of Object.entries(mem.friends)) d.friends[k] = { name: v.name, sec: v.sec + (d.friends[k]?.sec ?? 0) };
+    this.failed = false;
+    this.dirty = true;
+  }
+
   private add(d: Data, s: { game: StatGame }, at: number, sec: number): void {
     if (sec <= 0) return;
     d.total += sec;
@@ -143,16 +191,16 @@ export class PlayStats {
     this.dirty = true;
   }
 
-  /** Une partie démarre. */
-  async start(dir: string, game: StatGame): Promise<void> {
+  /** Une partie démarre (`resumed` : déjà comptée comme lancement avant un redémarrage de ReLaunch). */
+  async start(dir: string, game: StatGame, resumed = false): Promise<void> {
     const d = await this.load();
     const at = this.now();
     if (this.running.has(dir)) await this.stop(dir);
     d.since ??= at;
-    d.launches += 1;
+    if (!resumed) d.launches += 1;
     const i = d.inst[game.key];
     if (i) {
-      i.launches += 1;
+      if (!resumed) i.launches += 1;
       i.last = at;
       i.name = game.name || i.name;
       i.mc = game.mc || i.mc;
@@ -172,7 +220,8 @@ export class PlayStats {
 
   /** Compte le temps écoulé des parties en cours (appelé chaque minute). */
   async tick(): Promise<void> {
-    if (!this.running.size) return;
+    await this.recover();
+    if (!this.running.size) return this.flush(); // une écriture ratée est retentée même sans partie en cours
     const d = await this.load();
     const at = this.now();
     for (const s of this.running.values()) {
@@ -250,17 +299,18 @@ export class PlayStats {
       last14,
       since: d.since,
       playing: this.running.size > 0,
+      problem: this.failed || !this.d.secrets.isEncryptionAvailable(),
     };
   }
 
   private flush(): Promise<void> {
-    if (!this.dirty || !this.data) return this.saving;
-    this.dirty = false;
+    if (!this.dirty || !this.data || this.unread) return this.saving;
     const d = this.data;
     // jours trop anciens oubliés (le total, lui, reste)
     const keys = Object.keys(d.days).sort();
     for (const k of keys.slice(0, Math.max(0, keys.length - KEEP_DAYS))) delete d.days[k];
     if (!this.d.secrets.isEncryptionAvailable()) return this.saving; // jamais en clair
+    this.dirty = false;
     let body: Buffer;
     try {
       body = Buffer.concat([MAGIC, this.d.secrets.encryptString(JSON.stringify(d))]);
@@ -270,10 +320,24 @@ export class PlayStats {
     const fs = { writeFile: this.d.fs?.writeFile ?? ((f: string, b: Buffer) => writeFile(f, b)), rename: this.d.fs?.rename ?? rename, mkdir: this.d.fs?.mkdir ?? ((p: string) => mkdir(p, { recursive: true })) };
     this.saving = this.saving
       .then(async () => {
-        await fs.mkdir(path.dirname(this.file));
-        const tmp = `${this.file}.tmp`;
-        await fs.writeFile(tmp, body);
-        await fs.rename(tmp, this.file);
+        for (let i = 0; ; i++) {
+          try {
+            await fs.mkdir(path.dirname(this.file));
+            const tmp = `${this.file}.tmp`;
+            await fs.writeFile(tmp, body);
+            await fs.rename(tmp, this.file);
+            this.failed = false;
+            return;
+          } catch (e) {
+            // fichier retenu un instant (antivirus, synchronisation) : quelques essais, puis au prochain passage
+            if (i >= 3) {
+              this.dirty = true;
+              this.report("écriture", e);
+              return;
+            }
+            await this.wait(i);
+          }
+        }
       })
       .catch(() => undefined);
     return this.saving;

@@ -86,7 +86,7 @@ async function rlGradeGet(env, id) {
   const row = await env.relinkdb.prepare('SELECT id, data FROM grades WHERE id = ?').bind(id).first();
   return row ? rlGradeParse(row) : null;
 }
-/** Attribue un grade ; un grade retiré par l'administration n'est pas redonné automatiquement. */
+/** Attribue un grade ; un grade retiré par l'administration n'est pas redonné automatiquement (temps de jeu, ancienneté). */
 async function rlGradeGrant(env, id, gradeId, source) {
   const r = await env.relinkdb.prepare('INSERT OR IGNORE INTO grade_grants (discord_id, grade_id, source, earned_at) VALUES (?, ?, ?, ?)')
     .bind(id, gradeId, source, new Date().toISOString()).run();
@@ -181,11 +181,17 @@ async function rlGradesRedeem(request, env, origin) {
       const g = rec ? await rlGradeGet(env, rec.grade_id) : null;
       if (g && g.active !== false) {
         if (rec.expires_at && Date.parse(rec.expires_at) < Date.now()) return json({ error: 'Ce code a expiré.' }, 410, origin);
-        const own = await db.prepare('SELECT revoked FROM grade_grants WHERE discord_id = ? AND grade_id = ?').bind(id, g.id).first();
-        if (own) return json({ error: own.revoked ? 'Ce grade t’a été retiré.' : 'Tu as déjà ce grade.' }, 409, origin);
+        // un grade retiré peut être repris avec un code, mais pas avec celui qui l'avait déjà donné à ce joueur
+        const own = await db.prepare('SELECT revoked, source FROM grade_grants WHERE discord_id = ? AND grade_id = ?').bind(id, g.id).first();
+        const source = `code:${hash.slice(0, 16)}`;
+        if (own && !own.revoked) return json({ error: 'Tu as déjà ce grade.' }, 409, origin);
+        if (own && own.source === source) return json({ error: 'Ce code t’a déjà servi : il en faut un autre.' }, 409, origin);
         const used = await db.prepare('UPDATE grade_codes SET uses_left = uses_left - 1 WHERE hash = ? AND uses_left > 0 AND revoked = 0').bind(hash).run();
         if (!used.meta?.changes) return json({ error: 'Ce code a déjà été utilisé autant de fois que prévu.' }, 410, origin);
-        if (!(await rlGradeGrant(env, id, g.id, 'code'))) await db.prepare('UPDATE grade_codes SET uses_left = uses_left + 1 WHERE hash = ?').bind(hash).run();
+        const got = await db.prepare(`INSERT INTO grade_grants (discord_id, grade_id, source, earned_at) VALUES (?, ?, ?, ?)
+          ON CONFLICT(discord_id, grade_id) DO UPDATE SET revoked = 0, source = excluded.source, earned_at = excluded.earned_at WHERE revoked = 1`)
+          .bind(id, g.id, source, new Date().toISOString()).run();
+        if (!got.meta?.changes) await db.prepare('UPDATE grade_codes SET uses_left = uses_left + 1 WHERE hash = ?').bind(hash).run();
         await writeAuditLog(env, { actorType: 'user', actorId: id, action: 'relaunch.grade.redeem', resourceType: 'grade', resourceId: g.id, service: 'relaunch', before: null, after: { batchId: rec.batch_id } });
         // skinName : les launchers sortis avant les grades affichent « … » débloqué avec ce champ
         return json({ ok: true, gradeId: g.id, gradeName: g.name, skinId: null, skinName: g.name }, 200, origin);

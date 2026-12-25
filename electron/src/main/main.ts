@@ -4,7 +4,7 @@
 import * as electronApi from "electron";
 import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, protocol, safeStorage, session, shell } from "electron";
 import type { IpcMainInvokeEvent, WebContents } from "electron";
-import { readFile, stat } from "node:fs/promises";
+import { open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { ModpackEditInfo, ModpackJob, ModpackSearch, ModpackStartResult, PackRowView, UpdateCheck, UpdateStatus } from "../shared/api";
@@ -47,7 +47,7 @@ import { DiscordPresence, discordClientId } from "./discord/presence";
 import { LaunchService, type LaunchTarget } from "./launch/launch";
 import { fileLogger } from "./launch/log";
 import { closeOfficialLauncher, nodeRunner, openOfficialLauncher } from "./launch/officialLauncher";
-import { decodeProcs, JAVA_PROCS_SCRIPT, OfficialGameWatch } from "./launch/gameWatch";
+import { decodeTasklist, logSaysStopped, OfficialGameWatch } from "./launch/gameWatch";
 import { defaultInstanceName, profileNameFor } from "./launch/profiles";
 import { cleanupLeftovers, markHealthy, notApplied, restorePrevious, startupCheck, updateLog, type UpdateEnv } from "./update/pending";
 import { startInstaller } from "./update/launchInstaller";
@@ -410,15 +410,29 @@ async function start(): Promise<void> {
   });
   const launchLog = fileLogger(path.join(wecraftDataDir(env), "logs", "lancement.log"));
   // partie démarrée / fermée (lancement direct, ou repérée quand elle passe par le launcher officiel)
+  // partie attendue ou en cours, notée sur le disque : reprise si ReLaunch est fermé puis rouvert pendant la partie
+  const resumeFile = path.join(wecraftDataDir(env), "partie-en-cours.json");
+  let resumedDir: string | null = null; // partie déjà comptée comme lancement avant le redémarrage
+  let resumeQueue: Promise<unknown> = Promise.resolve();
+  const saveResume = (t: LaunchTarget, sg: StatGame | undefined, info: PresenceGame | undefined, started: boolean) => {
+    if (process.platform !== "win32") return;
+    const body = JSON.stringify({ at: Date.now(), t, sg, info, started });
+    resumeQueue = resumeQueue.then(() => writeFile(resumeFile, body)).catch(() => undefined);
+  };
+  const clearResume = () => void (resumeQueue = resumeQueue.then(() => rm(resumeFile, { force: true })).catch(() => undefined));
   const gameStarted = (t: LaunchTarget) => {
     const info = gameCtx.get(gameKey(t.gameDir)) ?? { kind: "instance" as const, id: null, name: `Minecraft ${t.mc}`, mc: t.mc };
     gameCtx.delete(gameKey(t.gameDir));
     friendsPresence?.gameStarted(info, t.gameDir);
     const sg = statCtx.get(gameKey(t.gameDir)) ?? { key: gameKey(t.gameDir), name: info.kind === "instance" ? `Minecraft ${t.mc}` : info.name, mc: t.mc, group: info.id ? `${info.kind}:${info.id}` : null };
     statCtx.delete(gameKey(t.gameDir));
-    void playStats?.start(gameKey(t.gameDir), sg);
+    const resumed = resumedDir === gameKey(t.gameDir);
+    resumedDir = null;
+    saveResume(t, sg, info, true);
+    void playStats?.start(gameKey(t.gameDir), sg, resumed);
   };
   const gameExited = (t: LaunchTarget) => {
+    clearResume();
     friendsPresence?.gameStopped(t.gameDir);
     void playStats?.stop(gameKey(t.gameDir)).then(() => shareStats());
   };
@@ -439,13 +453,25 @@ async function start(): Promise<void> {
       // module du Worker absent ou réseau coupé : réessayé plus tard
     }
   };
-  const psExe = path.win32.join(process.env["SystemRoot"] ?? process.env["windir"] ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+  const tasklist = path.win32.join(process.env["SystemRoot"] ?? process.env["windir"] ?? "C:\\Windows", "System32", "tasklist.exe");
   const officialWatch = new OfficialGameWatch<LaunchTarget>({
-    list: async () => {
-      const r = await nodeRunner.run(psExe, ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", JAVA_PROCS_SCRIPT]);
-      if (r.code !== 0) throw new Error(`PowerShell a renvoyé le code ${r.code}`);
-      return decodeProcs(r.stdout);
+    javaPids: async () => {
+      const r = await nodeRunner.run(tasklist, ["/FI", "IMAGENAME eq java*", "/FO", "CSV", "/NH"]);
+      if (r.code !== 0) throw new Error(`tasklist a renvoyé le code ${r.code}`);
+      return decodeTasklist(r.stdout);
     },
+    gameLog: async (dir) => {
+      const f = await open(path.join(dir, "logs", "latest.log"), "r");
+      try {
+        const st = await f.stat();
+        const buf = Buffer.alloc(Math.min(4096, st.size));
+        await f.read(buf, 0, buf.length, st.size - buf.length);
+        return { mtimeMs: st.mtimeMs, stopped: logSaysStopped(buf.toString("utf8")) };
+      } finally {
+        await f.close();
+      }
+    },
+    onGiveUp: clearResume,
     onStart: gameStarted,
     onExit: gameExited,
     log: launchLog,
@@ -463,9 +489,12 @@ async function start(): Promise<void> {
     onOpened: (t) => void presence?.launching(t.profileName.replace(/^WECRAFT - /, ""), t.mc, t.loader),
     onGameStart: (t) => gameStarted(t),
     onGameExit: (t) => gameExited(t),
-    // lancement par le launcher officiel : la partie est repérée dans la liste des processus
+    // lancement par le launcher officiel : la partie est repérée par le journal du jeu
     onOfficialReady: (t) => {
-      if (process.platform === "win32") officialWatch.watch(t);
+      if (process.platform !== "win32") return;
+      resumedDir = null;
+      saveResume(t, statCtx.get(gameKey(t.gameDir)), gameCtx.get(gameKey(t.gameDir)), false);
+      officialWatch.watch(t);
     },
     close: (o) => closeOfficialLauncher(o, { platform: process.platform, env: process.env, runner: nodeRunner, log: launchLog }),
     open: () => openOfficialLauncher({ platform: process.platform, env: process.env, runner: nodeRunner, log: launchLog, shellOpen: shellOpenTarget }),
@@ -503,7 +532,21 @@ async function start(): Promise<void> {
   });
   friendsPresence.start();
   // statistiques de jeu (locales) et série de jours de jeu (ReLink) : une fois par minute pendant une partie
-  playStats = new PlayStats({ dataDir: wecraftDataDir(env), secrets: safeStorage });
+  playStats = new PlayStats({ dataDir: wecraftDataDir(env), secrets: safeStorage, log: (l) => void appLog?.error("Statistiques", l) });
+  if (process.platform === "win32") {
+    try {
+      const r = JSON.parse(await readFile(resumeFile, "utf8")) as { at?: number; t?: LaunchTarget; sg?: StatGame; info?: PresenceGame; started?: boolean };
+      if (r.t && typeof r.t.gameDir === "string" && typeof r.t.mc === "string" && typeof r.at === "number" && Date.now() - r.at < 24 * 3600_000) {
+        const k = gameKey(r.t.gameDir);
+        if (r.sg && typeof r.sg.key === "string") statCtx.set(k, r.sg);
+        if (r.info && typeof r.info.name === "string") gameCtx.set(k, r.info);
+        if (r.started) resumedDir = k;
+        officialWatch.watch(r.t, { resume: true });
+      } else clearResume();
+    } catch {
+      // aucune partie à reprendre
+    }
+  }
   let statTicks = 0;
   let shareTicks = 14; // premier envoi une minute après le démarrage
   setInterval(() => {
@@ -528,7 +571,7 @@ async function start(): Promise<void> {
     if (quitting || !friendsPresence) return;
     quitting = true;
     e.preventDefault(); // le temps de dire « hors ligne » aux amis (3 s au plus)
-    void Promise.race([friendsPresence.stop(), new Promise<void>((r) => setTimeout(r, 3000))]).finally(() => app.quit());
+    void Promise.race([Promise.all([friendsPresence.stop(), playStats?.tick()]), new Promise<void>((r) => setTimeout(r, 3000))]).finally(() => app.quit());
   });
   lockDownSession();
   protocol.handle(APP_SCHEME, serveAsset);
@@ -1159,7 +1202,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
   });
   handle(CHANNELS.accountPlayerSkin, async (name) => heads.forName(name));
   handle(CHANNELS.statsGet, async () =>
-    playStats ? playStats.view() : { totalSeconds: 0, launches: 0, sessions: 0, longestSeconds: 0, daysPlayed: 0, instances: 0, top: [], friends: [], last14: [], since: null, playing: false },
+    playStats ? playStats.view() : { totalSeconds: 0, launches: 0, sessions: 0, longestSeconds: 0, daysPlayed: 0, instances: 0, top: [], friends: [], last14: [], since: null, playing: false, problem: false },
   );
   handle(CHANNELS.skinModGet, async () => (settings ? settings.skinMod() : true));
   handle(CHANNELS.skinModSet, async (on) => (settings && typeof on === "boolean" ? settings.setSkinMod(on) : false));

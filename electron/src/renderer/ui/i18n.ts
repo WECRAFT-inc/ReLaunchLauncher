@@ -290,6 +290,7 @@ const EN: Record<string, string> = {
   "Copie…": "Copying…",
   "Partager mes stats": "Share my stats",
   "Visible par mes amis": "Visible to my friends",
+  "Tes stats ne s'enregistrent pas pour l'instant sur ce PC : ReLaunch réessaie chaque minute, laisse-le ouvert.": "Your stats are not being saved on this PC right now: ReLaunch retries every minute, keep it open.",
   "Lance une instance : ton temps de jeu, tes modpacks préférés et tes amis de jeu apparaîtront ici.": "Launch an instance: your playtime, favourite modpacks and gaming friends will show up here.",
   "Temps de jeu cumulé": "Total playtime",
   "Lancements": "Launches",

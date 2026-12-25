@@ -526,6 +526,7 @@ export function StatsPage() {
         <h3>
           <Ic n="chart" /> {t("Statistiques de jeu")}
         </h3>
+        {st?.problem ? <div className="empty">{t("Tes stats ne s'enregistrent pas pour l'instant sur ce PC : ReLaunch réessaie chaque minute, laisse-le ouvert.")}</div> : null}
         {st ? <StatsCard st={st} /> : <div className="empty">{t("Chargement…")}</div>}
       </div>
     </>
@@ -559,9 +560,13 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
         <div>
           <h3>
             {f.pseudo}
-            {f.grade ? <GradeIcon g={f.grade} size={24} /> : null}
           </h3>
-          {f.grade ? <small>{`${t("Grade")} : ${f.grade.name}`}</small> : null}
+          {f.grade ? (
+            <span className="pf-grade frp-grade" title={t("Grade")}>
+              <GradeIcon g={f.grade} size={32} />
+              {f.grade.name}
+            </span>
+          ) : null}
           <small className={`frp-st ${f.status}`}>{t(FRIEND_STATUS[f.status] ?? "Hors ligne")}</small>
           {f.minecraftName ? <small className="faint">{`${t("Minecraft")} : ${f.minecraftName}`}</small> : null}
           {g ? <small>{`${t("Joue à")} ${g.name}${g.mc ? ` · ${g.mc}` : ""}`}</small> : null}

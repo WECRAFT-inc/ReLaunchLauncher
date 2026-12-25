@@ -5,7 +5,7 @@ import { createServer, type Socket } from "node:net";
 import path from "node:path";
 import { test } from "node:test";
 import { DiscordIpc, encode, pipePath, type Activity, type RpcClient } from "../src/main/discord/ipc";
-import { DiscordPresence, discordClientId, LAUNCH_WAIT_MS, PS_COUNT_MINECRAFT, RETRY_MS } from "../src/main/discord/presence";
+import { DiscordPresence, discordClientId, LAUNCH_WAIT_MS, RETRY_MS } from "../src/main/discord/presence";
 import { tempDir } from "./helpers";
 
 const REPO = path.join(__dirname, "..", "..", "..");
@@ -144,7 +144,7 @@ test("textes du statut et détection du jeu : identiques à la version Python", 
     "    p.mode, p.info, p.t_start = mode, info, 42",
     "    s = p._status()",
     "    out.append([s['details'], s['state'], s.get('start')])",
-    "print(json.dumps({'s': out, 'ps': wl._PS_COUNT_MINECRAFT, 'id': wl.DISCORD_CLIENT_ID}))",
+    "print(json.dumps({'s': out, 'id': wl.DISCORD_CLIENT_ID}))",
   ].join("\n");
   const r = spawnSync(PY!, ["-c", code, JSON.stringify(cases)], { cwd: REPO, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
@@ -156,7 +156,6 @@ test("textes du statut et détection du jeu : identiques à la version Python", 
     return [s.details, s.state, s.timestamps?.start ?? null];
   });
   assert.deepEqual(ts, pyr.s);
-  assert.equal(PS_COUNT_MINECRAFT, pyr.ps, "PowerShell ne renvoie qu'un nombre, comme en Python");
   assert.equal(discordClientId(null, {}), pyr.id);
   assert.equal(discordClientId({ discord_app_id: "9" }, {}), "9");
   assert.equal(discordClientId({ discord_app_id: "9" }, { WECRAFT_DISCORD_ID: "7" }), "7");

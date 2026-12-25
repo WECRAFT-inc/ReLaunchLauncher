@@ -1,6 +1,6 @@
 # Grades : module du Worker `relink-auth`
 
-État au 23/12/2026 : codé et testé en local. **Pas encore installé dans le Worker**, page « Grades » pas encore publiée aux joueurs.
+État au 25/12/2026 : module **installé dans le Worker** `relink-auth` (24/12), retouche du 25/12 : un grade retiré peut être repris avec un autre code.
 
 Le launcher affiche les grades (profil, « Grades », et à côté du pseudo des amis), mais c'est le Worker qui compte et attribue. Sans ce module, la page indique « Les grades arrivent bientôt. »
 
@@ -33,7 +33,7 @@ Les jours sont inclus, à l'heure de Paris. Les 30 minutes se cumulent sur toute
 
 - **Temps de jeu :** celui de la série de jours. Il faut être connecté à ReLink et lancer le jeu depuis ReLaunch 2.0.29-rc ou plus récent. À l'installation, le temps déjà compté pour la dernière journée jouée est repris ; les journées d'avant sont perdues.
 - **Codes :** même case que les codes de skins, même limite d'essais. Ils marchent aussi dans les launchers sortis avant la page « Grades ».
-- **Grade retiré par l'administration :** il n'est pas redonné automatiquement.
+- **Grade retiré par l'administration :** il n'est pas redonné automatiquement (temps de jeu, ancienneté). Il se redonne à la main ou avec un code, mais pas avec le code qui l'avait déjà donné à ce joueur.
 
 ## Routes
 
