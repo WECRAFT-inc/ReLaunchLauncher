@@ -858,7 +858,7 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 
 /* ── Boutique (Shop.tsx) ── */
 .shp-bal { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); font-weight: 700; font-size: 15px; white-space: nowrap; }
-.shp-gem { width: .72em; height: .72em; flex: none; transform: rotate(45deg); border-radius: 2px; background: linear-gradient(135deg, var(--acc-2, var(--acc)), var(--acc)); }
+.eclat { height: 1.75em; width: auto; margin: -.35em 0; flex: none; vertical-align: middle; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 .shp-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .shp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .shp-it { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--skin-frame-bg, rgba(10, 12, 18, .55)); }

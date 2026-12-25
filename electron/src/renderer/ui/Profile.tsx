@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Friend, Grade, PlayStatsView, Streak } from "../../shared/api";
 import { useApp } from "./ctx";
-import { Ic } from "./Ic";
+import { Eclat, Ic } from "./Ic";
 import { t } from "./i18n";
 import { headFaces, RealHead, usePlayerHead, usePlayerSkin } from "./SkinHead";
 import { PlayerModel } from "./PlayerModel";
@@ -459,7 +459,7 @@ export function ProfilePage() {
           <div className="pf-badges">
             {u ? (
               <span className="qbal" aria-label={`${t("Tes éclats")} : ${u.eclats}`}>
-                <Ic n="gem" />
+                <Eclat />
                 {`${u.eclats} ${t("éclats")}`}
               </span>
             ) : null}

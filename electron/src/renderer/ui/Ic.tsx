@@ -30,3 +30,8 @@ export function Ic({ n, ...extra }: { n: string } & SVGProps<SVGSVGElement>) {
   const { props, inner } = parse(n);
   return <svg {...(props as SVGProps<SVGSVGElement>)} {...extra} dangerouslySetInnerHTML={{ __html: inner }} />;
 }
+
+/** Un Éclat, la monnaie de ReLink : à afficher à côté de chaque montant. */
+export function Eclat() {
+  return <img className="eclat" src="assets/eclat.png" alt="" draggable={false} />;
+}

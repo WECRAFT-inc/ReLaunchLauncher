@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MicrosoftState, QuestsState } from "../../shared/api";
 import { useApp } from "./ctx";
-import { Ic } from "./Ic";
+import { Eclat, Ic } from "./Ic";
 import { t } from "./i18n";
 import { MICROSOFT_LOCKED } from "./model";
 import { StreakCard } from "./Profile";
@@ -126,7 +126,7 @@ export function HomeAccount() {
       </span>
       {reward ? (
         <span className="hreward" title={t("Récompense versée une seule fois, à la première liaison de ton compte Microsoft à ReLink")}>
-          <Ic n="gem" />
+          <Eclat />
           {`+${reward} ${t("à la 1re liaison")}`}
         </span>
       ) : null}
@@ -155,7 +155,7 @@ export function QuestsPage() {
         </div>
         {account?.user ? (
           <span className="qbal" aria-label={t("Tes éclats")}>
-            <Ic n="gem" />
+            <Eclat />
             {`${account.user.eclats} ${t("éclats")}`}
           </span>
         ) : null}
@@ -193,7 +193,7 @@ export function QuestsPage() {
                   </span>
                   <span className="qside">
                     <span className="qrew">
-                      <Ic n="gem" />
+                      <Eclat />
                       {`+${x.reward}`}
                     </span>
                     {x.claimed ? (
@@ -235,7 +235,7 @@ export function QuestsPage() {
                             {x.desc ? <small>{x.desc}</small> : null}
                           </span>
                           <span className="qrew">
-                            <Ic n="gem" />
+                            <Eclat />
                             {`+${x.reward}`}
                           </span>
                         </div>

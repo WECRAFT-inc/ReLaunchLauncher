@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { createPortal } from "react-dom";
 import type { RelinkSkin, ShopItem, ShopPurchase, ShopState } from "../../shared/api";
 import { useApp } from "./ctx";
-import { Ic } from "./Ic";
+import { Eclat, Ic } from "./Ic";
 import { t } from "./i18n";
 import { buyable, maxQty } from "./shopRules";
 
@@ -98,7 +98,7 @@ export function ShopPage() {
 
   const price = (p: number, old?: number | null) => (
     <span className="shp-price" aria-label={`${n(p)} ${t("éclats")}`}>
-      <i className="shp-gem" aria-hidden="true"></i>
+      <Eclat />
       {n(p)}
       {old ? <s>{n(old)}</s> : null}
     </span>
@@ -183,7 +183,7 @@ export function ShopPage() {
         </span>
         {uid ? (
           <span className="shp-bal" data-a="shop-balance">
-            <i className="shp-gem" aria-hidden="true"></i>
+            <Eclat />
             {`${n(eclats)} ${t("éclats")}`}
           </span>
         ) : (
