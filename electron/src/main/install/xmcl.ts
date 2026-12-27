@@ -8,6 +8,7 @@
 //
 // Les types ci-dessous décrivent seulement ce que ReLaunch utilise ; le module est chargé avec require()
 // pour que le reste du code ne dépende pas des types internes de la bibliothèque.
+import { externalEnv } from "../linux";
 import path from "node:path";
 import {
   checkUrl,
@@ -156,7 +157,7 @@ export function loadXmcl(): XmclApi {
       core.launch({
         ...o,
         userType: o.userType ?? "msa",
-        extraExecOption: { detached: true, stdio: "ignore", windowsHide: false },
+        extraExecOption: { detached: true, stdio: "ignore", windowsHide: false, env: externalEnv() },
       }),
     createModernForgeWorkflow: (o) =>
       inst.createModernForgeInstallWorkflow({

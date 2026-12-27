@@ -32,6 +32,8 @@ export interface LauncherDirs {
   curseforge: string[];
   prism: string;
   modrinth: string;
+  /** Linux : dossiers des mêmes launchers installés par Flatpak (ailleurs : aucun). */
+  flatpak: { prism: string; modrinth: string } | null;
 }
 
 /** Dossiers habituels des autres launchers (launcher_dirs en Python). */
@@ -39,6 +41,7 @@ export function launcherDirs({ platform, env, home }: PathEnv): LauncherDirs {
   const p = lib(platform);
   let prism: string;
   let modrinth: string;
+  let flatpak: LauncherDirs["flatpak"] = null;
   if (platform === "win32") {
     const appData = env["APPDATA"] || p.join(home, "AppData", "Roaming");
     prism = p.join(appData, "PrismLauncher");
@@ -48,12 +51,17 @@ export function launcherDirs({ platform, env, home }: PathEnv): LauncherDirs {
     prism = p.join(support, "PrismLauncher");
     modrinth = p.join(support, "com.modrinth.theseus");
   } else {
-    const share = p.join(home, ".local", "share");
+    const xdg = env["XDG_DATA_HOME"];
+    const share = xdg && p.isAbsolute(xdg) ? xdg : p.join(home, ".local", "share");
+    flatpak = {
+      prism: p.join(home, ".var", "app", "org.prismlauncher.PrismLauncher", "data", "PrismLauncher"),
+      modrinth: p.join(home, ".var", "app", "com.modrinth.ModrinthApp", "data", "ModrinthApp"),
+    };
     prism = p.join(share, "PrismLauncher");
     modrinth = p.join(share, "ModrinthApp");
   }
   const curseforge = [p.join(home, "curseforge", "minecraft", "Instances"), p.join(home, "Documents", "curseforge", "minecraft", "Instances")];
-  return { curseforge, prism, modrinth };
+  return { curseforge, prism, modrinth, flatpak };
 }
 
 export function instancesDir(e: PathEnv): string {
@@ -64,7 +72,7 @@ export function instancesDir(e: PathEnv): string {
 export function instanceRoots(e: PathEnv): string[] {
   const d = launcherDirs(e);
   const p = lib(e.platform);
-  return [instancesDir(e), ...d.curseforge, p.join(d.prism, "instances"), p.join(d.modrinth, "profiles")];
+  return [instancesDir(e), ...d.curseforge, ...[d, d.flatpak].flatMap((x) => (x ? [p.join(x.prism, "instances"), p.join(x.modrinth, "profiles")] : []))];
 }
 
 /** Clé de instances_meta.json : os.path.normcase(str(dossier)) (Windows : minuscules et « \ »). */
@@ -186,17 +194,20 @@ export async function detectExternal(e: PathEnv): Promise<Instance[]> {
     }
   }
 
-  const profilesDir = path.join(d.modrinth, "profiles");
-  try {
-    const mr = await readModrinthDb(path.join(d.modrinth, "app.db"), profilesDir);
-    for (const p of mr.profiles) {
-      if ((await isDir(p.folder)) && (await isInside(p.folder, mr.profilesDir))) add("Modrinth", p.name, p.folder, p.folder, p);
+  for (const modrinth of [d.modrinth, ...(d.flatpak ? [d.flatpak.modrinth] : [])]) {
+    const profilesDir = path.join(modrinth, "profiles");
+    try {
+      const mr = await readModrinthDb(path.join(modrinth, "app.db"), profilesDir);
+      for (const p of mr.profiles) {
+        if ((await isDir(p.folder)) && (await isInside(p.folder, mr.profilesDir))) add("Modrinth", p.name, p.folder, p.folder, p);
+      }
+    } catch {
+      for (const inst of await subdirs(profilesDir)) add("Modrinth", path.basename(inst), inst, inst);
     }
-  } catch {
-    for (const inst of await subdirs(profilesDir)) add("Modrinth", path.basename(inst), inst, inst);
   }
 
-  for (const inst of await subdirs(path.join(d.prism, "instances"))) {
+  const prismInstances = [d.prism, ...(d.flatpak ? [d.flatpak.prism] : [])].map((x) => subdirs(path.join(x, "instances")));
+  for (const inst of (await Promise.all(prismInstances)).flat()) {
     const game = await firstDir(inst, ["minecraft", ".minecraft"]);
     if (!game) continue;
     try {

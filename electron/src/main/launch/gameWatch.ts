@@ -5,7 +5,7 @@
  *
  * Sans PowerShell (souvent bloqué par les antivirus) :
  * - début : le jeu écrit son journal (logs/latest.log dans le dossier de l'instance) dès l'ouverture ;
- * - suite : numéro du processus Java apparu depuis la préparation (tasklist.exe, outil de Windows), dont on vérifie
+ * - suite : numéro du processus Java apparu depuis la préparation (tasklist.exe ; /proc sous Linux), dont on vérifie
  *   seulement qu'il existe encore. tasklist bloqué ou processus incertain : le journal suffit ;
  * - fin : processus disparu, « Stopping! » dans le journal, ou journal muet depuis 20 minutes sans processus connu.
  * Lecture seule : rien n'est lancé d'autre ni modifié.
@@ -75,7 +75,9 @@ export function pidAlive(pid: number): boolean {
   }
 }
 
-const norm = (s: string) => s.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
+/** Clé d'un dossier de jeu : Windows ignore la casse et le sens des barres ; ailleurs « Pack » et « pack » sont deux dossiers. */
+export const dirKey = (s: string, platform: NodeJS.Platform = process.platform): string =>
+  platform === "win32" ? s.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase() : s.replace(/(?<=.)\/+$/, "");
 
 interface Waiting<T> {
   t: T;
@@ -115,7 +117,7 @@ export class OfficialGameWatch<T extends WatchTarget> {
 
   /** Le profil vient d'être préparé : on attend que le joueur clique sur « Jouer ». `resume` : ReLaunch a redémarré pendant la partie. */
   watch(t: T, o: { resume?: boolean } = {}): void {
-    const k = norm(t.gameDir);
+    const k = dirKey(t.gameDir);
     if (this.running.has(k)) return;
     const at = this.now();
     const resume = !!o.resume;

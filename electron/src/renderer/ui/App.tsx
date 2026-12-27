@@ -109,7 +109,7 @@ const DELETE_ERRORS: Record<Extract<DeleteResult, { ok: false }>["reason"], stri
   invalid: "Instance introuvable : la liste a peut-être changé.",
   refused: "Ce dossier ne peut pas être supprimé ici (il n'est pas dans un dossier d'instances connu).",
   busy: "Un lancement ou un téléchargement de mods est en cours : réessayez dans un instant.",
-  "trash-failed": "La corbeille de Windows a refusé ce dossier : rien n'a été supprimé.",
+  "trash-failed": "La corbeille a refusé ce dossier : rien n'a été supprimé.",
 };
 const isTheme = (v: unknown): v is ThemeKey => typeof v === "string" && (THEMES as readonly string[]).includes(v);
 

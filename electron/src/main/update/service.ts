@@ -49,11 +49,13 @@ export class UpdateService {
     let info: ReleaseInfo;
     try {
       const beta = this.d.beta ? await this.d.beta().catch(() => false) : false;
-      info = await (this.d.fetchLatest ?? fetchLatestRelease)(this.d.net ?? {}, GITHUB_REPO, beta);
+      info = await (this.d.fetchLatest ?? fetchLatestRelease)(this.d.net ?? {}, GITHUB_REPO, beta, this.d.env.platform);
     } catch (e) {
       await updateLog(this.d.env, `${GITHUB_REPO}  ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
       return manual ? { state: "error", message: explainUpdateError(e) } : { state: "none", current: cur, latest: null };
     }
+    // Linux : une release sans fichier Linux n'est pas une mise à jour pour ce joueur
+    if (this.d.env.platform === "linux" && !info.url) return { state: "none", current: cur, latest: null };
     if (!manual && info.version === (await skippedVersion(this.d.env))) return { state: "none", current: cur, latest: info.version };
     if (!isNewer(info.version, cur)) return { state: "none", current: cur, latest: info.version };
     this.info = info;

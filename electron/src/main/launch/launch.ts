@@ -56,7 +56,8 @@ export interface LaunchDeps {
   net?: NetOptions;
   platform?: NodeJS.Platform;
   close?: (opts: { force?: boolean }) => Promise<CloseResult>;
-  open?: () => Promise<boolean>;
+  /** true : ouvert ; false ou un texte (raison) : pas ouvert. */
+  open?: () => Promise<boolean | string>;
   mkdir?: (dir: string) => Promise<unknown>;
   install?: Partial<Installers>;
   /** Journal de diagnostic. */
@@ -160,7 +161,7 @@ export class LaunchService {
 
     // 1) fermer le launcher officiel
     let closed = await close({});
-    if (!closed.ok && platform === "win32") {
+    if (!closed.ok && (platform === "win32" || platform === "linux")) {
       s.phase = "accord";
       s.message = closed.message;
       const force = await new Promise<boolean>((resolve) => (job.answer = resolve));
@@ -211,14 +212,15 @@ export class LaunchService {
     // 4) ouvrir le launcher officiel
     s.phase = "ouverture";
     s.message = "Ouverture du launcher officiel...";
-    s.opened = await (d.open ?? (() => openOfficialLauncher()))();
+    const opened = await (d.open ?? (() => openOfficialLauncher()))();
+    s.opened = opened === true;
     if (s.opened) d.onOpened?.(t);
     d.onOfficialReady?.(t); // même s'il n'a pas pu être ouvert : le joueur peut l'ouvrir lui-même
     this.deps.log?.(s.opened ? "Terminé : launcher officiel ouvert." : "Terminé : launcher officiel NON ouvert.");
     s.phase = "termine";
     s.message = s.opened
       ? `Profil « ${t.profileName} » prêt : cliquez sur Jouer dans le launcher officiel.`
-      : `Le profil « ${t.profileName} » est prêt, mais le launcher officiel n'a pas pu être ouvert.\nOuvrez-le vous-même et choisissez ce profil.`;
+      : `Le profil « ${t.profileName} » est prêt, mais le launcher officiel n'a pas pu être ouvert.\n${typeof opened === "string" ? opened : "Ouvrez-le vous-même et choisissez ce profil."}`;
   }
 
   /** Lancement direct : installation, Java de Mojang, puis le jeu démarré par ReLaunch (pas de profil officiel). */

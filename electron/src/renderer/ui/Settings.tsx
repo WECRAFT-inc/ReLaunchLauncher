@@ -775,7 +775,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Dossier de données")}</b>
-            <small>%APPDATA%\.wecraft</small>
+            <small>{navigator.userAgent.includes("Windows") ? "%APPDATA%\\.wecraft" : "~/.wecraft"}</small>
           </span>
           <button className="btn sm" data-act="folder">
             {t("Ouvrir")}

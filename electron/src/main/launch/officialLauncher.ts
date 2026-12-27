@@ -8,9 +8,20 @@
 import { execFile, spawn } from "node:child_process";
 import { stat } from "node:fs/promises";
 import path from "node:path";
+import { externalEnv } from "../linux";
 
 export const OFFICIAL_LAUNCHER_PROCESSES = ["MinecraftLauncher.exe", "Minecraft.exe"] as const;
 export const STORE_APP = "shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft";
+
+/** Nom du processus sous Linux : le noyau coupe les noms à 15 caractères, « pkill -x minecraft-launcher » ne trouve donc jamais rien. */
+export const LINUX_LAUNCHER_COMM = "minecraft-launc";
+/**
+ * Version Flatpak du launcher officiel : enfermée dans son propre dossier (~/.var/app/com.mojang.Minecraft), elle ne
+ * voit ni les profils de ~/.minecraft ni les instances de ~/.wecraft. L'ouvrir donnerait un faux succès.
+ */
+export const FLATPAK_LAUNCHER_REASON =
+  "La version Flatpak du launcher officiel ne peut pas lire les profils de ReLaunch. Installez le launcher officiel depuis minecraft.net (.deb) ou le paquet de votre distribution (AUR : minecraft-launcher).";
+export const NO_LINUX_LAUNCHER_REASON = "Le launcher officiel n'est pas installé. Installez-le depuis minecraft.net (.deb) ou le paquet de votre distribution (AUR : minecraft-launcher).";
 
 export interface CommandRunner {
   /** Exécute et attend la fin ; renvoie la sortie standard (jamais d'exception pour un code de sortie ≠ 0). */
@@ -33,7 +44,7 @@ export const nodeRunner: CommandRunner = {
     }),
   start: (file, args) =>
     new Promise((resolve, reject) => {
-      const child = spawn(file, args, { detached: true, stdio: "ignore", windowsHide: false });
+      const child = spawn(file, args, { detached: true, stdio: "ignore", windowsHide: false, env: externalEnv() });
       child.once("error", reject);
       child.once("spawn", () => {
         child.unref();
@@ -110,9 +121,15 @@ export async function closeOfficialLauncher(opts: { timeoutMs?: number; force?: 
     if (e.platform === "darwin") {
       await e.runner.run("/usr/bin/osascript", ["-e", 'tell application "Minecraft" to quit']);
     } else {
-      for (const [file, args] of [["pkill", ["-x", "minecraft-launcher"]], ["flatpak", ["kill", "com.mojang.Minecraft"]]] as const) {
-        await e.runner.run(file, [...args]).catch(() => null); // absent : ignoré (shutil.which en Python)
+      const running = async () => (await e.runner.run("pgrep", ["-x", LINUX_LAUNCHER_COMM])).code === 0;
+      if (!(await running())) return { ok: true, message: "Launcher officiel déjà fermé." };
+      await e.runner.run("pkill", [...(opts.force ? ["-KILL"] : []), "-x", LINUX_LAUNCHER_COMM]);
+      const deadline = e.runner.now() + timeout;
+      while (await running()) {
+        if (e.runner.now() >= deadline) return { ok: false, message: "Le launcher officiel ne s'est pas fermé." };
+        await e.runner.sleep(500);
       }
+      return { ok: true, message: "Launcher officiel fermé." };
     }
     await e.runner.sleep(1500);
     return { ok: true, message: "Launcher officiel fermé." };
@@ -166,8 +183,9 @@ async function anyLauncherRunning(e: LauncherEnv): Promise<boolean> {
 /**
  * Ouvre le launcher officiel (version classique, sinon Microsoft Store / Xbox). Sous Windows, le succès n'est
  * annoncé que si son processus est réellement apparu (jamais de réussite non vérifiée, §10.4).
+ * Un texte : pas ouvert, avec la raison à montrer au joueur (Linux).
  */
-export async function openOfficialLauncher(e: LauncherEnv = defaultEnv()): Promise<boolean> {
+export async function openOfficialLauncher(e: LauncherEnv = defaultEnv()): Promise<boolean | string> {
   try {
     if (e.platform === "win32") {
       let started = false;
@@ -206,14 +224,14 @@ export async function openOfficialLauncher(e: LauncherEnv = defaultEnv()): Promi
     if (e.platform === "darwin") {
       return (await e.runner.run("/usr/bin/open", ["-a", "Minecraft"])).code === 0;
     }
-    for (const [file, args] of [["minecraft-launcher", []], ["flatpak", ["run", "com.mojang.Minecraft"]]] as const) {
-      try {
-        await e.runner.start(file, [...args]);
-        return true;
-      } catch {
-        // essai suivant
-      }
+    try {
+      await e.runner.start("minecraft-launcher", []);
+      return true;
+    } catch (err) {
+      e.log?.(`Ouverture (minecraft-launcher) refusée : ${(err as Error).message}`);
     }
+    const flatpak = await e.runner.run("flatpak", ["info", "com.mojang.Minecraft"]).then((r) => r.code === 0, () => false);
+    return flatpak ? FLATPAK_LAUNCHER_REASON : NO_LINUX_LAUNCHER_REASON;
   } catch (err) {
     e.log?.(`Ouverture impossible : ${(err as Error).message}`);
   }

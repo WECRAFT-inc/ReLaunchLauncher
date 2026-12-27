@@ -41,6 +41,7 @@ import { LinkStore, safeExternalUrl } from "./links";
 import { appLogger, logSources, readLogs, redact, type AppLogger } from "./logs/logs";
 import { mkdir } from "node:fs/promises";
 import { knownShaderPacks } from "./launch/shaders";
+import { linuxJavaPids } from "./linux";
 import { MediaStore, type ImageOps } from "./media/media";
 import { ModpackService } from "./modpacks/service";
 import { DiscordPresence, discordClientId } from "./discord/presence";
@@ -135,6 +136,8 @@ const gameCtx = new Map<string, PresenceGame>();
 const statCtx = new Map<string, StatGame>();
 let playStats: PlayStats | null = null;
 const heads = new SkinHeads({ workerUrl: WORKER_URL });
+/** Parties lancées par le launcher officiel : repérées sous Windows et Linux (pas sous macOS, jamais essayé). */
+const WATCH_GAMES = process.platform === "win32" || process.platform === "linux";
 const gameKey = (dir: string): string => (process.platform === "win32" ? path.resolve(dir).toLowerCase() : path.resolve(dir));
 /** « Rejoindre un ami » : instance à lancer et serveur où le jeu se connecte (valable 2 minutes, une seule fois). */
 let pendingJoin: { instanceId: string; address: string | null; until: number } | null = null;
@@ -415,7 +418,7 @@ async function start(): Promise<void> {
   let resumedDir: string | null = null; // partie déjà comptée comme lancement avant le redémarrage
   let resumeQueue: Promise<unknown> = Promise.resolve();
   const saveResume = (t: LaunchTarget, sg: StatGame | undefined, info: PresenceGame | undefined, started: boolean) => {
-    if (process.platform !== "win32") return;
+    if (!WATCH_GAMES) return;
     const body = JSON.stringify({ at: Date.now(), t, sg, info, started });
     resumeQueue = resumeQueue.then(() => writeFile(resumeFile, body)).catch(() => undefined);
   };
@@ -456,6 +459,7 @@ async function start(): Promise<void> {
   const tasklist = path.win32.join(process.env["SystemRoot"] ?? process.env["windir"] ?? "C:\\Windows", "System32", "tasklist.exe");
   const officialWatch = new OfficialGameWatch<LaunchTarget>({
     javaPids: async () => {
+      if (process.platform === "linux") return linuxJavaPids();
       const r = await nodeRunner.run(tasklist, ["/FI", "IMAGENAME eq java*", "/FO", "CSV", "/NH"]);
       if (r.code !== 0) throw new Error(`tasklist a renvoyé le code ${r.code}`);
       return decodeTasklist(r.stdout);
@@ -491,7 +495,7 @@ async function start(): Promise<void> {
     onGameExit: (t) => gameExited(t),
     // lancement par le launcher officiel : la partie est repérée par le journal du jeu
     onOfficialReady: (t) => {
-      if (process.platform !== "win32") return;
+      if (!WATCH_GAMES) return;
       resumedDir = null;
       saveResume(t, statCtx.get(gameKey(t.gameDir)), gameCtx.get(gameKey(t.gameDir)), false);
       officialWatch.watch(t);
@@ -533,7 +537,7 @@ async function start(): Promise<void> {
   friendsPresence.start();
   // statistiques de jeu (locales) et série de jours de jeu (ReLink) : une fois par minute pendant une partie
   playStats = new PlayStats({ dataDir: wecraftDataDir(env), secrets: safeStorage, log: (l) => void appLog?.error("Statistiques", l) });
-  if (process.platform === "win32") {
+  if (WATCH_GAMES) {
     try {
       const r = JSON.parse(await readFile(resumeFile, "utf8")) as { at?: number; t?: LaunchTarget; sg?: StatGame; info?: PresenceGame; started?: boolean };
       if (r.t && typeof r.t.gameDir === "string" && typeof r.t.mc === "string" && typeof r.at === "number" && Date.now() - r.at < 24 * 3600_000) {

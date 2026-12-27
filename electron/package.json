@@ -1,11 +1,13 @@
 {
   "name": "relaunch",
   "productName": "ReLaunch",
+  "desktopName": "relaunch.desktop",
   "version": "0.4.0",
   "description": "ReLaunch - launcher Minecraft (version Electron, en cours de migration depuis WeCraft)",
   "private": true,
   "main": "dist/src/main/main.js",
   "author": "ReLaunch",
+  "homepage": "https://github.com/WECRAFT-inc/ReLaunchLauncher",
   "license": "UNLICENSED",
   "scripts": {
     "clean": "node scripts/clean.mjs",
@@ -13,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "npm run build && node --test \"dist/tests/*.test.js\"",
     "start": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb --x64 --publish never"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -48,6 +51,36 @@
           ]
         }
       ]
+    },
+    "linux": {
+      "icon": "build/icons",
+      "executableName": "relaunch",
+      "category": "Game",
+      "synopsis": "Launcher Minecraft",
+      "maintainer": "WECRAFT-inc <noreply@github.com>",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "syncDesktopName": true,
+      "publish": null
+    },
+    "appImage": {
+      "artifactName": "ReLaunch.AppImage"
+    },
+    "deb": {
+      "artifactName": "ReLaunch.deb",
+      "packageName": "relaunch"
     },
     "electronFuses": {
       "runAsNode": false,

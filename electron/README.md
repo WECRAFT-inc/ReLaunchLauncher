@@ -45,6 +45,7 @@ npm run typecheck    # TypeScript strict, processus principal et interface
 npm test             # compilation + tests (node:test)
 npm start            # lance l'application en développement
 npm run dist:win     # installeur Windows release/ReLaunch-Setup.exe (aucune publication)
+npm run dist:linux   # Linux : release/ReLaunch.AppImage et ReLaunch.deb (voir docs/LINUX.md)
 ```
 
 ## Organisation

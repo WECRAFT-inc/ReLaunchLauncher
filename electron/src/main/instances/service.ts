@@ -69,8 +69,9 @@ export class InstanceService {
       ),
     );
     // image du launcher d'origine (CurseForge, Modrinth, Prism, icon.png), si aucune icône n'a été choisie ici
-    const prismDir = launcherDirs(this.env).prism;
-    const arts = await Promise.all(visible.map((i) => (i.icon || !this.artUrl ? Promise.resolve(null) : findArt(i, { prismDir }).catch(() => null))));
+    const dirs = launcherDirs(this.env);
+    const prismOf = (folder: string) => (dirs.flatpak && folder.startsWith(dirs.flatpak.prism) ? dirs.flatpak.prism : dirs.prism);
+    const arts = await Promise.all(visible.map((i) => (i.icon || !this.artUrl ? Promise.resolve(null) : findArt(i, { prismDir: prismOf(i.folder) }).catch(() => null))));
     // dernière partie : date de logs/latest.log (écrit par le jeu à chaque lancement)
     const played = await Promise.all(visible.map((i) => stat(path.join(i.path, "logs", "latest.log")).then((s) => Math.round(s.mtimeMs), () => null)));
     return {

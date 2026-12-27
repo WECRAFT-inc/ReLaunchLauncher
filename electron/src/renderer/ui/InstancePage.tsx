@@ -383,7 +383,7 @@ function FilesTab({ id }: { id: string }) {
     <>
       <div className="ic-tools">
         <span className="muted" style={{ fontSize: "13px", flex: 1 }}>
-          {t("Dossier de jeu de l'instance. Les dossiers s'ouvrent dans l'Explorateur ; les fichiers ne sont jamais ouverts ni exécutés depuis ReLaunch.")}
+          {t("Dossier de jeu de l'instance. Les dossiers s'ouvrent dans l'explorateur de fichiers ; les fichiers ne sont jamais ouverts ni exécutés depuis ReLaunch.")}
         </span>
         <button className="btn pri" data-act="instFolder" data-id={id}>
           <Ic n="folder" />
