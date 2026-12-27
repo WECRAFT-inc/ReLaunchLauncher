@@ -93,7 +93,7 @@ test("instances : Prism et Modrinth installés par Flatpak, XDG_DATA_HOME respec
     mkdirSync(path.join(d.prism, "instances", "Classique", ".minecraft"), { recursive: true });
     mkdirSync(path.join(d.flatpak!.modrinth, "profiles", "Mod"), { recursive: true });
     assert.deepEqual((await detectExternal(e)).map((i) => `${i.source}:${i.name}`), ["Modrinth:Mod", "Prism:Classique", "Prism:Fabrique"]);
-    assert.ok(instanceRoots(e).includes(path.join(d.flatpak!.prism, "instances")));
+    assert.ok(instanceRoots(e).includes(path.posix.join(d.flatpak!.prism, "instances")));
     assert.equal(launcherDirs({ ...e, env: { XDG_DATA_HOME: "/data" } }).prism, "/data/PrismLauncher");
     assert.equal(launcherDirs({ platform: "win32", env: {}, home: "C:\\Users\\a" }).flatpak, null);
   } finally {
