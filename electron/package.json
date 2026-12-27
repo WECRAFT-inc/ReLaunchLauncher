@@ -21,7 +21,7 @@
     "@types/react-dom": "19.3.0",
     "electron": "44.9.1",
     "electron-builder": "^26.0.0",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "build": {
     "appId": "fr.relaunch.launcher",
