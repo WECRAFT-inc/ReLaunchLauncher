@@ -11,7 +11,8 @@ import { Head } from "./Bars";
 import { SKINS } from "./model";
 import { useQuests } from "./Quests";
 import { pickCardGrades, savedCardGrades } from "./cardGrades";
-import { GradeIcon, useGrades } from "./Grades";
+import { FOUNDER, FOUNDER_IMG } from "./founder";
+import { GradeIcon, gradeClass, useGrades } from "./Grades";
 
 /** Durée lisible : « 2 h 05 », « 45 min », « 30 s ». */
 export function fmtDur(sec: number): string {
@@ -131,9 +132,10 @@ async function streakImage(s: Streak, name: string, skin: string | null, st: Pla
   // grades choisis (5 au plus) : pixel art agrandi 2 fois, net
   for (const [i, g] of grades.entries()) {
     const gx = x + i * 78;
-    const img = g.image ? await loadImage(g.image) : null;
+    const src = g.id === FOUNDER ? FOUNDER_IMG : g.image;
+    const img = src ? await loadImage(src) : null;
     if (img?.naturalWidth) {
-      c.imageSmoothingEnabled = false;
+      c.imageSmoothingEnabled = g.id === FOUNDER;
       c.drawImage(img, gx, 352, 64, 64);
     } else {
       c.beginPath();
@@ -464,7 +466,7 @@ export function ProfilePage() {
               </span>
             ) : null}
             {grade ? (
-              <span className="pf-grade">
+              <span className={`pf-grade${gradeClass(grade.id)}`}>
                 <GradeIcon g={grade} size={32} />
                 {grade.name}
               </span>
@@ -562,7 +564,7 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
             {f.pseudo}
           </h3>
           {f.grade ? (
-            <span className="pf-grade frp-grade" title={t("Grade")}>
+            <span className={`pf-grade frp-grade${gradeClass(f.grade.id)}`} title={t("Grade")}>
               <GradeIcon g={f.grade} size={32} />
               {f.grade.name}
             </span>

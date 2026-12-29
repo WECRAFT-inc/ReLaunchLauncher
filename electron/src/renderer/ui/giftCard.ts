@@ -1,5 +1,6 @@
 // Carte cadeau dévoilée : même dessin que le générateur de cartes de l'équipe (1748 × 1240), sans case de code.
 import type { Gift } from "../../shared/api";
+import { FOUNDER, FOUNDER_IMG } from "./founder";
 import { cardLook } from "./giftLook";
 import { t } from "./i18n";
 
@@ -17,7 +18,8 @@ const load = (src: string): Promise<HTMLImageElement | null> =>
 
 /** Dessine la carte. Les images ou polices manquantes n'empêchent pas le reste. */
 export async function drawGiftCard(c: HTMLCanvasElement, g: Gift, pseudo: string): Promise<void> {
-  const [phx, logo, badge] = await Promise.all([load("assets/cadeau/phenix.png"), load("assets/cadeau/logo.png"), g.image ? load(g.image) : null, document.fonts.load(`40px Limelight`).catch(() => []), document.fonts.load(`40px Yellowtail`).catch(() => [])]);
+  const founder = g.kind === "grade" && g.ref === FOUNDER;
+  const [phx, logo, badge] = await Promise.all([load("assets/cadeau/phenix.png"), load("assets/cadeau/logo.png"), founder ? load(FOUNDER_IMG) : g.image ? load(g.image) : null, document.fonts.load(`40px Limelight`).catch(() => []), document.fonts.load(`40px Yellowtail`).catch(() => [])]);
   const x = c.getContext("2d");
   if (!x) return;
   c.width = CARD_W;
@@ -64,7 +66,7 @@ export async function drawGiftCard(c: HTMLCanvasElement, g: Gift, pseudo: string
   } else txt(look.title, 874, 330, 170, 1100, SCRIPT);
   if (badge) {
     // grade en pixel art : agrandi sans flou, à la place du sous-titre
-    x.imageSmoothingEnabled = false;
+    x.imageSmoothingEnabled = founder;
     x.drawImage(badge, 874 - 115, 446, 230, 230);
     x.imageSmoothingEnabled = true;
     txt(look.main, 874, 778, 112, 1000, BIG);

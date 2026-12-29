@@ -855,6 +855,14 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .gr-code { justify-content: flex-start; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; }
 .gr-code input { width: 170px; }
 .pf-grade { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+/* Fondateur : vrai logo (lissé) et pastille dorée, avec un reflet toutes les 5 secondes */
+.gr-img.gr-founder { image-rendering: auto; }
+.pf-grade.founder { position: relative; isolation: isolate; width: fit-content; overflow: hidden; padding: 4px 14px 4px 7px; border-radius: 999px; color: #2a1903; font-weight: 800; background: linear-gradient(180deg, #fff1bd, #ffd35f 45%, #d8942a); border: 1px solid #ffe9a0; box-shadow: 0 0 18px rgba(255, 200, 90, .38); }
+.pf-grade.founder::after { content: ""; z-index: -1; position: absolute; inset: -2px auto -2px 0; width: 46px; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .92) 50%, transparent); transform: translateX(-60px) skewX(-18deg); animation: gr-shine 5s ease-in-out infinite; }
+@keyframes gr-shine { 0%, 62% { transform: translateX(-60px) skewX(-18deg); } 88%, 100% { transform: translateX(260px) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .pf-grade.founder::after { display: none; } }
+.reduce-motion .pf-grade.founder::after { display: none; }
+.gr-card.founder { border-color: rgba(255, 208, 90, .5); }
 .fr-who b .gr-img, .frp-head .gr-img { display: inline-block; vertical-align: -4px; margin-left: 5px; }
 
 /* ── Boutique (Shop.tsx) ── */
