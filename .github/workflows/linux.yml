@@ -70,7 +70,7 @@ jobs:
           [ "$avant" = "$(sha256sum ~/.wecraft/launcher_config.json)" ] || { echo "launcher_config.json modifié"; exit 1; }
 
       # Le quota de stockage du compte est limité : un envoi refusé ne fait pas échouer la vérification.
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
         with:
           name: relaunch-linux
