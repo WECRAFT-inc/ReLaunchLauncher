@@ -1,0 +1,32 @@
+#!/bin/sh
+# Installe une mise à jour de ReLaunch en administrateur. Lancé par ReLaunch avec pkexec (mot de passe demandé par le
+# système) : relaunch-maj deb|pacman <fichier> <sha256>
+# Le fichier vient du dossier du joueur : il est copié dans un dossier de root, puis revérifié AVANT d'être installé,
+# pour qu'aucun autre programme ne puisse le remplacer entre-temps.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 077
+[ "$#" -eq 3 ] || exit 21
+kind=$1 src=$2 sha=$3
+case $sha in *[!0-9a-f]*) exit 21 ;; esac
+[ "${#sha}" -eq 64 ] || exit 21
+case $kind in deb) ext=deb ;; pacman) ext=pkg.tar.xz ;; *) exit 21 ;; esac
+case $src in /*) ;; *) exit 21 ;; esac
+[ -f "$src" ] || exit 20
+
+dir=$(mktemp -d /var/tmp/relaunch-maj.XXXXXXXX)
+trap 'rm -rf "$dir"' EXIT
+trap 'exit 22' HUP INT TERM
+f=$dir/relaunch.$ext
+cp -- "$src" "$f"
+echo "$sha  $f" | sha256sum -c --status - || exit 20
+
+code=0
+umask 022
+if [ "$kind" = deb ]; then
+  DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=60 install -y --allow-downgrades "$f" || code=23
+else
+  pacman -U --noconfirm "$f" || code=23
+fi
+exit "$code"

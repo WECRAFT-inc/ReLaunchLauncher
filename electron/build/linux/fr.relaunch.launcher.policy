@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>WeCraft</vendor>
+  <vendor_url>https://github.com/WECRAFT-inc/ReLaunchLauncher</vendor_url>
+  <action id="fr.relaunch.launcher.maj">
+    <description>Install a ReLaunch update</description>
+    <description xml:lang="fr">Installer une mise à jour de ReLaunch</description>
+    <message>Authentication is required to update ReLaunch</message>
+    <message xml:lang="fr">Ton mot de passe est nécessaire pour mettre ReLaunch à jour</message>
+    <icon_name>relaunch</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/ReLaunch/resources/relaunch-maj</annotate>
+  </action>
+</policyconfig>

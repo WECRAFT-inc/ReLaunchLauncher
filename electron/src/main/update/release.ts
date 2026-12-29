@@ -12,9 +12,10 @@ import { checkUpdateSignature, isNewer, UpdateRefused } from "./signature";
 export const GITHUB_REPO = "Rexidelamort/WeCraft-Releases";
 /** Nom de l'installeur publié dans chaque release (le seul .exe retenu). */
 export const PUBLISHED_NAME = "ReLaunch.exe";
-/** Fichier publié pour Linux : jamais installé tout seul, le joueur le télécharge depuis la page de la release. */
+/** Sans installation automatique possible sous Linux : une release compte si elle contient l'AppImage. */
 export const PUBLISHED_NAME_LINUX = "ReLaunch.AppImage";
-const publishedName = (platform: NodeJS.Platform): string => (platform === "linux" ? PUBLISHED_NAME_LINUX : PUBLISHED_NAME).toLowerCase();
+/** Signature d'un fichier : « .sig », sauf le paquet Arch (pacman prendrait un « .sig » pour une signature PGP). */
+const signatureName = (asset: string): string => `${asset}${asset.endsWith(".pkg.tar.xz") ? ".ed25519" : ".sig"}`;
 export const UPDATE_HOSTS: ReadonlySet<string> = new Set([
   "api.github.com",
   "github.com",
@@ -51,14 +52,14 @@ async function readSmall(url: string, opts: NetOptions): Promise<string> {
  * Seul l'installeur « ReLaunch.exe » est retenu (jamais un autre .exe,
  * par exemple le WeCraft.exe de la version Python) ; un tag qui ne donne pas un nom sûr = pas d'installeur.
  */
-export async function fetchLatestRelease(opts: NetOptions = {}, repo: string = GITHUB_REPO, beta = false, platform: NodeJS.Platform = "win32"): Promise<ReleaseInfo> {
+export async function fetchLatestRelease(opts: NetOptions = {}, repo: string = GITHUB_REPO, beta = false, asset: string = PUBLISHED_NAME): Promise<ReleaseInfo> {
   // Le launcher choisit lui-même la release la plus récente PAR NUMÉRO DE VERSION. « /releases/latest » ne suffit
   // pas : GitHub la choisit d'après la date de création, identique pour toutes les releases de WeCraft-Releases
   // (date du commit du dépôt), et pouvait ainsi rester sur 2.0.23-rc1 quand 2.0.23-rc2 était publiée.
-  const d = await pickNewest(opts, repo, beta, platform).catch(() => null);
-  if (d) return parseRelease(d, opts, repo, platform);
+  const d = await pickNewest(opts, repo, beta, asset).catch(() => null);
+  if (d) return parseRelease(d, opts, repo, asset);
   const latest = await fetchJson<Record<string, unknown>>(`https://api.github.com/repos/${repo}/releases/latest`, 2 * 1024 * 1024, {}, net(opts));
-  return parseRelease(latest, opts, repo, platform);
+  return parseRelease(latest, opts, repo, asset);
 }
 
 /**
@@ -67,14 +68,14 @@ export async function fetchLatestRelease(opts: NetOptions = {}, repo: string = G
  * Les tags « -rcN » publiés comme releases normales sont proposés à tous, dans l'ordre rc1 < rc2 < version finale.
  * null si aucune : on revient à « latest ».
  */
-async function pickNewest(opts: NetOptions, repo: string, beta: boolean, platform: NodeJS.Platform): Promise<Record<string, unknown> | null> {
+async function pickNewest(opts: NetOptions, repo: string, beta: boolean, asset: string): Promise<Record<string, unknown> | null> {
   const list = await fetchJson<unknown>(`https://api.github.com/repos/${repo}/releases?per_page=30`, 4 * 1024 * 1024, {}, net(opts));
   let best: Record<string, unknown> | null = null;
   for (const r of Array.isArray(list) ? (list as Record<string, unknown>[]) : []) {
     if (!r || typeof r !== "object" || r["draft"] === true || typeof r["tag_name"] !== "string") continue;
     if (r["prerelease"] === true && !beta) continue;
     const assets = Array.isArray(r["assets"]) ? (r["assets"] as Asset[]) : [];
-    if (!assets.some((a) => typeof a.name === "string" && a.name.toLowerCase() === publishedName(platform))) continue;
+    if (!assets.some((a) => typeof a.name === "string" && a.name.toLowerCase() === asset.toLowerCase())) continue;
     if (!best || isNewer(r["tag_name"], String(best["tag_name"]))) best = r;
   }
   return best;
@@ -88,13 +89,13 @@ export async function fetchReleaseProof(version: string, opts: NetOptions = {}, 
   return r.version === version && r.sha256 && r.signature ? { sha256: r.sha256, signature: r.signature } : null;
 }
 
-async function parseRelease(d: Record<string, unknown>, opts: NetOptions, repo: string, platform: NodeJS.Platform = "win32"): Promise<ReleaseInfo> {
+async function parseRelease(d: Record<string, unknown>, opts: NetOptions, repo: string, asset: string = PUBLISHED_NAME): Promise<ReleaseInfo> {
   const assets = (Array.isArray(d["assets"]) ? d["assets"] : []) as Asset[];
   const nameOf = (a: Asset) => (typeof a.name === "string" ? a.name.toLowerCase() : "");
   const tag0 = typeof d["tag_name"] === "string" ? d["tag_name"] : "";
   // le tag doit donner un nom de fichier sûr : l'installeur est gardé sous « ReLaunch-Setup-<version>.exe »
   const safeTag = INSTALLER_NAME.test(`ReLaunch-Setup-${tag0.replace(/^[vV]+/, "")}.exe`);
-  const exe = safeTag ? (assets.find((a) => nameOf(a) === publishedName(platform)) ?? null) : null;
+  const exe = safeTag ? (assets.find((a) => nameOf(a) === asset.toLowerCase()) ?? null) : null;
   let sha: string | null = null;
   let sig: string | null = null;
   if (exe) {
@@ -104,7 +105,7 @@ async function parseRelease(d: Record<string, unknown>, opts: NetOptions, repo: 
       const side = assets.find((a) => nameOf(a) === `${nameOf(exe)}.sha256`);
       if (side && typeof side.browser_download_url === "string") sha = (await readSmall(side.browser_download_url, opts)).split(/\s+/).filter(Boolean)[0] ?? null;
     }
-    const sigAsset = assets.find((a) => nameOf(a) === `${nameOf(exe)}.sig`);
+    const sigAsset = assets.find((a) => nameOf(a) === signatureName(nameOf(exe)));
     if (sigAsset && typeof sigAsset.browser_download_url === "string") sig = (await readSmall(sigAsset.browser_download_url, opts)).trim() || null;
   }
   const tag = typeof d["tag_name"] === "string" ? d["tag_name"] : "";

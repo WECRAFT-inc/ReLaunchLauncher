@@ -8,7 +8,7 @@ import { dirKey } from "../src/main/launch/gameWatch";
 import { closeOfficialLauncher, FLATPAK_LAUNCHER_REASON, LINUX_LAUNCHER_COMM, NO_LINUX_LAUNCHER_REASON, openOfficialLauncher, type CommandRunner, type LauncherEnv } from "../src/main/launch/officialLauncher";
 import { externalEnv, linuxJavaPids } from "../src/main/linux";
 import type { PathEnv } from "../src/main/paths";
-import { fetchLatestRelease } from "../src/main/update/release";
+import { fetchLatestRelease, PUBLISHED_NAME_LINUX } from "../src/main/update/release";
 import { fakeFetch } from "./fakeNet";
 import { tempDir } from "./helpers";
 
@@ -111,7 +111,7 @@ test("mises à jour : sous Linux, seule une release avec ReLaunch.AppImage compt
   });
   const list = [rel("v2.0.32", ["ReLaunch.exe"]), rel("v2.0.31", ["ReLaunch.exe", "ReLaunch.AppImage"])];
   const net = { fetch: fakeFetch({ [`https://api.github.com/repos/${repo}/releases?per_page=30`]: { body: JSON.stringify(list) } }) };
-  const lin = await fetchLatestRelease(net, repo, false, "linux");
+  const lin = await fetchLatestRelease(net, repo, false, PUBLISHED_NAME_LINUX);
   assert.equal(lin.version, "2.0.31");
   assert.match(lin.url!, /ReLaunch\.AppImage$/);
   assert.equal((await fetchLatestRelease(net, repo)).version, "2.0.32", "Windows : inchangé");

@@ -53,7 +53,8 @@ import { fileLogger } from "./launch/log";
 import { closeOfficialLauncher, nodeRunner, openOfficialLauncher } from "./launch/officialLauncher";
 import { decodeTasklist, logSaysStopped, OfficialGameWatch } from "./launch/gameWatch";
 import { defaultInstanceName, profileNameFor } from "./launch/profiles";
-import { cleanupLeftovers, markHealthy, notApplied, restorePrevious, startupCheck, updateLog, type UpdateEnv } from "./update/pending";
+import { cleanupLeftovers, markHealthy, notApplied, restorePrevious, sha256File, startupCheck, updateLog, type UpdateEnv } from "./update/pending";
+import { detectLinuxInstall, LINUX_FILES, linuxInstall, relaunchCommand } from "./update/linuxInstall";
 import { startInstaller } from "./update/launchInstaller";
 import { UpdateService } from "./update/service";
 import { fetchReleaseProof } from "./update/release";
@@ -286,9 +287,22 @@ async function start(): Promise<void> {
     migrated = []; // une reprise impossible ne doit jamais empêcher WeCraft de démarrer
   }
   // Lot E5 : mise à jour en attente (comptage des démarrages, retour arrière au 2ᵉ échec), AVANT la fenêtre
+  const linux = process.platform === "linux" && app.isPackaged ? await detectLinuxInstall(process.execPath, process.env).catch(() => null) : null;
+  if (process.platform === "linux" && app.isPackaged) void appLog.info("Mises à jour", linux ? `installation automatique : ${linux.kind}` : "installation automatique indisponible : page de la version");
   updateEnv = {
     dataDir: wecraftDataDir(env),
-    execPath: process.execPath,
+    execPath: linux?.exe ?? process.execPath, // AppImage : le fichier lui-même, son dossier interne change à chaque lancement
+    ...(linux
+      ? {
+          ext: LINUX_FILES[linux.kind].ext,
+          install: async (file: string, sha: string) => {
+            await linuxInstall(linux, file, sha, sha256File, undefined, (l) => void (updateEnv && updateLog(updateEnv, l)));
+            const next = relaunchCommand(linux, process.pid);
+            // déjà installée : si le redémarrage automatique rate, il suffit de rouvrir ReLaunch
+            await nodeRunner.start(next.file, next.args).catch(() => undefined);
+          },
+        }
+      : {}),
     version: app.getVersion(),
     platform: process.platform,
     packaged: app.isPackaged,
@@ -314,7 +328,7 @@ async function start(): Promise<void> {
         type: "warning",
         title: "ReLaunch",
         message: `La mise à jour vers v${missed} ne s'est pas installée : c'est toujours v${app.getVersion()} qui a démarré.`,
-        detail:
+        detail: process.platform === "linux" ? "L'installation a été interrompue. Relance la mise à jour depuis Réglages > Mises à jour." :
           "L'installeur a sans doute été bloqué ou interrompu, souvent par un antivirus. Relance la mise à jour depuis Réglages > Mises à jour. " +
           "Si ça recommence, ajoute ReLaunch et le dossier %APPDATA%\\.wecraft\\updates aux exceptions de ton antivirus. Le détail est dans Réglages > Logs (Mises à jour).",
         noLink: true,
@@ -347,7 +361,7 @@ async function start(): Promise<void> {
   }
   settings = new Settings(store, configFile(env));
   const st = settings;
-  updater = new UpdateService({ env: updateEnv, quit: () => app.quit(), beta: () => st.beta() });
+  updater = new UpdateService({ env: updateEnv, ...(linux ? { asset: LINUX_FILES[linux.kind].asset } : {}), quit: () => app.quit(), beta: () => st.beta() });
   instances = new InstanceService(store, env);
   media = new MediaStore({ dataDir: wecraftDataDir(env), ops: nativeOps });
   // image de chaque instance chez son launcher d'origine (CurseForge, Modrinth, Prism) quand aucune icône n'est choisie

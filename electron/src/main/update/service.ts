@@ -3,8 +3,8 @@
 import path from "node:path";
 import type { UpdateCheck, UpdateStatus } from "../../shared/api";
 import { HttpError, type NetOptions } from "../net/download";
-import { applyInstaller, files, skippedVersion, updateLog, writeProof, type UpdateEnv } from "./pending";
-import { downloadUpdate, fetchLatestRelease, GITHUB_REPO, type ReleaseInfo } from "./release";
+import { applyInstaller, files, installerName, skippedVersion, updateLog, writeProof, type UpdateEnv } from "./pending";
+import { downloadUpdate, fetchLatestRelease, GITHUB_REPO, PUBLISHED_NAME, PUBLISHED_NAME_LINUX, type ReleaseInfo } from "./release";
 import { isNewer } from "./signature";
 
 /** explain_update_error */
@@ -25,6 +25,8 @@ export interface UpdateDeps {
   fetchLatest?: typeof fetchLatestRelease;
   /** « Participer à la bêta » : les préversions GitHub sont aussi proposées. */
   beta?: () => Promise<boolean>;
+  /** Linux : fichier de la release pour cette installation (AppImage, .deb ou paquet Arch). */
+  asset?: string;
   download?: typeof downloadUpdate;
   /** Quitte ReLaunch une fois l'installeur lancé. */
   quit: () => void;
@@ -38,9 +40,9 @@ export class UpdateService {
 
   constructor(private readonly d: UpdateDeps) {}
 
-  /** Installation automatique possible ? (application installée sous Windows, release complète) */
+  /** Installation automatique possible ? (application installée, release complète) */
   private auto(i: ReleaseInfo): boolean {
-    return this.d.env.packaged && this.d.env.platform === "win32" && !!i.url && !!i.sha256;
+    return this.d.env.packaged && (this.d.env.platform === "win32" || !!this.d.env.install) && !!i.url && !!i.sha256;
   }
 
   /** Au démarrage (manual=false) : silencieux, version abandonnée non reproposée. */
@@ -49,7 +51,7 @@ export class UpdateService {
     let info: ReleaseInfo;
     try {
       const beta = this.d.beta ? await this.d.beta().catch(() => false) : false;
-      info = await (this.d.fetchLatest ?? fetchLatestRelease)(this.d.net ?? {}, GITHUB_REPO, beta, this.d.env.platform);
+      info = await (this.d.fetchLatest ?? fetchLatestRelease)(this.d.net ?? {}, GITHUB_REPO, beta, this.d.asset ?? (this.d.env.platform === "linux" ? PUBLISHED_NAME_LINUX : PUBLISHED_NAME));
     } catch (e) {
       await updateLog(this.d.env, `${GITHUB_REPO}  ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
       return manual ? { state: "error", message: explainUpdateError(e) } : { state: "none", current: cur, latest: null };
@@ -72,14 +74,14 @@ export class UpdateService {
     const info = this.info;
     if (!info || !this.auto(info) || this.st.phase === "download" || this.st.phase === "restart") return false;
     this.st = { phase: "download", done: 0, total: info.size, message: "Téléchargement..." };
-    const dest = path.join(files(this.d.env).updates, `ReLaunch-Setup-${info.version}.exe`);
+    const dest = path.join(files(this.d.env).updates, installerName(this.d.env, info.version));
     void (async () => {
       try {
         const note = await (this.d.download ?? downloadUpdate)(info, dest, { ...(this.d.net ?? {}), onBytes: (n) => (this.st.done += n) });
         if (note) await updateLog(this.d.env, `v${info.version} : ${note}`);
         // preuve gardée à côté : l'installeur est revérifié avant chaque lancement (installation, retour arrière)
         if (!(await writeProof(this.d.env, dest, { version: info.version, sha256: info.sha256!, signature: info.signature ?? "" }))) throw new Error("Preuve de l'installeur impossible à enregistrer.");
-        this.st = { ...this.st, phase: "restart", message: "Redémarrage..." };
+        this.st = { ...this.st, phase: "restart", message: this.d.env.ext === "deb" || this.d.env.ext === "pkg.tar.xz" ? "Installation : donne ton mot de passe dans la fenêtre du système..." : "Redémarrage..." };
         await applyInstaller(this.d.env, dest, info.version);
         this.handedOff = true;
         setTimeout(() => this.d.quit(), 500);

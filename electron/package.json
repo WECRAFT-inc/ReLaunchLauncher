@@ -79,14 +79,35 @@
       ],
       "syncDesktopName": true,
       "publish": null,
-      "description": "Launcher Minecraft"
+      "description": "Launcher Minecraft",
+      "extraResources": [
+        {
+          "from": "build/linux/relaunch-maj",
+          "to": "relaunch-maj"
+        }
+      ]
     },
     "appImage": {
       "artifactName": "ReLaunch.AppImage"
     },
     "deb": {
       "artifactName": "ReLaunch.deb",
-      "packageName": "relaunch"
+      "packageName": "relaunch",
+      "fpm": [
+        "build/linux/fr.relaunch.launcher.policy=/usr/share/polkit-1/actions/fr.relaunch.launcher.policy"
+      ],
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "pkexec | policykit-1"
+      ]
     },
     "pacman": {
       "artifactName": "ReLaunch.pkg.tar.xz",
@@ -102,8 +123,12 @@
         "libsecret",
         "libxss",
         "libxtst",
+        "polkit",
         "mesa",
         "xdg-utils"
+      ],
+      "fpm": [
+        "build/linux/fr.relaunch.launcher.policy=/usr/share/polkit-1/actions/fr.relaunch.launcher.policy"
       ]
     },
     "electronFuses": {

@@ -26,7 +26,7 @@ import path from "node:path";
 import { JsonStore, stamp } from "../storage/jsonStore";
 import { UPDATE_PUBLIC_KEY, verifyUpdateSignature } from "./signature";
 
-export const INSTALLER_NAME = /^ReLaunch-Setup-(\d+(?:\.\d+){0,3}(?:-[0-9A-Za-z.]+)?)\.exe$/;
+export const INSTALLER_NAME = /^ReLaunch-Setup-(\d+(?:\.\d+){0,3}(?:-[0-9A-Za-z.]+)?)\.(?:exe|AppImage|deb|pkg\.tar\.xz)$/;
 const DOUBLE_CLICK_S = 30;
 
 export interface PendingData {
@@ -50,6 +50,10 @@ export interface UpdateEnv {
   /** Application installée (pas lancée depuis les sources) : comme FROZEN en Python. */
   packaged: boolean;
   store: JsonStore;
+  /** Linux : extension du fichier de mise à jour (sinon « exe »). */
+  ext?: string;
+  /** Linux : installe le fichier vérifié puis prévoit le redémarrage (AppImage, apt, pacman). Erreur : rien n'a changé. */
+  install?: (file: string, sha256: string) => Promise<void>;
   /** Lance un programme détaché. */
   start: (file: string, args: string[]) => Promise<void>;
   now?: () => Date;
@@ -63,6 +67,17 @@ export interface InstallerProof {
   version: string;
   sha256: string;
   signature: string;
+}
+
+/** Nom de l'installeur gardé dans .wecraft/updates. */
+export const installerName = (e: UpdateEnv, version: string) => `ReLaunch-Setup-${version}.${e.ext ?? "exe"}`;
+
+/** Lance l'installeur (Windows) ou installe directement (Linux). Le fichier vient d'être vérifié par l'appelant. */
+async function runInstaller(e: UpdateEnv, f: string): Promise<void> {
+  if (!e.install) return e.start(f, ["/S", "/reinstall", "--force-run"]);
+  const sha = (await e.store.read(proofPath(f)))?.["sha256"];
+  if (typeof sha !== "string") throw new Error("Preuve de l'installeur illisible : mise à jour annulée.");
+  await e.install(f, sha.toLowerCase());
 }
 
 export const proofPath = (installer: string) => `${installer}.preuve.json`;
@@ -206,7 +221,7 @@ export async function startupCheck(e: UpdateEnv): Promise<{ data: PendingData; k
 
 /** Fichiers laissés par une mise à jour validée (cleanup_update_leftovers + installeurs devenus inutiles). */
 async function cleanup(e: UpdateEnv, r: { data: PendingData; kind: PendingKind } | null): Promise<void> {
-  const keep = `ReLaunch-Setup-${e.version}.exe`;
+  const keep = installerName(e, e.version);
   try {
     for (const n of await readdir(files(e).updates)) {
       const inst = n.toLowerCase().endsWith(".preuve.json") ? n.slice(0, -".preuve.json".length) : n;
@@ -311,7 +326,7 @@ export async function restorePrevious(e: UpdateEnv, r: { data: PendingData; kind
   await unlink(files(e).pending).catch(() => undefined);
   await e.store.writeAtomic(files(e).skip, JSON.stringify({ version: data.to })).catch(() => false);
   try {
-    await e.start(data.old, ["/S", "/reinstall", "--force-run"]);
+    await runInstaller(e, data.old);
   } catch (err) {
     await e.store.writeAtomic(files(e).pending, JSON.stringify(data)).catch(() => false);
     await unlink(files(e).skip).catch(() => undefined);
@@ -344,11 +359,20 @@ export async function notApplied(e: UpdateEnv): Promise<string | null> {
 }
 
 export async function applyInstaller(e: UpdateEnv, installer: string, to: string): Promise<void> {
-  if (!isKeptInstaller(e, installer) || path.basename(installer).toLowerCase() !== `relaunch-setup-${to}.exe`.toLowerCase()) throw new Error("Installeur inattendu : mise à jour annulée.");
+  if (!isKeptInstaller(e, installer) || path.basename(installer).toLowerCase() !== installerName(e, to).toLowerCase()) throw new Error("Installeur inattendu : mise à jour annulée.");
   if (!(await verifiedInstaller(e, installer))) throw new Error("Installeur non vérifié (empreinte ou signature) : mise à jour annulée.");
-  const current = path.join(files(e).updates, `ReLaunch-Setup-${e.version}.exe`);
+  const current = path.join(files(e).updates, installerName(e, e.version));
   const old = (await verifiedInstaller(e, current)) ? current : "";
   await e.store.writeAtomic(files(e).pending, JSON.stringify({ exe: e.execPath, old, from: e.version, to, starts: 0, kind: "electron" }));
+  if (e.install) {
+    // l'installation est faite tout de suite : refusée (mot de passe annulé…), plus rien n'est en attente
+    try {
+      await runInstaller(e, installer);
+    } catch (err) {
+      await unlink(files(e).pending).catch(() => undefined);
+      throw err;
+    }
+  }
   await updateLog(e, `mise à jour installée : v${e.version} -> v${to}${old ? ` (installeur de v${e.version} gardé pour un retour arrière)` : " (pas d'installeur de la version actuelle : retour arrière impossible)"}`);
-  await e.start(installer, ["/S", "/reinstall", "--force-run"]);
+  if (!e.install) await runInstaller(e, installer);
 }
