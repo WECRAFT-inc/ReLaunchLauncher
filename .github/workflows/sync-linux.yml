@@ -1,0 +1,94 @@
+name: Synchronisation Windows vers Linux
+
+# Les deux branches restent séparées, mais chaque mise à jour de Relaunch-Decembre est reportée dans Relaunch-Linux.
+# La fusion n'est envoyée que si les types et les tests passent. Conflit ou test en échec : la branche Linux n'est pas
+# touchée, un ticket (Issues) donne les fichiers et les commits en cause, et ce run est rouge.
+# Sens unique : Relaunch-Decembre n'est jamais modifiée ici. Aucune publication, aucun secret.
+on:
+  push:
+    branches: ["Relaunch-Decembre"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # envoyer la fusion sur Relaunch-Linux
+  issues: write # signaler un conflit
+  actions: write # lancer la compilation Linux
+
+concurrency:
+  group: sync-linux
+  cancel-in-progress: false
+
+env:
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: Relaunch-Linux
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+
+      - name: Fusion (sans envoi)
+        id: fusion
+        run: |
+          echo "RAPPORT=$RUNNER_TEMP/rapport.md" >> "$GITHUB_ENV"
+          export RAPPORT="$RUNNER_TEMP/rapport.md"
+          git show origin/Relaunch-Decembre:.github/scripts/sync-linux.sh > "$RUNNER_TEMP/sync-linux.sh"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          avant=$(git rev-parse HEAD)
+          bash "$RUNNER_TEMP/sync-linux.sh" fusion
+          if [ "$avant" != "$(git rev-parse HEAD)" ]; then echo "nouveau=oui" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Types et tests de la version Linux
+        id: tests
+        if: steps.fusion.outputs.nouveau == 'oui'
+        working-directory: electron
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+
+      - name: Envoi sur Relaunch-Linux
+        id: envoi
+        if: steps.fusion.outputs.nouveau == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD:refs/heads/Relaunch-Linux
+
+      # Un envoi fait par GitHub Actions ne déclenche pas les autres workflows : la compilation est lancée ici.
+      - name: Compilation Linux
+        if: steps.fusion.outputs.nouveau == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run linux.yml --ref Relaunch-Linux
+
+      - name: Conflit réglé
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$RUNNER_TEMP/sync-linux.sh" regler
+
+      - name: Signaler le problème
+        if: failure() && (steps.fusion.outcome == 'failure' || steps.tests.outcome == 'failure' || steps.envoi.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ steps.tests.outcome }}
+          ENVOI: ${{ steps.envoi.outcome }}
+        run: |
+          if [ "$TESTS" = failure ]; then
+            echo "**Pas de conflit, mais les types ou les tests échouent sous Linux** une fois les deux branches fusionnées." >> "$RAPPORT"
+          elif [ "$ENVOI" = failure ]; then
+            echo "**Envoi refusé par GitHub** : la branche Linux a sans doute changé pendant la synchronisation. Relancer ce run suffit en général." >> "$RAPPORT"
+          fi
+          printf '\nDétails : %s\n' "$RUN_URL" >> "$RAPPORT"
+          bash "$RUNNER_TEMP/sync-linux.sh" signaler

@@ -1,0 +1,107 @@
+name: Linux (compilation de contrôle)
+
+# Version Linux de ReLaunch : types, tests, AppImage et .deb, installation du .deb, démarrage réel, puis installation
+# réelle de Minecraft et des loaders dans un dossier jetable.
+# RIEN n'est publié : pas de release, pas de secret, pas de signature. Les fichiers sont seulement joints au run.
+on:
+  push:
+    branches: ["Relaunch-Linux"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: electron
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+      - name: Dépendances (versions verrouillées)
+        run: npm ci --no-audit --no-fund
+      - name: Vérification des types (TypeScript strict)
+        run: npm run typecheck
+      - name: Tests (bloquants)
+        run: npm test
+
+      # Jusqu'à 3 essais : electron-builder télécharge ses outils sur GitHub (erreurs passagères).
+      - name: AppImage, .deb et paquet Arch (sans publication)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libarchive-tools # bsdtar : paquet Arch
+          for i in 1 2 3; do
+            npm run dist:linux && exit 0
+            [ "$i" -lt 3 ] && { echo "Essai $i échoué (réseau ?) : nouvel essai dans 30 s."; sleep 30; }
+          done
+          exit 1
+      - name: Empreintes SHA-256
+        working-directory: electron/release
+        run: |
+          for f in ReLaunch.AppImage ReLaunch.deb ReLaunch.pkg.tar.xz; do sha256sum "$f" | tee "$f.sha256"; done
+
+      # Un faux launcher_config.json sert de témoin : il ne doit JAMAIS être modifié.
+      - name: Installation du .deb, démarrages, désinstallation
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb dbus-x11 ./release/ReLaunch.deb
+          mkdir -p ~/.wecraft
+          echo '{"theme": "glace", "temoin": "ne pas modifier"}' > ~/.wecraft/launcher_config.json
+          avant=$(sha256sum ~/.wecraft/launcher_config.json)
+          demarre() {
+            code=0
+            timeout -k 5 15 dbus-run-session -- xvfb-run -a "$@" > /tmp/relaunch.txt 2>&1 || code=$?
+            # 124 : toujours ouvert au bout de 15 s, c'est ce qu'on attend
+            if [ "$code" -ne 124 ]; then cat /tmp/relaunch.txt; echo "$1 s'est arrêté (code $code)"; exit 1; fi
+            pkill -x relaunch || true
+            sleep 2
+          }
+          demarre relaunch
+          demarre ./release/ReLaunch.AppImage --appimage-extract-and-run
+          [ "$(grep -c 'Démarrage de ReLaunch' ~/.wecraft/logs/relaunch.log)" = 2 ] || { cat ~/.wecraft/logs/relaunch.log; exit 1; }
+          sudo apt-get remove -y -q relaunch
+          [ ! -e /opt/ReLaunch/relaunch ]
+          [ "$avant" = "$(sha256sum ~/.wecraft/launcher_config.json)" ] || { echo "launcher_config.json modifié"; exit 1; }
+
+      # Le quota de stockage du compte est limité : un envoi refusé ne fait pas échouer la vérification.
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        continue-on-error: true
+        with:
+          name: relaunch-linux
+          retention-days: 2
+          path: |
+            electron/release/ReLaunch.AppImage
+            electron/release/ReLaunch.AppImage.sha256
+            electron/release/ReLaunch.deb
+            electron/release/ReLaunch.deb.sha256
+            electron/release/ReLaunch.pkg.tar.xz
+            electron/release/ReLaunch.pkg.tar.xz.sha256
+
+  # Installation RÉELLE depuis les serveurs officiels, avec le Java de Mojang pour Linux, dans un dossier jetable.
+  installation-reelle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: electron
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+      - name: Dépendances (versions verrouillées)
+        run: npm ci --no-audit --no-fund
+      - name: Compilation
+        run: npm run build
+      - name: Installation réelle (dossier jetable)
+        run: node scripts/e2e-install.mjs
+      - name: Modpack Modrinth réel (dossier jetable)
+        run: node scripts/e2e-modrinth.mjs
