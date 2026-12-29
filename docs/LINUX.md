@@ -30,9 +30,16 @@ Le workflow `.github/workflows/linux.yml` compile les trois à chaque envoi sur 
 | Mises à jour | Proposées seulement si la release contient `ReLaunch.AppImage` ; téléchargement à la main depuis la page GitHub |
 | Session ReLink et statistiques | Chiffrées par le trousseau du système (GNOME Keyring, KWallet). **Sans trousseau, elles ne sont pas enregistrées** : jamais en clair |
 
+## Publication
+
+`release-relaunch.yml` (dans `Relaunch-Decembre`) met les trois paquets signés dans le même brouillon que `ReLaunch.exe`.
+Le tag vient de la branche Windows : le code Linux qui lui correspond est retrouvé dans `Relaunch-Linux`, sans mise à jour
+Windows plus récente que le tag. Si la compilation Linux échoue, Windows sort quand même et le run le signale.
+
+La signature du paquet Arch s'appelle `ReLaunch.pkg.tar.xz.ed25519` : pacman prendrait un `.sig` pour une signature PGP.
+
 ## Pas encore fait
 
-- **Publication** : `release-relaunch.yml` ne construit et ne signe que `ReLaunch.exe`. Il faudra y ajouter `ReLaunch.AppImage`, `ReLaunch.deb` et `ReLaunch.pkg.tar.xz`.
 - **Mise à jour automatique** de l'AppImage.
 - **Musique** : le mini-lecteur dépend de Windows. L'équivalent Linux est MPRIS (D-Bus).
 - **Raccourcis globaux** sous Wayland : non essayés.
