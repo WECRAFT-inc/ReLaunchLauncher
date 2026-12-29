@@ -10,8 +10,9 @@ Quand l'équipe offre quelque chose depuis le panel, le joueur voit à sa connex
 - **Ne la déclenchent pas :** les codes entrés par le joueur, les achats, les retraits d'Éclats, ce qui a été offert avant l'installation, un skin déjà possédé.
 - Le joueur possède le cadeau dès l'envoi. « Plus tard » le remontre au prochain démarrage.
 - Rien ne s'affiche pendant un lancement ou par-dessus une autre fenêtre.
-- **Ouverture (3,6 s) :** la carte aspire la lumière et tremble (0 à 1,9 s), le ruban cède et tout devient noir et silencieux, puis explosion et révélation (2,5 s). La lueur a déjà la couleur du cadeau : c'est le seul indice. Bouton « Passer » ou Échap pour voir tout de suite. Animations désactivées : révélation directe. Temps partagés entre `giftScore.ts`, `giftFx.ts` et `wecraft.css`.
-- **Sons :** à l'arrivée, à l'ouverture (l'air change selon le cadeau) et quand on équipe. Activés d'origine ; haut-parleur dans la fenêtre du cadeau, ou Réglages > Apparence > « Son des cadeaux ». Ils sont fabriqués par le launcher, sans fichier (`giftScore.ts`, `giftSound.ts`).
+- **Ouverture (5,2 s) :** une lettre cachetée. Le sceau de cire craque puis casse (1,45 s), le rabat s'ouvre, la carte monte de l'enveloppe et se retourne (4,2 s). Bouton « Passer » ou Échap pour aller à la révélation. Animations désactivées : carte montrée directement. Tout est placé par `giftScene.ts` ; les temps sont dans `giftScore.ts` et la musique est mixée dessus : ne pas changer l'un sans l'autre.
+- **Sons :** à l'arrivée, à l'ouverture (trois fins : normale, grand cadeau, Éclats) et quand on équipe. Activés d'origine ; haut-parleur dans la fenêtre du cadeau, ou Réglages > Apparence > « Son des cadeaux ». Vrais instruments : VSCO 2 Community Edition, licence CC0 1.0 (github.com/sgossner/VSCO-2-CE).
+- **Refaire les fichiers :** `tools/cadeau/orch.py` (musique) et `tools/cadeau/matieres.py` (papier, cire, dorure). Résultats dans `electron/src/renderer/assets/cadeau/` (`sons`, `lettre`).
 - Carte : mêmes couleurs, textes et polices que le générateur de cartes (`electron/src/renderer/ui/giftLook.ts` et `giftCard.ts`).
 
 ### Installer le module dans `relink-auth`

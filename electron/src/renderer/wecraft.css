@@ -894,7 +894,45 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .shp-qty output { min-width: 28px; text-align: center; }
 
 /* ── Cadeaux de l'équipe ─────────────────────────────────────────────── */
-.gift-ov { z-index: 60; overflow: hidden; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--g1) 16%, rgba(5,5,12,.9)), rgba(2,2,6,.95) 62%); }
+/* Cadeau : une lettre cachetée. Tout ce qui bouge est placé par giftScene.ts ; ici, les matières et la mise en page. */
+.gift-ov { z-index: 60; overflow: hidden; background: radial-gradient(ellipse at 50% 46%, rgba(30,21,18,.95), rgba(9,7,9,.97) 58%, rgba(3,3,5,.985)); }
+.g-pool { position: absolute; inset: 0; pointer-events: none; opacity: .5; background: radial-gradient(ellipse 46% 52% at 50% 47%, color-mix(in srgb, var(--g2) 26%, rgba(255,186,120,.3)), transparent); }
+.gift-dust { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gift-stage { position: relative; width: min(100%, 76vh, 540px); aspect-ratio: 1200 / 852; perspective: 1500px; }
+.gift.opening .gift-stage { z-index: 2; }
+.g-world, .g-env, .g-card, .g-flap, .g-seal, .g-shard { transform-style: preserve-3d; }
+.g-world, .g-env, .g-card { position: absolute; inset: 0; }
+.gift-stage i { position: absolute; inset: 0; background-size: 100% 100%; }
+.g-shadow { position: absolute; left: 6%; right: 6%; bottom: -9%; height: 16%; border-radius: 50%; background: #000; filter: blur(22px); opacity: .75; }
+.g-back { background-image: url("assets/cadeau/lettre/lettre-fond.webp"); }
+.gift-stage .g-light { inset: -70% -6% 30%; transform: translateZ(2px); opacity: 0; background: radial-gradient(ellipse 48% 58% at 50% 76%, rgba(255,240,205,.95), color-mix(in srgb, var(--g2) 28%, rgba(255,172,84,.6)) 36%, rgba(255,140,60,.14) 68%, transparent); }
+.g-front { position: absolute; inset: 0; transform: translateZ(5px); background: url("assets/cadeau/lettre/lettre-devant.webp") 0 0 / 100% 100%; }
+.g-front span { position: absolute; left: 12%; right: 12%; bottom: 5.5%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 400 clamp(17px, 3.4vh, 26px) Yellowtail, cursive; color: rgba(66,34,22,.82); transform: rotate(-1.5deg); }
+.g-flap { position: absolute; left: 0; right: 0; top: 0; height: 70.42%; transform: translateZ(7px); transform-origin: 50% 0; --dark: 0; }
+.g-flap i { backface-visibility: hidden; filter: brightness(calc(1 - var(--dark))); }
+.g-out { background-image: url("assets/cadeau/lettre/rabat-dehors.webp"); }
+.gift.closed .g-flap, .gift.opening .g-flap { will-change: transform; }
+.g-in { background-image: url("assets/cadeau/lettre/rabat-dedans.webp"); transform: rotateY(180deg); }
+.g-flap .g-out { filter: brightness(calc(1 - var(--dark))) drop-shadow(0 4px 5px rgba(40,20,8,.42)); }
+.g-seal { position: absolute; left: 50%; top: 63%; width: 31%; aspect-ratio: 1; margin: -15.5% 0 0 -15.5%; transform: translateZ(9px); --heat: 0; }
+.g-wax { background-image: url("assets/cadeau/lettre/cire.webp"); filter: drop-shadow(1px 5px 5px rgba(45,14,6,.6)); }
+.g-cr1, .g-cr2 { opacity: 0; background: #fff3d6; -webkit-mask: url("assets/cadeau/lettre/fissure-1.webp") 0 0 / 100% 100%; mask: url("assets/cadeau/lettre/fissure-1.webp") 0 0 / 100% 100%; }
+.gift-stage .g-cr1, .gift-stage .g-cr2 { background: color-mix(in srgb, #2a0304 calc((1 - var(--heat)) * 100%), #ffe9bd); }
+.g-cr2 { -webkit-mask-image: url("assets/cadeau/lettre/fissure-2.webp"); mask-image: url("assets/cadeau/lettre/fissure-2.webp"); }
+.gift-stage .g-shard { visibility: hidden; background: url("assets/cadeau/lettre/cire-morceaux.webp") 0 0 / 400% 200%; }
+.g-card { visibility: hidden; --shine: 0; --gloss: 0; --sweep: 120; }
+.g-face { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; }
+.g-verso { background: url("assets/cadeau/lettre/dos-carte.webp") 0 0 / 100% 100%; box-shadow: 0 0 0 1px rgba(255,220,160,.16), 0 18px 40px rgba(0,0,0,.45); }
+.gift-stage .g-verso i { background: linear-gradient(105deg, #6b4a1c, #c9974a 18%, #fff2c4 26%, #b98336 36%, #7a5420 52%, #e3b767 66%, #fff6d5 73%, #a87430 84%, #6b4a1c) calc(var(--shine) * 1%) 0 / 300% 100%; -webkit-mask: url("assets/cadeau/lettre/dorure.webp") 0 0 / 100% 100%; mask: url("assets/cadeau/lettre/dorure.webp") 0 0 / 100% 100%; }
+.g-recto { transform: rotateY(180deg); box-shadow: 0 26px 60px rgba(0,0,0,.55); }
+.g-recto canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gift-stage .g-recto i { opacity: var(--gloss); background: linear-gradient(112deg, transparent 38%, rgba(255,255,255,.12) 44%, rgba(255,255,255,.55) 50%, rgba(255,255,255,.12) 56%, transparent 62%) calc(var(--sweep) * 1%) 0 / 300% 100%; }
+.gift-skip { background: none; border-color: transparent; color: var(--ink-soft); }
+.gift.opening .gift-head { opacity: 0; transition: opacity .45s; }
+.gift.shown .gift-head, .gift.shown .gift-msg, .gift.shown .gift-acts { animation: gift-up .55s ease-out both; }
+.gift.shown .gift-msg { animation-delay: .1s; }
+.gift.shown .gift-acts { animation-delay: .18s; }
+@keyframes gift-up { from { opacity: 0; transform: translateY(10px); } }
 .gift { position: relative; display: grid; justify-items: center; gap: 14px; width: min(560px, 100%); text-align: center; }
 .gift-snd { position: absolute; z-index: 1; top: 0; right: 0; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--ink-soft); cursor: pointer; }
 .gift-snd:hover { background: rgba(255,255,255,.08); color: var(--ink); }
@@ -903,70 +941,10 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .gift-head h3 { font-family: var(--f-display); font-weight: 900; font-size: clamp(20px, 3vw, 28px); line-height: 1.15; overflow-wrap: anywhere; }
 .gift-head p { margin-top: 6px; color: var(--ink-soft); font-size: 14px; }
 .gift-head b { color: var(--ink); }
-.gift-stage { position: relative; width: min(100%, 78vh, 520px); aspect-ratio: 1748 / 1240; perspective: 1400px; }
-.gift-card { position: absolute; inset: 0; transform-style: preserve-3d; }
-.gift-back, .gift-front { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; backface-visibility: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
-.gift-front { transform: rotateY(180deg); }
-.gift-back { background: linear-gradient(90deg, #110f3e, #28279f); }
-.gift-back img { position: absolute; left: 50%; top: 50%; height: 62%; transform: translate(-50%, -50%); opacity: .35; }
-.gift-back i { position: absolute; background: linear-gradient(135deg, #ffc855, #ffa350); }
-.gift-back .rb-v { left: calc(50% - 17px); width: 34px; top: 0; bottom: 0; }
-.gift-back .rb-h { top: calc(50% - 17px); height: 34px; left: 0; right: 0; }
-.gift-back .rb-k { left: calc(50% - 32px); top: calc(50% - 32px); width: 64px; height: 64px; border-radius: 12px; transform: rotate(45deg); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
-.gift-rays { pointer-events: none; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; opacity: 0; transform: translate(-50%, -50%); background: repeating-conic-gradient(color-mix(in srgb, var(--g2) 60%, transparent) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 25%, transparent); mask: radial-gradient(closest-side, #000 25%, transparent); }
 .gift-msg { min-height: 20px; max-width: 46ch; font-size: 14.5px; font-style: italic; color: var(--ink); overflow-wrap: anywhere; }
 .gift-acts { position: relative; display: flex; gap: 10px; justify-content: center; }
 .gift-acts .btn { min-width: 128px; justify-content: center; }
 .gift-n { color: var(--ink-soft); }
-/* Scène : fermée (la lumière respire) → 0 à 1,9 s la carte se charge → le ruban cède, noir → 2,5 s explosion et révélation. */
-.gift-dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.gift-ov.still .gift-dust, .gift-ov.still .gift-wave, .gift-ov.still .gift-flash { display: none; }
-.gift-aura { pointer-events: none; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(closest-side, var(--g1), color-mix(in srgb, var(--g2) 45%, transparent) 45%, transparent); filter: blur(14px); opacity: .4; }
-.gift-wave { pointer-events: none; position: absolute; left: 50%; top: 50%; width: 60%; aspect-ratio: 1; border: 3px solid var(--g2); border-radius: 50%; opacity: 0; transform: translate(-50%, -50%) scale(.2); box-shadow: 0 0 40px var(--g1), inset 0 0 40px var(--g1); }
-.gift-flash { pointer-events: none; position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 48%, #fff, color-mix(in srgb, var(--g2) 60%, #fff) 30%, transparent 75%); }
-.gift.closed .gift-aura { animation: gift-breathe 3.2s ease-in-out infinite; }
-.gift.closed .gift-card { animation: gift-float 5s ease-in-out infinite; }
-.gift.opening .gift-head { animation: gift-fade .5s ease-out forwards; }
-.gift.opening .gift-aura { animation: gift-charge 1.9s ease-in forwards, gift-hush .12s linear 1.9s forwards, gift-glow .7s ease-out 2.5s forwards; }
-.gift.opening .gift-back i { animation: gift-seam 1.9s ease-in forwards; }
-.gift.opening .gift-back .rb-k { animation: gift-seam 1.9s ease-in forwards, gift-knot .3s ease-in 1.85s forwards; }
-.gift.opening .gift-back .rb-v { animation: gift-seam 1.9s ease-in forwards, gift-rbv .32s ease-in 1.92s forwards; }
-.gift.opening .gift-back .rb-h { animation: gift-seam 1.9s ease-in forwards, gift-rbh .32s ease-in 1.92s forwards; }
-.gift.opening .gift-card { animation: gift-shake 1.9s linear forwards, gift-hold .6s ease-out 1.9s forwards, gift-spin 1.05s cubic-bezier(.12,.75,.25,1) 2.5s forwards; }
-.gift.opening .gift-front { animation: gift-face 1.1s ease-out 2.5s both; }
-.gift.opening .gift-rays { animation: gift-rays 1s ease-out 2.6s forwards; }
-.gift.opening .gift-wave { animation: gift-wave .95s ease-out 2.5s; }
-.gift-ov.opening .gift-flash { animation: gift-flash 1s ease-out 2.45s; }
-.gift-ov.opening::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: #000; opacity: 0; animation: gift-dark 2.7s linear; }
-.gift-skip { background: none; border-color: transparent; color: var(--ink-soft); }
-.gift.shown .gift-card { transform: rotateY(180deg); }
-.gift.shown .gift-back i { display: none; }
-.gift.shown .gift-aura { opacity: .75; }
-.gift.shown .gift-rays { opacity: .55; animation: gift-turn 40s linear infinite; }
-.gift.shown .gift-head, .gift.shown .gift-msg, .gift.shown .gift-acts { animation: gift-up .5s ease-out both; }
-.gift.shown .gift-msg { animation-delay: .12s; }
-.gift.shown .gift-acts { animation-delay: .22s; }
-.gift-ov.still *, .gift-ov.still::before { animation: none !important; }
-@keyframes gift-float { 0%, 100% { transform: rotateX(4deg) rotateY(-7deg); } 50% { transform: translateY(-10px) rotateX(-4deg) rotateY(7deg); } }
-@keyframes gift-breathe { 0%, 100% { opacity: .22; transform: scale(.92); } 50% { opacity: .6; transform: scale(1.06); } }
-@keyframes gift-fade { to { opacity: 0; } }
-@keyframes gift-charge { from { opacity: .4; } to { opacity: 1; transform: scale(1.35); } }
-@keyframes gift-hush { from { opacity: 1; transform: scale(1.35); } to { opacity: .05; transform: scale(.7); } }
-@keyframes gift-glow { from { opacity: 1; transform: scale(1.6); } to { opacity: .75; transform: none; } }
-@keyframes gift-seam { to { box-shadow: 0 0 34px 9px var(--g2), 0 0 8px 2px #fff; filter: brightness(1.7); } }
-@keyframes gift-shake { 0% { transform: none; } 20% { transform: translate(1px,-1px) rotate(.4deg); } 30% { transform: translate(-2px,1px) rotate(-.6deg); } 40% { transform: translate(2px,1px) rotate(.8deg); } 50% { transform: translate(-3px,-1px) rotate(-1deg); } 58% { transform: translate(3px,2px) rotate(1.2deg); } 66% { transform: translate(-4px,1px) rotate(-1.4deg) scale(.98); } 74% { transform: translate(4px,-2px) rotate(1.6deg) scale(.97); } 82% { transform: translate(-5px,2px) rotate(-1.8deg) scale(.96); } 90% { transform: translate(5px,-2px) rotate(2deg) scale(.95); } 96% { transform: translate(-5px,2px) rotate(-2deg) scale(.94); } 100% { transform: scale(.93); } }
-@keyframes gift-hold { from { transform: scale(.93); } 35%, to { transform: scale(.82); filter: brightness(.22); } }
-@keyframes gift-spin { from { transform: scale(.82) rotateY(0deg); } 55% { transform: scale(1.13) rotateY(840deg); } to { transform: scale(1) rotateY(900deg); } }
-@keyframes gift-face { 0%, 45% { filter: brightness(3.2) saturate(.3); } to { filter: none; } }
-@keyframes gift-knot { 40% { transform: rotate(45deg) scale(1.35); } to { transform: rotate(135deg) scale(0); } }
-@keyframes gift-rbv { to { transform: translateY(105%); } }
-@keyframes gift-rbh { to { transform: translateX(105%); } }
-@keyframes gift-rays { from { transform: translate(-50%, -50%) scale(.3) rotate(-40deg); } to { opacity: .55; transform: translate(-50%, -50%); } }
-@keyframes gift-turn { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%) rotate(360deg); } }
-@keyframes gift-wave { from { opacity: 1; transform: translate(-50%, -50%) scale(.2); } to { opacity: 0; transform: translate(-50%, -50%) scale(3.6); } }
-@keyframes gift-flash { 12% { opacity: .85; } to { opacity: 0; } }
-@keyframes gift-dark { 0% { opacity: 0; } 68% { opacity: .45; } 73%, 91% { opacity: .85; } 100% { opacity: 0; } }
-@keyframes gift-up { from { opacity: 0; transform: translateY(14px); } }
 
 /* Encarts et actualités : image entière en haut, texte dessous (jamais posé sur l'affiche), même hauteur pour tous. */
 .rl-car .cinner { align-items: stretch; }

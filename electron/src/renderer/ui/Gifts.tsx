@@ -1,22 +1,19 @@
-// Cadeaux de l'équipe : à la connexion, « Tu as reçu un cadeau », puis le ruban s'ouvre et la carte se retourne.
+// Cadeaux de l'équipe : à la connexion, « Tu as reçu un cadeau », une lettre cachetée ; le sceau casse et la carte en sort.
 // Le joueur possède déjà le cadeau : fermer la fenêtre ne lui fait rien perdre, il est remontré au prochain démarrage.
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Gift } from "../../shared/api";
 import { useApp } from "./ctx";
 import { drawGiftCard } from "./giftCard";
-import { startGiftFx } from "./giftFx";
 import { cardLook } from "./giftLook";
-import { giftSoundOn, isBig } from "./giftScore";
-import { playGiftSound, stopGiftSound } from "./giftSound";
+import { startGiftScene, type GiftScene } from "./giftScene";
+import { giftSoundOn, OPEN_S, SKIP_TO } from "./giftScore";
+import { playGiftSound, preloadGiftSounds, stopGiftSound } from "./giftSound";
 import { markGradeSeen } from "./Grades";
 import { Ic } from "./Ic";
 import { t } from "./i18n";
 import { useEscapeLayer } from "./keys";
 import { chooseSkin } from "./season";
 import { allSkins } from "./shopRules";
-
-/** Durée de l'ouverture (la carte se charge, silence, explosion, révélation), comme dans wecraft.css. */
-const OPEN_MS = 3600;
 
 /** `hold` : ne rien afficher pour l'instant (démarrage, lancement du jeu, autre fenêtre). */
 export function Gifts({ hold }: { hold: boolean }) {
@@ -30,9 +27,9 @@ export function Gifts({ hold }: { hold: boolean }) {
   const done = useRef(new Set<string>());
   const canvas = useRef<HTMLCanvasElement>(null);
   const main = useRef<HTMLButtonElement>(null);
-  const dust = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const fx = useRef<ReturnType<typeof startGiftFx> | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const scene = useRef<GiftScene | null>(null);
+  const [skipped, setSkipped] = useState(false);
   const g = queue[0];
   const open = !!g && (!hold || phase !== "closed");
   const still = pref.anim === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,23 +70,20 @@ export function Gifts({ hold }: { hold: boolean }) {
   }, [open, phase, g?.id]);
   useEffect(() => {
     if (phase !== "opening") return;
-    const id = window.setTimeout(() => setPhase("shown"), still ? 0 : OPEN_MS);
+    const id = window.setTimeout(() => setPhase("shown"), still ? 0 : (OPEN_S - (skipped ? SKIP_TO : 0)) * 1000);
     return () => window.clearTimeout(id);
-  }, [phase, still]);
+  }, [phase, still, skipped]);
 
-  // étincelles : rien si les animations sont coupées
   useEffect(() => {
-    if (!open || still || !g || !dust.current) return;
-    fx.current = startGiftFx(dust.current, cardLook(g).colors, isBig(g), () => {
-      const r = stage.current?.getBoundingClientRect();
-      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { x: innerWidth / 2, y: innerHeight / 2, r: 200 };
-    });
+    if (!open || !g || !box.current) return;
+    scene.current = startGiftScene(box.current, cardLook(g).colors, still);
+    preloadGiftSounds(g);
     return () => {
-      fx.current?.stop();
-      fx.current = null;
+      scene.current?.stop();
+      scene.current = null;
     };
   }, [open, still, g?.id]);
-  useEffect(() => fx.current?.phase(phase), [phase, open, g?.id]);
+  useEffect(() => scene.current?.phase(phase), [phase, open, still, g?.id]);
 
   const sound = giftSoundOn(pref);
   // un seul son à l'arrivée, même s'il y a plusieurs cadeaux ; rien si la fenêtre est réduite
@@ -98,7 +92,7 @@ export function Gifts({ hold }: { hold: boolean }) {
     if (!open) rung.current = false;
     else if (g && !rung.current) {
       rung.current = true;
-      if (sound && document.visibilityState === "visible") playGiftSound("arrive", g);
+      if (sound && document.visibilityState === "visible") void playGiftSound("arrive", g);
     }
   }, [open]);
 
@@ -116,18 +110,21 @@ export function Gifts({ hold }: { hold: boolean }) {
   };
   const unwrap = () => {
     if (!g || !uid) return;
+    setSkipped(false);
     setPhase("opening");
-    if (sound) playGiftSound(still ? "reveal" : "open", g);
+    if (sound) void playGiftSound(still ? "reveal" : "open", g);
     done.current.add(g.id);
     if (g.kind === "grade") markGradeSeen(uid, g.ref);
     void window.wecraft.account.openGift(g.id);
     // solde d'Éclats et skins possédés à jour
     void window.wecraft.account.refresh().then(setAccount, () => undefined);
   };
-  /** Montrer le cadeau tout de suite. */
+  /** Aller tout de suite à la révélation. */
   const skip = () => {
-    if (sound && g) playGiftSound("reveal", g);
-    setPhase("shown");
+    if (skipped || !g) return;
+    scene.current?.skip();
+    setSkipped(true);
+    if (sound) void playGiftSound("skip", g);
   };
   useEscapeLayer(open, () => (phase === "closed" ? later() : phase === "shown" ? next() : skip()));
   if (!g || !open) return null;
@@ -148,7 +145,7 @@ export function Gifts({ hold }: { hold: boolean }) {
         editPref((p) => Object.assign(p, chooseSkin(p, r.skin.key)));
         toast(`${t("Skin appliqué")} : ${r.skin.manifest.name}`);
       }
-      if (sound) playGiftSound("equip", g);
+      if (sound) void playGiftSound("equip", g);
       next();
     } catch {
       toast(t("Action impossible pour le moment."));
@@ -159,8 +156,9 @@ export function Gifts({ hold }: { hold: boolean }) {
   const shown = phase === "shown";
   const look = cardLook(g, t);
   return (
-    <div className={`overlay gift-ov ${phase}${still ? " still" : ""}${isBig(g) ? " big" : ""}`} data-a="m-gift" data-name="Cadeau" style={{ "--g1": look.colors[0], "--g2": look.colors[1] } as CSSProperties}>
-      <canvas ref={dust} className="gift-dust" aria-hidden="true"></canvas>
+    <div ref={box} className={`overlay gift-ov ${phase}`} data-a="m-gift" data-name="Cadeau" style={{ "--g1": look.colors[0], "--g2": look.colors[1] } as CSSProperties}>
+      <span className="g-pool" aria-hidden="true"></span>
+      <canvas className="gift-dust" aria-hidden="true"></canvas>
       <div className={`gift ${phase}`} role="dialog" aria-modal="true" aria-labelledby="giftTitle">
         <button
           className="gift-snd"
@@ -180,18 +178,37 @@ export function Gifts({ hold }: { hold: boolean }) {
             {t("De la part de")} <b>{g.from}</b>
           </p>
         </div>
-        <div className="gift-stage" ref={stage}>
-          <span className="gift-aura" aria-hidden="true"></span>
-          <span className="gift-rays" aria-hidden="true"></span>
-          <span className="gift-wave" aria-hidden="true"></span>
-          <div className="gift-card">
-            <div className="gift-back" aria-hidden="true">
-              <img src="assets/cadeau/phenix.png" alt="" />
-              <i className="rb-v"></i>
-              <i className="rb-h"></i>
-              <i className="rb-k"></i>
+        <div className="gift-stage">
+          <span className="g-shadow" aria-hidden="true"></span>
+          <div className="g-world">
+            <div className="g-env" aria-hidden="true">
+              <i className="g-back"></i>
+              <i className="g-light"></i>
+              <div className="g-front">
+                <span>{`${t("Pour")} ${account?.user?.pseudo ?? ""}`}</span>
+              </div>
+              <div className="g-flap">
+                <i className="g-out"></i>
+                <i className="g-in"></i>
+              </div>
+              <div className="g-seal">
+                <i className="g-wax"></i>
+                <i className="g-cr1"></i>
+                <i className="g-cr2"></i>
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <i key={i} className="g-shard" style={{ backgroundPosition: `${((i % 4) * 100) / 3}% ${i > 3 ? 100 : 0}%` }}></i>
+                ))}
+              </div>
             </div>
-            <canvas ref={canvas} className="gift-front" role="img" aria-label={shown ? `${t("Carte cadeau")} : ${look.main}` : ""} aria-hidden={!shown}></canvas>
+            <div className="g-card">
+              <div className="g-face g-verso" aria-hidden="true">
+                <i></i>
+              </div>
+              <div className="g-face g-recto">
+                <canvas ref={canvas} role="img" aria-label={shown ? `${t("Carte cadeau")} : ${look.main}` : ""} aria-hidden={!shown}></canvas>
+                <i aria-hidden="true"></i>
+              </div>
+            </div>
           </div>
         </div>
         <p className="gift-msg">{shown && g.message ? `« ${g.message} »` : ""}</p>
@@ -208,7 +225,7 @@ export function Gifts({ hold }: { hold: boolean }) {
               </button>
             </>
           ) : phase === "opening" ? (
-            <button className="btn gift-skip" onClick={skip}>
+            <button className="btn gift-skip" disabled={skipped} onClick={skip}>
               {t("Passer")}
             </button>
           ) : (
@@ -224,7 +241,6 @@ export function Gifts({ hold }: { hold: boolean }) {
         </div>
         {total > 1 ? <small className="gift-n">{`${Math.min(total, total - queue.length + 1)} / ${total}`}</small> : null}
       </div>
-      <span className="gift-flash" aria-hidden="true"></span>
     </div>
   );
 }

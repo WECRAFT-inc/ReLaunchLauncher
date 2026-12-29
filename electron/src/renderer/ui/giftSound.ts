@@ -1,91 +1,58 @@
-// Sons des cadeaux, fabriqués par Web Audio : aucun fichier, donc rien à télécharger, aucune licence, CSP inchangée.
+// Sons des cadeaux : enregistrements d'orchestre mixés d'avance, lus par le processus principal (CSP : aucun média ni réseau ici).
 import type { Gift } from "../../shared/api";
-import { giftScore, type GiftMoment, type Sound } from "./giftScore";
+import { giftSounds, type GiftMoment, type GiftSoundName } from "./giftScore";
 
-/** Durée de l'écho, en secondes. */
-const ECHO = 1.8;
-/** Grande salle : un souffle qui s'éteint, différent à gauche et à droite. */
-function echo(ctx: BaseAudioContext): AudioBuffer {
-  const n = Math.ceil(ctx.sampleRate * ECHO);
-  const b = ctx.createBuffer(2, n, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = b.getChannelData(ch);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
-  }
-  return b;
-}
-
-/** Programme une partition sur un contexte audio (réel, ou hors ligne pour les essais). Renvoie l'instant de fin. */
-export function schedule(ctx: BaseAudioContext, score: readonly Sound[], volume: number): number {
-  const t0 = ctx.currentTime + 0.03;
-  const out = ctx.createGain();
-  out.gain.value = volume;
-  const limit = ctx.createDynamicsCompressor(); // plusieurs notes ensemble : jamais de saturation
-  limit.threshold.value = -10;
-  limit.ratio.value = 12;
-  out.connect(limit).connect(ctx.destination);
-  const hall = ctx.createConvolver();
-  hall.buffer = echo(ctx);
-  hall.connect(out);
-  let end = t0;
-  for (const s of score) {
-    const a = t0 + s.at;
-    const b = a + s.dur;
-    end = Math.max(end, b);
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, a);
-    env.gain.exponentialRampToValueAtTime(s.vol, a + (s.rise !== undefined ? Math.max(0.004, s.dur * s.rise) : s.wave === "noise" ? s.dur * 0.4 : 0.008));
-    env.gain.exponentialRampToValueAtTime(0.0001, b);
-    env.connect(out);
-    if (s.wet) {
-      const send = ctx.createGain();
-      send.gain.value = s.wet;
-      env.connect(send).connect(hall);
-    }
-    let src: AudioScheduledSourceNode;
-    if (s.wave === "noise") {
-      const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * s.dur), ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      const n = ctx.createBufferSource();
-      n.buffer = buf;
-      const f = ctx.createBiquadFilter();
-      f.type = "bandpass";
-      f.Q.value = 1.2;
-      f.frequency.setValueAtTime(s.from, a);
-      f.frequency.exponentialRampToValueAtTime(s.to, b);
-      n.connect(f).connect(env);
-      src = n;
-    } else {
-      const o = ctx.createOscillator();
-      o.type = s.wave;
-      o.frequency.setValueAtTime(s.from, a);
-      if (s.to !== s.from) o.frequency.exponentialRampToValueAtTime(s.to, b);
-      o.connect(env);
-      src = o;
-    }
-    src.start(a);
-    src.stop(b);
-  }
-  return end + ECHO;
-}
-
-const VOLUME = 0.5;
+type What = Pick<Gift, "kind" | "detail" | "amount">;
+const VOLUME = 0.75;
+const ready = new Map<GiftSoundName, Promise<AudioBuffer | null>>();
 let live: AudioContext | null = null;
-/** Coupe tout de suite ce qui joue. */
+
+function load(name: GiftSoundName): Promise<AudioBuffer | null> {
+  let p = ready.get(name);
+  if (!p) {
+    p = window.wecraft.account.giftSound(name).then(
+      (b) => (b ? new OfflineAudioContext(2, 1, 48000).decodeAudioData(b.slice().buffer) : null),
+    ).catch(() => null);
+    ready.set(name, p);
+  }
+  return p;
+}
+/** Prépare les sons d'un cadeau pour qu'ils partent à l'instant du clic. */
+export function preloadGiftSounds(g: What): void {
+  for (const m of ["arrive", "open", "equip"] as const) for (const s of giftSounds(m, g)) void load(s.name);
+}
+/** Coupe ce qui joue. */
 export function stopGiftSound(): void {
   const c = live;
   live = null;
   void c?.close().catch(() => undefined);
 }
-/** Joue un son. Sans sortie audio, le cadeau s'ouvre en silence. */
-export function playGiftSound(moment: GiftMoment, g: Pick<Gift, "kind" | "detail" | "amount">): void {
+/** Joue un moment. Sans sortie audio ou sans fichier, le cadeau s'ouvre en silence. */
+export async function playGiftSound(moment: GiftMoment, g: What): Promise<void> {
   stopGiftSound();
   try {
-    const ctx = new AudioContext();
+    const ctx = new AudioContext({ latencyHint: "interactive" });
     live = ctx;
-    const end = schedule(ctx, giftScore(moment, g), VOLUME);
-    window.setTimeout(() => live === ctx && stopGiftSound(), (end - ctx.currentTime) * 1000 + 400);
+    const out = ctx.createGain();
+    out.gain.value = VOLUME;
+    out.connect(ctx.destination);
+    const t0 = ctx.currentTime + 0.02;
+    let left = 0;
+    for (const { name, at } of giftSounds(moment, g)) {
+      const buf = await load(name);
+      if (live !== ctx) return;
+      if (!buf) continue;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(out);
+      const late = Math.max(0, ctx.currentTime - (t0 + at)); // chargé en retard : on reprend au bon endroit
+      if (late < buf.duration) {
+        left++;
+        src.onended = () => --left <= 0 && live === ctx && stopGiftSound();
+        src.start(Math.max(ctx.currentTime, t0 + at), late);
+      }
+    }
+    if (!left && live === ctx) stopGiftSound();
   } catch {
     // aucun périphérique audio
   }

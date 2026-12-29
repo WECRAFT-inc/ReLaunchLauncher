@@ -531,6 +531,8 @@ cardImage(bid: string): Promise<string | null>;
     gifts(): Promise<Gift[]>;
     /** Marque un cadeau comme ouvert : il ne sera plus montré. */
     openGift(id: string): Promise<boolean>;
+    /** Son livré avec le launcher pour l'ouverture d'un cadeau (nom de la liste connue seulement). */
+    giftSound(name: string): Promise<Uint8Array | null>;
     streakShare(share: boolean): Promise<{ ok: boolean; message?: string }>;
     /** Statistiques de jeu (gardées sur ce PC). */
     playStats(): Promise<PlayStatsView>;

@@ -91,6 +91,8 @@ async function shellOpenTarget(target: string): Promise<void> {
 }
 
 const RENDERER_ROOT = path.join(__dirname, "..", "renderer");
+/** Seuls sons de cadeau lisibles par l'interface (assets/cadeau/sons). */
+const GIFT_SOUNDS = new Set(["arrive", "open", "reveal", "reveal-big", "reveal-eclats", "equip"]);
 const PRELOAD = path.join(__dirname, "..", "preload", "preload.js");
 
 let mainWindow: BrowserWindow | null = null;
@@ -1197,6 +1199,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
   });
   handle(CHANNELS.accountGrades, async () => (account ? account.grades() : { ok: false, error: "Compte ReLink indisponible.", grades: [], equipped: null }));
   handle(CHANNELS.accountGifts, async () => (account ? account.gifts() : []));
+  handle(CHANNELS.accountGiftSound, async (name) => (typeof name === "string" && GIFT_SOUNDS.has(name) ? readFile(path.join(RENDERER_ROOT, "assets", "cadeau", "sons", `${name}.ogg`)).catch(() => null) : null));
   handle(CHANNELS.accountGiftOpen, async (id) => {
     if (!account || typeof id !== "string") return false;
     return account.openGift(id).then(() => true, () => false);

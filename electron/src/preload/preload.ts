@@ -88,6 +88,7 @@ const ACC_SHOP = "account:shop";
 const ACC_BUY_ITEM = "account:buy-item";
 const ACC_EQUIP_GRADE = "account:equip-grade";
 const ACC_GIFTS = "account:gifts";
+const ACC_GIFT_SOUND = "account:gift-sound";
 const ACC_GIFT_OPEN = "account:gift-open";
 const STATS_GET = "stats:get";
 const ACC_PLAYER_SKIN = "account:player-skin";
@@ -270,6 +271,7 @@ playEvent: (id: string) =>
     equipGrade: (id: string | null) => ipcRenderer.invoke(ACC_EQUIP_GRADE, id),
     gifts: () => ipcRenderer.invoke(ACC_GIFTS),
     openGift: (id: string) => ipcRenderer.invoke(ACC_GIFT_OPEN, String(id)),
+    giftSound: (name: string) => ipcRenderer.invoke(ACC_GIFT_SOUND, name) as Promise<Uint8Array | null>,
     streakShare: (share: boolean) => ipcRenderer.invoke(ACC_STREAK_SHARE, share === true),
     playStats: () => ipcRenderer.invoke(STATS_GET),
     playerSkin: (name: string) => ipcRenderer.invoke(ACC_PLAYER_SKIN, String(name)),
