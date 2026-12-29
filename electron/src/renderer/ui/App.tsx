@@ -868,11 +868,8 @@ export function App() {
       case "reclickPref":
         editPref((p) => (p.reclick = a.dataset["v"]!));
         break;
-      case "carN":
-        editCar((c) => (c.n = Number(a.dataset["n"])));
-        break;
       case "carAuto":
-        editCar((c) => (c.auto = !c.auto));
+        editCar((c) => (c.auto = a.getAttribute("aria-checked") !== "true"));
         break;
       case "drawer":
         toggleDrawer(a.dataset["drawer"]!);

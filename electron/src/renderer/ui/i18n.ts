@@ -672,6 +672,7 @@ const EN: Record<string, string> = {
   "Télécharge ce qu'il faut, lance le jeu et rejoint le serveur.": "Downloads what is needed, starts the game and joins the server.",
   "Préparation…": "Preparing…",
   "Le modpack de cet event n'est pas encore publié.": "This event's modpack is not published yet.",
+  "Passer": "Skip",
   "Couper le son des cadeaux": "Mute gift sounds",
   "Activer le son des cadeaux": "Turn on gift sounds",
   "Son des cadeaux": "Gift sounds",

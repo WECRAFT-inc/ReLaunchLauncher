@@ -10,6 +10,7 @@ Quand l'équipe offre quelque chose depuis le panel, le joueur voit à sa connex
 - **Ne la déclenchent pas :** les codes entrés par le joueur, les achats, les retraits d'Éclats, ce qui a été offert avant l'installation, un skin déjà possédé.
 - Le joueur possède le cadeau dès l'envoi. « Plus tard » le remontre au prochain démarrage.
 - Rien ne s'affiche pendant un lancement ou par-dessus une autre fenêtre.
+- **Ouverture (3,6 s) :** la carte aspire la lumière et tremble (0 à 1,9 s), le ruban cède et tout devient noir et silencieux, puis explosion et révélation (2,5 s). La lueur a déjà la couleur du cadeau : c'est le seul indice. Bouton « Passer » ou Échap pour voir tout de suite. Animations désactivées : révélation directe. Temps partagés entre `giftScore.ts`, `giftFx.ts` et `wecraft.css`.
 - **Sons :** à l'arrivée, à l'ouverture (l'air change selon le cadeau) et quand on équipe. Activés d'origine ; haut-parleur dans la fenêtre du cadeau, ou Réglages > Apparence > « Son des cadeaux ». Ils sont fabriqués par le launcher, sans fichier (`giftScore.ts`, `giftSound.ts`).
 - Carte : mêmes couleurs, textes et polices que le générateur de cartes (`electron/src/renderer/ui/giftLook.ts` et `giftCard.ts`).
 

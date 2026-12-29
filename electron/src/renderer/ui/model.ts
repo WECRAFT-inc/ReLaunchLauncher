@@ -1,5 +1,6 @@
 // Données et règles de l'interface (lot E6), reprises du prototype « ReLaunch × WeCraft » (prototype.js) :
 // mêmes clés de stockage local (préférences d'affichage seulement), mêmes valeurs par défaut, mêmes règles.
+import { cleanCar } from "./carousel";
 import type { InstanceIcon, InstanceView } from "../../shared/api";
 
 export type Source = InstanceView["source"];
@@ -147,16 +148,10 @@ export function loadPref(): Pref {
   return p;
 }
 export interface Car {
-  on: boolean;
-  n: number;
-  auto: boolean;
-  speed: number;
+  /** Choix du joueur ; null : suivre le panel admin. Nombre et vitesse viennent toujours du panel. */
+  auto: boolean | null;
 }
-export function loadCar(): Car {
-  const c = load<Car | null>("proto-car", null) ?? { on: true, n: 3, auto: true, speed: 6 };
-  c.on = true;
-  return c;
-}
+export const loadCar = (): Car => cleanCar(load<unknown>("proto-car", null));
 export interface HomePref {
   resume: boolean;
 }

@@ -1,11 +1,12 @@
 // Cadeaux de l'équipe : à la connexion, « Tu as reçu un cadeau », puis le ruban s'ouvre et la carte se retourne.
 // Le joueur possède déjà le cadeau : fermer la fenêtre ne lui fait rien perdre, il est remontré au prochain démarrage.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Gift } from "../../shared/api";
 import { useApp } from "./ctx";
 import { drawGiftCard } from "./giftCard";
+import { startGiftFx } from "./giftFx";
 import { cardLook } from "./giftLook";
-import { giftSoundOn } from "./giftScore";
+import { giftSoundOn, isBig } from "./giftScore";
 import { playGiftSound, stopGiftSound } from "./giftSound";
 import { markGradeSeen } from "./Grades";
 import { Ic } from "./Ic";
@@ -14,8 +15,8 @@ import { useEscapeLayer } from "./keys";
 import { chooseSkin } from "./season";
 import { allSkins } from "./shopRules";
 
-/** Durée de l'ouverture (ruban puis carte), comme dans wecraft.css. */
-const OPEN_MS = 1500;
+/** Durée de l'ouverture (la carte se charge, silence, explosion, révélation), comme dans wecraft.css. */
+const OPEN_MS = 3600;
 
 /** `hold` : ne rien afficher pour l'instant (démarrage, lancement du jeu, autre fenêtre). */
 export function Gifts({ hold }: { hold: boolean }) {
@@ -29,6 +30,9 @@ export function Gifts({ hold }: { hold: boolean }) {
   const done = useRef(new Set<string>());
   const canvas = useRef<HTMLCanvasElement>(null);
   const main = useRef<HTMLButtonElement>(null);
+  const dust = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const fx = useRef<ReturnType<typeof startGiftFx> | null>(null);
   const g = queue[0];
   const open = !!g && (!hold || phase !== "closed");
   const still = pref.anim === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,6 +77,20 @@ export function Gifts({ hold }: { hold: boolean }) {
     return () => window.clearTimeout(id);
   }, [phase, still]);
 
+  // étincelles : rien si les animations sont coupées
+  useEffect(() => {
+    if (!open || still || !g || !dust.current) return;
+    fx.current = startGiftFx(dust.current, cardLook(g).colors, isBig(g), () => {
+      const r = stage.current?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { x: innerWidth / 2, y: innerHeight / 2, r: 200 };
+    });
+    return () => {
+      fx.current?.stop();
+      fx.current = null;
+    };
+  }, [open, still, g?.id]);
+  useEffect(() => fx.current?.phase(phase), [phase, open, g?.id]);
+
   const sound = giftSoundOn(pref);
   // un seul son à l'arrivée, même s'il y a plusieurs cadeaux ; rien si la fenêtre est réduite
   const rung = useRef(false);
@@ -106,7 +124,12 @@ export function Gifts({ hold }: { hold: boolean }) {
     // solde d'Éclats et skins possédés à jour
     void window.wecraft.account.refresh().then(setAccount, () => undefined);
   };
-  useEscapeLayer(open, () => (phase === "closed" ? later() : phase === "shown" ? next() : undefined));
+  /** Montrer le cadeau tout de suite. */
+  const skip = () => {
+    if (sound && g) playGiftSound("reveal", g);
+    setPhase("shown");
+  };
+  useEscapeLayer(open, () => (phase === "closed" ? later() : phase === "shown" ? next() : skip()));
   if (!g || !open) return null;
 
   const skin = g.kind === "skin" ? allSkins(relink?.data?.skins, account?.codeSkins).find((c) => c.id === g.ref) : undefined;
@@ -134,8 +157,10 @@ export function Gifts({ hold }: { hold: boolean }) {
     }
   };
   const shown = phase === "shown";
+  const look = cardLook(g, t);
   return (
-    <div className="overlay gift-ov" data-a="m-gift" data-name="Cadeau">
+    <div className={`overlay gift-ov ${phase}${still ? " still" : ""}${isBig(g) ? " big" : ""}`} data-a="m-gift" data-name="Cadeau" style={{ "--g1": look.colors[0], "--g2": look.colors[1] } as CSSProperties}>
+      <canvas ref={dust} className="gift-dust" aria-hidden="true"></canvas>
       <div className={`gift ${phase}`} role="dialog" aria-modal="true" aria-labelledby="giftTitle">
         <button
           className="gift-snd"
@@ -150,13 +175,15 @@ export function Gifts({ hold }: { hold: boolean }) {
           <Ic n={sound ? "vol" : "mute"} />
         </button>
         <div className="gift-head">
-          <h3 id="giftTitle">{shown ? cardLook(g, t).main : t("Tu as reçu un cadeau !")}</h3>
+          <h3 id="giftTitle">{shown ? look.main : t("Tu as reçu un cadeau !")}</h3>
           <p>
             {t("De la part de")} <b>{g.from}</b>
           </p>
         </div>
-        <div className="gift-stage">
+        <div className="gift-stage" ref={stage}>
+          <span className="gift-aura" aria-hidden="true"></span>
           <span className="gift-rays" aria-hidden="true"></span>
+          <span className="gift-wave" aria-hidden="true"></span>
           <div className="gift-card">
             <div className="gift-back" aria-hidden="true">
               <img src="assets/cadeau/phenix.png" alt="" />
@@ -164,7 +191,7 @@ export function Gifts({ hold }: { hold: boolean }) {
               <i className="rb-h"></i>
               <i className="rb-k"></i>
             </div>
-            <canvas ref={canvas} className="gift-front" role="img" aria-label={shown ? `${t("Carte cadeau")} : ${cardLook(g, t).main}` : ""} aria-hidden={!shown}></canvas>
+            <canvas ref={canvas} className="gift-front" role="img" aria-label={shown ? `${t("Carte cadeau")} : ${look.main}` : ""} aria-hidden={!shown}></canvas>
           </div>
         </div>
         <p className="gift-msg">{shown && g.message ? `« ${g.message} »` : ""}</p>
@@ -180,12 +207,16 @@ export function Gifts({ hold }: { hold: boolean }) {
                 {t("Continuer")}
               </button>
             </>
+          ) : phase === "opening" ? (
+            <button className="btn gift-skip" onClick={skip}>
+              {t("Passer")}
+            </button>
           ) : (
             <>
-              <button className="btn pri" ref={main} disabled={phase === "opening"} onClick={unwrap}>
+              <button className="btn pri" ref={main} onClick={unwrap}>
                 {t("Ouvrir")}
               </button>
-              <button className="btn" disabled={phase === "opening"} onClick={later}>
+              <button className="btn" onClick={later}>
                 {t("Plus tard")}
               </button>
             </>
@@ -193,6 +224,7 @@ export function Gifts({ hold }: { hold: boolean }) {
         </div>
         {total > 1 ? <small className="gift-n">{`${Math.min(total, total - queue.length + 1)} / ${total}`}</small> : null}
       </div>
+      <span className="gift-flash" aria-hidden="true"></span>
     </div>
   );
 }

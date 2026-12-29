@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { Friend, FriendsState, OfficialInstalled, RelinkEvent, RelinkModpack, RelinkNews, RelinkPartner, RelinkState, WeliveVideoView } from "../../shared/api";
 import { JobView, useJob } from "./Import";
+import { carouselOf, extraLabel, newsImages } from "./carousel";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
 import { t } from "./i18n";
@@ -18,6 +19,40 @@ const ago = (ms: number | null) => {
 /** Couleur d'accent d'un élément sans image (déterministe d'après son identifiant). */
 const hue = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const coverOf = (id: string): Css => ({ "--c1": `hsl(${hue(id)} 70% 55%)`, "--c2": `hsl(${(hue(id) + 40) % 360} 65% 22%)` });
+
+// Bannières du panel : jamais chargées directement par l'interface (CSP), le processus principal les télécharge et les
+// renvoie en data: (RelinkClient.cardImage). Gardées pour toute la session : l'accueil, les actualités et les
+// notifications montrent les mêmes. Un échec est retenté à la prochaine ouverture de la page.
+const bannerCache = new Map<string, string>();
+function useBanners(ids: (string | null | undefined)[]): (id: string | null | undefined) => string | null {
+  const [, redraw] = useState(0);
+  const key = [...new Set(ids.filter(Boolean))].join(",");
+  useEffect(() => {
+    let alive = true;
+    for (const id of key.split(",")) {
+      if (!id || bannerCache.has(id)) continue;
+      void window.wecraft.relink.cardImage(id).then((data) => {
+        if (!data) return;
+        if (bannerCache.size > 40) bannerCache.clear();
+        bannerCache.set(id, data);
+        if (alive) redraw((x) => x + 1);
+      }, () => undefined);
+    }
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return (id) => (id ? bannerCache.get(id) ?? null : null);
+}
+/** Image d'un encart ou d'un article : entière, sans recadrage, sur la même image floutée ; à défaut, un dégradé. */
+function Pic({ id, src }: { id: string; src: string | null }) {
+  return (
+    <span className="npic" style={coverOf(id)}>
+      {src ? <img className="npic-bg" src={src} alt="" aria-hidden="true" /> : null}
+      {src ? <img src={src} alt="" /> : null}
+    </span>
+  );
+}
 
 /** Bandeau d'état du service (hors ligne, données anciennes). */
 export function RelinkStatus({ st, what }: { st: RelinkState | null; what: string }) {
@@ -91,6 +126,9 @@ export function NewsPage() {
   const cats = ["Tout", ...[...new Set(news.flatMap((n) => n.tags.map((x) => x.label)))].slice(0, 8)];
   const list = news.filter((n) => cat === "Tout" || n.tags.some((x) => x.label === cat));
   const cur = list.find((n) => n.id === sel) ?? list[0];
+  const imgOf = newsImages(relink?.data?.cards ?? []);
+  const banner = useBanners(news.map((n) => imgOf[n.id]));
+  const hero = cur ? banner(imgOf[cur.id]) : null;
   useEffect(() => {
     if (cur) markSeen([cur.id]);
   }, [cur, markSeen]);
@@ -110,8 +148,9 @@ export function NewsPage() {
       <RelinkStatus st={relink} what={t("Les actualités")} />
       {cur ? (
         <>
-          <article className="nhero" data-a="news-hero">
+          <article className={`nhero${hero ? " has-img" : ""}`} data-a="news-hero">
             <span className="sc" style={coverOf(cur.id)}></span>
+            {hero ? <Pic id={cur.id} src={hero} /> : null}
             <div className="nhbody">
               <NTags n={cur} />
               <h3>{cur.title}</h3>
@@ -133,12 +172,14 @@ export function NewsPage() {
           </div>
           <div className="ngrid">
             {list.map((n) => (
-              <button key={n.id} className="ncard" aria-current={n.id === cur.id ? "true" : "false"} onClick={() => setSel(n.id)}>
-                <span className="sc" style={coverOf(n.id)}></span>
+              <button key={n.id} className="ncard pic" aria-current={n.id === cur.id ? "true" : "false"} onClick={() => setSel(n.id)}>
+                <Pic id={n.id} src={banner(imgOf[n.id])} />
                 {!seen.has(n.id) ? <span className="unread" aria-label={t("Non lu")}></span> : null}
-                <NTags n={n} />
-                <b>{n.title}</b>
-                <small>{n.date}</small>
+                <span className="ntxt">
+                  <NTags n={n} />
+                  <b>{n.title}</b>
+                  {n.date ? <small>{n.date}</small> : null}
+                </span>
               </button>
             ))}
           </div>
@@ -175,11 +216,12 @@ function CardTypeTag({ type, label = "" }: { type: string; label?: string }) {
   const knownType = canonicalType(type);
   const normalized = normalizeCardType(knownType);
   const color = CARD_TYPE_COLORS[normalized] ?? CARD_TYPE_COLORS.contenu;
+  const extra = extraLabel(knownType, label);
   return (
     <span className="ntags card-labels" style={{ "--card-type-color": color } as Css}>
       <span className="ntag card-type">
         {t(knownType)}
-        {label.trim() ? <><span className="card-label-separator" aria-hidden="true">·</span><span className="card-extra-label">{label.trim()}</span></> : null}
+        {extra ? <><span className="card-label-separator" aria-hidden="true">·</span><span className="card-extra-label">{extra}</span></> : null}
       </span>
     </span>
   );
@@ -201,6 +243,7 @@ export function HomeCarousel() {
   const { relink, car, show } = useApp();
   const cards = relink?.data?.cards ?? [];
   const news = relink?.data?.news ?? [];
+  const imgOf = newsImages(cards);
   // encarts du panneau d'abord ; à défaut, les actualités (chacune ouvre alors directement SON article, pas juste la page)
   const items = cards.length
     ? cards.map((c) => {
@@ -210,44 +253,19 @@ export function HomeCarousel() {
     : news.map((n) => {
         const firstTag = n.tags[0]?.label ?? "";
         const legacyType = CARD_TYPES.find((item) => normalizeCardType(item) === normalizeCardType(firstTag));
-        return { id: n.id, title: n.title, sub: n.date, type: legacyType || "Contenu", tags: legacyType ? n.tags.slice(1).map((x) => x.label).join(" · ") : firstTag, open: "news", img: null as string | null, newsId: n.id as string | null, url: "" };
+        return { id: n.id, title: n.title, sub: n.date, type: legacyType || "Contenu", tags: legacyType ? n.tags.slice(1).map((x) => x.label).join(" · ") : firstTag, open: "news", img: imgOf[n.id] ?? null, newsId: n.id as string | null, url: "" };
       });
-  // images des encarts (bannières) : jamais chargées directement par l'interface (CSP), le processus principal les
-  // télécharge et les renvoie en data: (voir RelinkClient.cardImage) ; tant que ce n'est pas prêt, dégradé de secours.
-  const [imgs, setImgs] = useState<Record<string, string>>({});
-  // proportions réelles de chaque bannière : l'encart prend les mêmes, l'image est donc affichée entière, sans recadrage
-  const [ratios, setRatios] = useState<Record<string, number>>({});
-  const bannerIds = items.map((i) => i.img ?? "").join(",");
-  useEffect(() => {
-    let alive = true;
-    for (const it of items) {
-      const bid = it.img;
-      if (bid && !(bid in imgs)) {
-        void window.wecraft.relink.cardImage(bid).then((data) => {
-          if (!alive || !data) return;
-          setImgs((m) => ({ ...m, [bid]: data }));
-          const im = new Image();
-          im.onload = () => {
-            if (alive && im.naturalWidth > 0 && im.naturalHeight > 0) setRatios((m) => ({ ...m, [bid]: im.naturalWidth / im.naturalHeight }));
-          };
-          im.src = data;
-        }, () => undefined);
-      }
-    }
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bannerIds]);
-  const n = Math.max(1, Math.min(car.n, 5));
+  const banner = useBanners(items.map((i) => i.img));
+  // nombre d'encarts visibles, défilement et vitesse : réglés dans le panel admin (Accueil > Carrousel)
+  const { n, auto, seconds } = carouselOf(relink?.data?.carousel, car.auto);
   const max = Math.max(0, items.length - n);
   const [pos, setPos] = useState(0);
   const paused = useRef(false);
   useEffect(() => {
-    if (!car.auto || max < 1) return;
-    const id = window.setInterval(() => !paused.current && setPos((p) => (p >= max ? 0 : p + 1)), car.speed * 1000);
+    if (!auto || max < 1) return;
+    const id = window.setInterval(() => !paused.current && setPos((p) => (p >= max ? 0 : p + 1)), seconds * 1000);
     return () => window.clearInterval(id);
-  }, [car.auto, car.speed, max]);
+  }, [auto, seconds, max]);
   if (!items.length) return null;
   const p = Math.min(pos, max);
   return (
@@ -255,11 +273,13 @@ export function HomeCarousel() {
       <div className="ctrack">
         <div className="cinner" style={{ transform: `translateX(calc(-${p} * (100% + 12px) / ${n}))` }}>
           {items.map((x) => (
-            <button key={x.id} className="ncard" style={x.img && ratios[x.img] ? ({ height: "auto", aspectRatio: String(ratios[x.img]), minHeight: "132px", maxHeight: "min(62vh, 460px)" } as Css) : undefined} onClick={() => (x.newsId ? show("news", { newsSel: x.newsId }) : x.url ? void window.wecraft.relink.cardLink(x.id) : show(x.open || "news"))}>
-              <span className="sc" style={x.img && imgs[x.img] ? { backgroundImage: `url("${imgs[x.img]}")`, backgroundSize: "contain", backgroundRepeat: "no-repeat", backgroundPosition: "center" } : coverOf(x.id)}></span>
-              <CardTypeTag type={x.type} label={x.tags} />
-              <b>{x.title}</b>
-              <small>{x.sub}</small>
+            <button key={x.id} className="ncard pic" title={x.title} onClick={() => (x.newsId ? show("news", { newsSel: x.newsId }) : x.url ? void window.wecraft.relink.cardLink(x.id) : show(x.open || "news"))}>
+              <Pic id={x.id} src={banner(x.img)} />
+              <span className="ntxt">
+                <CardTypeTag type={x.type} label={x.tags} />
+                <b>{x.title}</b>
+                {x.sub ? <small>{x.sub}</small> : null}
+              </span>
             </button>
           ))}
         </div>
@@ -274,7 +294,7 @@ export function HomeCarousel() {
           </>
         ) : null}
       </div>
-      <div className="cfoot">
+      {max ? <div className="cfoot">
         <div className="cdots">
           {max
             ? Array.from({ length: max + 1 }, (_, i) => (
@@ -283,7 +303,7 @@ export function HomeCarousel() {
             : null}
         </div>
         <span className="ccount">{`${p + 1}${n > 1 ? `–${Math.min(items.length, p + n)}` : ""} ${t("sur")} ${items.length}`}</span>
-      </div>
+      </div> : null}
     </div>
   );
 }
@@ -895,6 +915,8 @@ export function LivePage() {
 export function NotifList() {
   const { notifs, dismissNotif, seen, markSeen, show, relink } = useApp();
   const news = relink?.data?.news ?? [];
+  const imgOf = newsImages(relink?.data?.cards ?? []);
+  const banner = useBanners(news.slice(0, 6).map((n) => imgOf[n.id]));
   useEffect(() => {
     if (notifs.length) markSeen(notifs.map((n) => n.id)); // vues à l'ouverture du panneau
   }, [notifs, markSeen]);
@@ -935,7 +957,7 @@ export function NotifList() {
           {news.slice(0, 6).map((n) => (
             <button key={n.id} className="nitem" onClick={() => show("news")}>
               <span className="th">
-                <span className="sc" style={coverOf(n.id)}></span>
+                {banner(imgOf[n.id]) ? <img src={banner(imgOf[n.id])!} alt="" /> : <span className="sc" style={coverOf(n.id)}></span>}
               </span>
               <span style={{ minWidth: 0 }}>
                 <b>{n.title}</b>
