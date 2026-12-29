@@ -110,7 +110,7 @@ jobs:
           $h = (Get-FileHash "out/$name" -Algorithm SHA256).Hash.ToLower()
           "$h  $name" | Out-File "out/$name.sha256" -Encoding ascii
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installeur
           path: out/
@@ -166,7 +166,7 @@ jobs:
             (cd out-linux && sha256sum "$f" > "$f.sha256")
           done
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paquets-linux
           path: out-linux/
@@ -253,7 +253,7 @@ jobs:
             node tools/sign_release_node.mjs verify "$RUNNER_TEMP/out-linux/$f" "$VERSION" "$RUNNER_TEMP/out/$f.sig" "$PUB"
           done
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signature
           path: ${{ runner.temp }}/out/*.sig

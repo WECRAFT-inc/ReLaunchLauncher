@@ -151,7 +151,7 @@ jobs:
 
       # Installeur de test (~110 Mo) gardé 2 jours seulement : le quota de stockage du compte est limité.
       # Un quota plein n'est pas une erreur du code : l'envoi peut échouer sans faire échouer la vérification.
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
         with:
           name: relaunch-installeur
