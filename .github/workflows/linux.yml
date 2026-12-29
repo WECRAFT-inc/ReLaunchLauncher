@@ -33,8 +33,9 @@ jobs:
         run: npm test
 
       # Jusqu'à 3 essais : electron-builder télécharge ses outils sur GitHub (erreurs passagères).
-      - name: AppImage et .deb (sans publication)
+      - name: AppImage, .deb et paquet Arch (sans publication)
         run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libarchive-tools # bsdtar : paquet Arch
           for i in 1 2 3; do
             npm run dist:linux && exit 0
             [ "$i" -lt 3 ] && { echo "Essai $i échoué (réseau ?) : nouvel essai dans 30 s."; sleep 30; }
@@ -43,7 +44,7 @@ jobs:
       - name: Empreintes SHA-256
         working-directory: electron/release
         run: |
-          for f in ReLaunch.AppImage ReLaunch.deb; do sha256sum "$f" | tee "$f.sha256"; done
+          for f in ReLaunch.AppImage ReLaunch.deb ReLaunch.pkg.tar.xz; do sha256sum "$f" | tee "$f.sha256"; done
 
       # Un faux launcher_config.json sert de témoin : il ne doit JAMAIS être modifié.
       - name: Installation du .deb, démarrages, désinstallation
@@ -79,6 +80,8 @@ jobs:
             electron/release/ReLaunch.AppImage.sha256
             electron/release/ReLaunch.deb
             electron/release/ReLaunch.deb.sha256
+            electron/release/ReLaunch.pkg.tar.xz
+            electron/release/ReLaunch.pkg.tar.xz.sha256
 
   # Installation RÉELLE depuis les serveurs officiels, avec le Java de Mojang pour Linux, dans un dossier jetable.
   installation-reelle:

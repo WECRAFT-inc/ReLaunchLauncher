@@ -16,7 +16,7 @@
     "test": "npm run build && node --test \"dist/tests/*.test.js\"",
     "start": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
-    "dist:linux": "npm run build && electron-builder --linux AppImage deb --x64 --publish never"
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb pacman --x64 --publish never"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -56,7 +56,6 @@
       "icon": "build/icons",
       "executableName": "relaunch",
       "category": "Game",
-      "synopsis": "Launcher Minecraft",
       "maintainer": "WECRAFT-inc <noreply@github.com>",
       "target": [
         {
@@ -70,10 +69,17 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "pacman",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "syncDesktopName": true,
-      "publish": null
+      "publish": null,
+      "description": "Launcher Minecraft"
     },
     "appImage": {
       "artifactName": "ReLaunch.AppImage"
@@ -81,6 +87,24 @@
     "deb": {
       "artifactName": "ReLaunch.deb",
       "packageName": "relaunch"
+    },
+    "pacman": {
+      "artifactName": "ReLaunch.pkg.tar.xz",
+      "packageName": "relaunch",
+      "compression": "xz",
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib",
+        "at-spi2-core",
+        "libcups",
+        "libnotify",
+        "libsecret",
+        "libxss",
+        "libxtst",
+        "mesa",
+        "xdg-utils"
+      ]
     },
     "electronFuses": {
       "runAsNode": false,
