@@ -1389,6 +1389,13 @@ function SkinsGroup() {
       <SkinSoundRows />
       <div className="setrow">
         <span>
+          <b>{t("Son des cadeaux")}</b>
+          <small>{t("Quand tu reçois et ouvres un cadeau")}</small>
+        </span>
+        <button className="toggle" role="switch" aria-checked={tf(pref["giftSnd"] !== false)} onClick={() => editPref((p) => (p["giftSnd"] = p["giftSnd"] === false))} aria-label={t("Son des cadeaux")}></button>
+      </div>
+      <div className="setrow">
+        <span>
           <b>{t("Skins de saison automatiques")}</b>
           <small>{t("Pendant les fêtes, si tu n'as pas choisi de skin")}</small>
         </span>

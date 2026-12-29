@@ -5,7 +5,10 @@ import type { Gift } from "../../shared/api";
 import { useApp } from "./ctx";
 import { drawGiftCard } from "./giftCard";
 import { cardLook } from "./giftLook";
+import { giftSoundOn } from "./giftScore";
+import { playGiftSound, stopGiftSound } from "./giftSound";
 import { markGradeSeen } from "./Grades";
+import { Ic } from "./Ic";
 import { t } from "./i18n";
 import { useEscapeLayer } from "./keys";
 import { chooseSkin } from "./season";
@@ -28,6 +31,7 @@ export function Gifts({ hold }: { hold: boolean }) {
   const main = useRef<HTMLButtonElement>(null);
   const g = queue[0];
   const open = !!g && (!hold || phase !== "closed");
+  const still = pref.anim === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     setQueue([]);
@@ -65,10 +69,20 @@ export function Gifts({ hold }: { hold: boolean }) {
   }, [open, phase, g?.id]);
   useEffect(() => {
     if (phase !== "opening") return;
-    const still = pref.anim === false || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = window.setTimeout(() => setPhase("shown"), still ? 0 : OPEN_MS);
     return () => window.clearTimeout(id);
-  }, [phase, pref.anim]);
+  }, [phase, still]);
+
+  const sound = giftSoundOn(pref);
+  // un seul son à l'arrivée, même s'il y a plusieurs cadeaux ; rien si la fenêtre est réduite
+  const rung = useRef(false);
+  useEffect(() => {
+    if (!open) rung.current = false;
+    else if (g && !rung.current) {
+      rung.current = true;
+      if (sound && document.visibilityState === "visible") playGiftSound("arrive", g);
+    }
+  }, [open]);
 
   const next = useCallback(() => {
     setQueue((q) => {
@@ -85,6 +99,7 @@ export function Gifts({ hold }: { hold: boolean }) {
   const unwrap = () => {
     if (!g || !uid) return;
     setPhase("opening");
+    if (sound) playGiftSound(still ? "reveal" : "open", g);
     done.current.add(g.id);
     if (g.kind === "grade") markGradeSeen(uid, g.ref);
     void window.wecraft.account.openGift(g.id);
@@ -110,6 +125,7 @@ export function Gifts({ hold }: { hold: boolean }) {
         editPref((p) => Object.assign(p, chooseSkin(p, r.skin.key)));
         toast(`${t("Skin appliqué")} : ${r.skin.manifest.name}`);
       }
+      if (sound) playGiftSound("equip", g);
       next();
     } catch {
       toast(t("Action impossible pour le moment."));
@@ -121,6 +137,18 @@ export function Gifts({ hold }: { hold: boolean }) {
   return (
     <div className="overlay gift-ov" data-a="m-gift" data-name="Cadeau">
       <div className={`gift ${phase}`} role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+        <button
+          className="gift-snd"
+          aria-pressed={sound}
+          aria-label={sound ? t("Couper le son des cadeaux") : t("Activer le son des cadeaux")}
+          title={sound ? t("Couper le son des cadeaux") : t("Activer le son des cadeaux")}
+          onClick={() => {
+            if (sound) stopGiftSound();
+            editPref((p) => (p["giftSnd"] = !sound));
+          }}
+        >
+          <Ic n={sound ? "vol" : "mute"} />
+        </button>
         <div className="gift-head">
           <h3 id="giftTitle">{shown ? cardLook(g, t).main : t("Tu as reçu un cadeau !")}</h3>
           <p>

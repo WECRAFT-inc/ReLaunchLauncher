@@ -1,6 +1,6 @@
 # Cadeaux et bouton « Jouer » des events
 
-État au 29/12/2026 : codé et testé, **pas encore installé dans le Worker ni publié aux joueurs**.
+État au 29/12/2026 : codé et testé, module installé dans le Worker, launcher **pas encore publié aux joueurs**.
 
 ## Cadeaux
 
@@ -10,6 +10,7 @@ Quand l'équipe offre quelque chose depuis le panel, le joueur voit à sa connex
 - **Ne la déclenchent pas :** les codes entrés par le joueur, les achats, les retraits d'Éclats, ce qui a été offert avant l'installation, un skin déjà possédé.
 - Le joueur possède le cadeau dès l'envoi. « Plus tard » le remontre au prochain démarrage.
 - Rien ne s'affiche pendant un lancement ou par-dessus une autre fenêtre.
+- **Sons :** à l'arrivée, à l'ouverture (l'air change selon le cadeau) et quand on équipe. Activés d'origine ; haut-parleur dans la fenêtre du cadeau, ou Réglages > Apparence > « Son des cadeaux ». Ils sont fabriqués par le launcher, sans fichier (`giftScore.ts`, `giftSound.ts`).
 - Carte : mêmes couleurs, textes et polices que le générateur de cartes (`electron/src/renderer/ui/giftLook.ts` et `giftCard.ts`).
 
 ### Installer le module dans `relink-auth`
