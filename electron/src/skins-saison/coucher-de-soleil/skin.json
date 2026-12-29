@@ -1,0 +1,302 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "coucher-de-soleil",
+  "name": "Coucher de soleil",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "La plage au soleil couchant : la mer scintille, la paillote s'allume et le phénix flambe dans le ciel.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#ffb45a",
+    "acc2": "#ffe0a3",
+    "accDeep": "#b8405c",
+    "spark": "#5fe0c6",
+    "night": "#2a1644",
+    "ink": "#fbf6ec",
+    "inkSoft": "#f8ebf2",
+    "inkFaint": "#e6d2e2",
+    "line": "rgba(255,222,170,.17)",
+    "card": "rgba(40,20,58,.74)"
+  },
+  "background": {
+    "color": "#873574",
+    "gradient": "linear-gradient(180deg, #231746, #873574)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "phenix"
+      },
+      {
+        "image": "img/plage.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/reflets-a.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "clignote-a"
+      },
+      {
+        "image": "img/reflets-b.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "clignote-b"
+      },
+      {
+        "image": "img/lucioles-loin.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.7,
+        "animation": "lucioles-loin",
+        "blend": "screen"
+      },
+      {
+        "image": "img/lucioles-pres.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.85,
+        "animation": "lucioles-pres",
+        "blend": "screen"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/motif.png",
+    "patternOpacity": 0.24,
+    "background": "linear-gradient(180deg, rgba(186,74,92,.94), rgba(74,32,88,.96))",
+    "border": "rgba(255,222,170,.40)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(255,222,170,.25)",
+    "glow": "#ffb45a",
+    "background": "rgba(40,20,58,.82)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #ffd27a, #ff8a4a)",
+    "text": "#43142e",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "wave",
+    "durationMs": 340
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "Crème solaire, tongs, et c'est parti !",
+    "animation": "braise"
+  },
+  "animations": {
+    "phenix": {
+      "durationMs": 6500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.42,
+          "transform": "translateY(2px)"
+        },
+        {
+          "opacity": 0.72,
+          "transform": "translateY(-3px)"
+        }
+      ]
+    },
+    "clignote-a": {
+      "durationMs": 2100,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 1
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.35
+        },
+        {
+          "opacity": 0.12
+        }
+      ]
+    },
+    "clignote-b": {
+      "durationMs": 2100,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.12
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.65
+        },
+        {
+          "opacity": 1
+        }
+      ]
+    },
+    "lucioles-loin": {
+      "durationMs": 46000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.2) translate(0.0px, 150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.2) translate(12.7px, 112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.2) translate(18.0px, 75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.2) translate(12.7px, 37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.2) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.2) translate(-12.7px, -37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.2) translate(-18.0px, -75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.2) translate(-12.7px, -112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.2) translate(-0.0px, -150.0px)"
+        }
+      ]
+    },
+    "lucioles-pres": {
+      "durationMs": 30000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.6) translate(0.0px, 150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.6) translate(17.0px, 112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.6) translate(24.0px, 75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.6) translate(17.0px, 37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.6) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.6) translate(-17.0px, -37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.6) translate(-24.0px, -75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.6) translate(-17.0px, -112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.6) translate(-0.0px, -150.0px)"
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(186,74,92,.60), rgba(74,32,88,.68))"
+      },
+      "cardBackground": "rgba(40,20,58,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(186,74,92,.98), rgba(74,32,88,.99))"
+      },
+      "cardBackground": "rgba(40,20,58,.92)"
+    }
+  },
+  "sound": {
+    "music": [
+      {
+        "file": "son/1-plein-soleil.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-la-cucaracha.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-dernier-rayon.ogg",
+        "volume": 0.85
+      }
+    ],
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
+    }
+  }
+}

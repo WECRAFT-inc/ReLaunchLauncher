@@ -151,7 +151,21 @@ Un skin de saison est inclus dans le launcher et n'apparaît que pendant sa pér
   ```
   - `from` et `to` sont inclus : `MM-JJ` = tous les ans, `AAAA-MM-JJ` = une seule fois ;
   - `auto: true` : équipé tout seul si le joueur est en Classique ; `auto: false` : seulement proposé dans la liste ;
-  - si deux périodes se chevauchent, le premier de la liste s'applique.
+  - si deux périodes se chevauchent, le premier de la liste s'applique : les fêtes sont donc avant les saisons ;
+  - Pâques change de date chaque année : les dates (vendredi à lundi) sont dans `EASTER`, remplies jusqu'en 2036.
+- **Skins livrés :**
+
+  | Skin | Dossier | Période (incluse) |
+  |---|---|---|
+  | Noël au village | `noel-au-village` | 1er au 30 décembre |
+  | Nouvel An 2027 | `nouvel-an-2027` | 31/12/2026 au 02/01/2027, une seule fois |
+  | Printemps en fleurs | `printemps-en-fleurs` | 20 mars au 20 juin |
+  | La chasse aux œufs (Pâques) | `la-chasse-aux-oeufs` | 26 au 29 mars 2027, puis selon l'année |
+  | Coucher de soleil (été) | `coucher-de-soleil` | 21 juin au 22 septembre |
+  | Nuit du 14 juillet | `nuit-du-14-juillet` | 13 au 15 juillet |
+  | Forêt d'automne | `foret-d-automne` | 23 septembre au 30 novembre |
+  | Le manoir hanté (Halloween) | `le-manoir-hante` | 24 octobre au 1er novembre |
+- **Fête pendant une saison :** elle remplace la saison, qui revient à la fin de la fête (réglage interne `lskinNext`).
 - **Joueur :** un skin déjà choisi est gardé. Si le joueur quitte le skin de saison, il n'est pas remis pendant cette période. À la fin, le skin d'avant revient. Réglage « Skins de saison automatiques » dans Apparence.
 - **Limites :** la date est celle du PC. Ajouter un skin ou changer une date demande une nouvelle version du launcher.
 

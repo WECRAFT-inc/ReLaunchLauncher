@@ -1,0 +1,273 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "printemps-en-fleurs",
+  "name": "Printemps en fleurs",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "Les cerisiers sont en fleurs, la rivière coule sous le pont et le phénix s'envole en pétales.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#ff9dbd",
+    "acc2": "#ffd3e0",
+    "accDeep": "#b23f74",
+    "spark": "#a9e07f",
+    "night": "#1c2744",
+    "ink": "#fbf6ec",
+    "inkSoft": "#f4f1fb",
+    "inkFaint": "#dfdcf0",
+    "line": "rgba(255,221,232,.17)",
+    "card": "rgba(28,32,62,.74)"
+  },
+  "background": {
+    "color": "#8181b4",
+    "gradient": "linear-gradient(180deg, #33407a, #8181b4)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "phenix"
+      },
+      {
+        "image": "img/decor.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/papillons.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "papillons"
+      },
+      {
+        "image": "img/petales-loin.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.85,
+        "animation": "petales-loin"
+      },
+      {
+        "image": "img/petales-pres.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.95,
+        "animation": "petales-pres"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/motif.png",
+    "patternOpacity": 0.24,
+    "background": "linear-gradient(180deg, rgba(172,72,116,.94), rgba(92,38,78,.96))",
+    "border": "rgba(255,221,232,.40)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(255,221,232,.25)",
+    "glow": "#ff9dbd",
+    "background": "rgba(28,32,62,.82)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #ffc2d6, #f27ba6)",
+    "text": "#4a1230",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "slide",
+    "durationMs": 340
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "Les bourgeons s'ouvrent, en route !",
+    "animation": "braise"
+  },
+  "animations": {
+    "phenix": {
+      "durationMs": 6500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.42,
+          "transform": "translateY(2px)"
+        },
+        {
+          "opacity": 0.72,
+          "transform": "translateY(-3px)"
+        }
+      ]
+    },
+    "papillons": {
+      "durationMs": 3800,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "translate(-0.6%, 0.5%)"
+        },
+        {
+          "transform": "translate(0.2%, -0.6%)",
+          "offset": 0.5
+        },
+        {
+          "transform": "translate(0.8%, 0.3%)"
+        }
+      ]
+    },
+    "petales-loin": {
+      "durationMs": 30000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.2) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.2) translate(11.3px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.2) translate(16.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.2) translate(11.3px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.2) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.2) translate(-11.3px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.2) translate(-16.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.2) translate(-11.3px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.2) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "petales-pres": {
+      "durationMs": 18000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.6) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.6) translate(18.4px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.6) translate(26.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.6) translate(18.4px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.6) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.6) translate(-18.4px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.6) translate(-26.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.6) translate(-18.4px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.6) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(172,72,116,.60), rgba(92,38,78,.68))"
+      },
+      "cardBackground": "rgba(28,32,62,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(172,72,116,.98), rgba(92,38,78,.99))"
+      },
+      "cardBackground": "rgba(28,32,62,.92)"
+    }
+  },
+  "sound": {
+    "music": [
+      {
+        "file": "son/1-le-printemps.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-au-matin.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-menuet.ogg",
+        "volume": 0.85
+      }
+    ],
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
+    }
+  }
+}
