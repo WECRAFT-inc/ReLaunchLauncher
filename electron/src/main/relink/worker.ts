@@ -526,7 +526,7 @@ export class RelinkClient {
       const type = (res.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
       if (!/^image\/(png|jpe?g|webp|gif)$/.test(type)) return null;
       const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length > 4 * 1024 * 1024) return null; // bannière anormalement lourde : refusée plutôt que transmise telle quelle
+      if (buf.length > 6 * 1024 * 1024) return null; // même limite que le panel ; bannière anormalement lourde : refusée plutôt que transmise telle quelle
       return `data:${type};base64,${buf.toString("base64")}`;
     } catch {
       return null;

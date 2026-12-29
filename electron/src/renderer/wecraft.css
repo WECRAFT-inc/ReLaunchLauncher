@@ -529,8 +529,9 @@ body.tb-off .app { height: 100vh !important; }
 .qev { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); margin-bottom: 10px; scroll-margin-top: 16px; }
 .qev > b { display: block; font-size: 14px; margin-bottom: 4px; }
 .qev.focus { border-color: color-mix(in srgb, var(--acc) 55%, var(--line)); }
-.cal:has(> .btn) { grid-template-columns: 52px minmax(0,1fr) auto; }
-.cal > .btn svg { width: 14px; height: 14px; }
+.cal:has(> .cal-acts) { grid-template-columns: 52px minmax(0,1fr) auto; }
+.cal-acts { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.cal-acts .btn svg { width: 14px; height: 14px; }
 /* Accueil : avec un bandeau (maintenance, version), l'accueil occupe la hauteur restante au lieu de déborder */
 .main:has(> #v-home:not([hidden])) { display: flex; flex-direction: column; }
 .main:has(> #v-home:not([hidden])) > #v-home { flex: 1 1 auto; min-height: 0; }
@@ -854,6 +855,14 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .gr-code { justify-content: flex-start; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; }
 .gr-code input { width: 170px; }
 .pf-grade { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; font-weight: 600; }
+/* Fondateur : vrai logo (lissé) et pastille dorée, avec un reflet toutes les 5 secondes */
+.gr-img.gr-founder { image-rendering: auto; }
+.pf-grade.founder { position: relative; isolation: isolate; width: fit-content; overflow: hidden; padding: 4px 14px 4px 7px; border-radius: 999px; color: #2a1903; font-weight: 800; background: linear-gradient(180deg, #fff1bd, #ffd35f 45%, #d8942a); border: 1px solid #ffe9a0; box-shadow: 0 0 18px rgba(255, 200, 90, .38); }
+.pf-grade.founder::after { content: ""; z-index: -1; position: absolute; inset: -2px auto -2px 0; width: 46px; pointer-events: none; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .92) 50%, transparent); transform: translateX(-60px) skewX(-18deg); animation: gr-shine 5s ease-in-out infinite; }
+@keyframes gr-shine { 0%, 62% { transform: translateX(-60px) skewX(-18deg); } 88%, 100% { transform: translateX(260px) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .pf-grade.founder::after { display: none; } }
+.reduce-motion .pf-grade.founder::after { display: none; }
+.gr-card.founder { border-color: rgba(255, 208, 90, .5); }
 .fr-who b .gr-img, .frp-head .gr-img { display: inline-block; vertical-align: -4px; margin-left: 5px; }
 
 /* ── Boutique (Shop.tsx) ── */
@@ -883,3 +892,73 @@ body.wc-dragging, body.wc-dragging * { cursor: grabbing !important; }
 .shp-qty { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .shp-qty span { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; }
 .shp-qty output { min-width: 28px; text-align: center; }
+
+/* ── Cadeaux de l'équipe ─────────────────────────────────────────────── */
+/* Cadeau : une lettre cachetée. Tout ce qui bouge est placé par giftScene.ts ; ici, les matières et la mise en page. */
+.gift-ov { z-index: 60; overflow: hidden; background: radial-gradient(ellipse at 50% 46%, rgba(30,21,18,.95), rgba(9,7,9,.97) 58%, rgba(3,3,5,.985)); }
+.g-pool { position: absolute; inset: 0; pointer-events: none; opacity: .5; background: radial-gradient(ellipse 46% 52% at 50% 47%, color-mix(in srgb, var(--g2) 26%, rgba(255,186,120,.3)), transparent); }
+.gift-dust { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gift-stage { position: relative; width: min(100%, 76vh, 540px); aspect-ratio: 1200 / 852; perspective: 1500px; }
+.gift.opening .gift-stage { z-index: 2; }
+.g-world, .g-env, .g-card, .g-flap, .g-seal, .g-shard { transform-style: preserve-3d; }
+.g-world, .g-env, .g-card { position: absolute; inset: 0; }
+.gift-stage i { position: absolute; inset: 0; background-size: 100% 100%; }
+.g-shadow { position: absolute; left: 6%; right: 6%; bottom: -9%; height: 16%; border-radius: 50%; background: #000; filter: blur(22px); opacity: .75; }
+.g-back { background-image: url("assets/cadeau/lettre/lettre-fond.webp"); }
+.gift-stage .g-light { inset: -70% -6% 30%; transform: translateZ(2px); opacity: 0; background: radial-gradient(ellipse 48% 58% at 50% 76%, rgba(255,240,205,.95), color-mix(in srgb, var(--g2) 28%, rgba(255,172,84,.6)) 36%, rgba(255,140,60,.14) 68%, transparent); }
+.g-front { position: absolute; inset: 0; transform: translateZ(5px); background: url("assets/cadeau/lettre/lettre-devant.webp") 0 0 / 100% 100%; }
+.g-front span { position: absolute; left: 12%; right: 12%; bottom: 5.5%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: 400 clamp(17px, 3.4vh, 26px) Yellowtail, cursive; color: rgba(66,34,22,.82); transform: rotate(-1.5deg); }
+.g-flap { position: absolute; left: 0; right: 0; top: 0; height: 70.42%; transform: translateZ(7px); transform-origin: 50% 0; --dark: 0; }
+.g-flap i { backface-visibility: hidden; filter: brightness(calc(1 - var(--dark))); }
+.g-out { background-image: url("assets/cadeau/lettre/rabat-dehors.webp"); }
+.gift.closed .g-flap, .gift.opening .g-flap { will-change: transform; }
+.g-in { background-image: url("assets/cadeau/lettre/rabat-dedans.webp"); transform: rotateY(180deg); }
+.g-flap .g-out { filter: brightness(calc(1 - var(--dark))) drop-shadow(0 4px 5px rgba(40,20,8,.42)); }
+.g-seal { position: absolute; left: 50%; top: 63%; width: 31%; aspect-ratio: 1; margin: -15.5% 0 0 -15.5%; transform: translateZ(9px); --heat: 0; }
+.g-wax { background-image: url("assets/cadeau/lettre/cire.webp"); filter: drop-shadow(1px 5px 5px rgba(45,14,6,.6)); }
+.g-cr1, .g-cr2 { opacity: 0; background: #fff3d6; -webkit-mask: url("assets/cadeau/lettre/fissure-1.webp") 0 0 / 100% 100%; mask: url("assets/cadeau/lettre/fissure-1.webp") 0 0 / 100% 100%; }
+.gift-stage .g-cr1, .gift-stage .g-cr2 { background: color-mix(in srgb, #2a0304 calc((1 - var(--heat)) * 100%), #ffe9bd); }
+.g-cr2 { -webkit-mask-image: url("assets/cadeau/lettre/fissure-2.webp"); mask-image: url("assets/cadeau/lettre/fissure-2.webp"); }
+.gift-stage .g-shard { visibility: hidden; background: url("assets/cadeau/lettre/cire-morceaux.webp") 0 0 / 400% 200%; }
+.g-card { visibility: hidden; --shine: 0; --gloss: 0; --sweep: 120; }
+.g-face { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; }
+.g-verso { background: url("assets/cadeau/lettre/dos-carte.webp") 0 0 / 100% 100%; box-shadow: 0 0 0 1px rgba(255,220,160,.16), 0 18px 40px rgba(0,0,0,.45); }
+.gift-stage .g-verso i { background: linear-gradient(105deg, #6b4a1c, #c9974a 18%, #fff2c4 26%, #b98336 36%, #7a5420 52%, #e3b767 66%, #fff6d5 73%, #a87430 84%, #6b4a1c) calc(var(--shine) * 1%) 0 / 300% 100%; -webkit-mask: url("assets/cadeau/lettre/dorure.webp") 0 0 / 100% 100%; mask: url("assets/cadeau/lettre/dorure.webp") 0 0 / 100% 100%; }
+.g-recto { transform: rotateY(180deg); box-shadow: 0 26px 60px rgba(0,0,0,.55); }
+.g-recto canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gift-stage .g-recto i { opacity: var(--gloss); background: linear-gradient(112deg, transparent 38%, rgba(255,255,255,.12) 44%, rgba(255,255,255,.55) 50%, rgba(255,255,255,.12) 56%, transparent 62%) calc(var(--sweep) * 1%) 0 / 300% 100%; }
+.gift-skip { background: none; border-color: transparent; color: var(--ink-soft); }
+.gift.opening .gift-head { opacity: 0; transition: opacity .45s; }
+.gift.shown .gift-head, .gift.shown .gift-msg, .gift.shown .gift-acts { animation: gift-up .55s ease-out both; }
+.gift.shown .gift-msg { animation-delay: .1s; }
+.gift.shown .gift-acts { animation-delay: .18s; }
+@keyframes gift-up { from { opacity: 0; transform: translateY(10px); } }
+.gift { position: relative; display: grid; justify-items: center; gap: 14px; width: min(560px, 100%); text-align: center; }
+.gift-snd { position: absolute; z-index: 1; top: 0; right: 0; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: var(--ink-soft); cursor: pointer; }
+.gift-snd:hover { background: rgba(255,255,255,.08); color: var(--ink); }
+.gift-snd svg { width: 20px; height: 20px; }
+.gift-head { padding: 0 44px; }
+.gift-head h3 { font-family: var(--f-display); font-weight: 900; font-size: clamp(20px, 3vw, 28px); line-height: 1.15; overflow-wrap: anywhere; }
+.gift-head p { margin-top: 6px; color: var(--ink-soft); font-size: 14px; }
+.gift-head b { color: var(--ink); }
+.gift-msg { min-height: 20px; max-width: 46ch; font-size: 14.5px; font-style: italic; color: var(--ink); overflow-wrap: anywhere; }
+.gift-acts { position: relative; display: flex; gap: 10px; justify-content: center; }
+.gift-acts .btn { min-width: 128px; justify-content: center; }
+.gift-n { color: var(--ink-soft); }
+
+/* Encarts et actualités : image entière en haut, texte dessous (jamais posé sur l'affiche), même hauteur pour tous. */
+.rl-car .cinner { align-items: stretch; }
+.ncard.pic, .ngrid .ncard.pic { height: auto; padding: 0; gap: 0; justify-content: flex-start; background: rgba(12,14,22,.94); }
+.ncard.pic::before { content: none; }
+.npic { position: relative; display: block; overflow: hidden; background: linear-gradient(135deg, var(--c1, #333), var(--c2, #111)); }
+.ncard.pic > .npic { flex: none; width: 100%; aspect-ratio: 16 / 7; }
+.npic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.npic img.npic-bg { inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(16px) brightness(.5); }
+.ncard.pic .ntxt { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; min-width: 0; }
+.ncard.pic .ntxt b, .ncard.pic .ntxt small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.nhero.has-img { align-items: center; }
+.nhero.has-img::before { background: rgba(6,7,12,.78); }
+.nhero.has-img .nhbody { flex: 1 1 50%; min-width: 0; }
+.nhero.has-img > .npic { order: 2; z-index: 2; flex: 0 1 46%; aspect-ratio: 16 / 9; margin: 22px 22px 22px 0; border-radius: 14px; }
+@media (max-width: 900px) { .nhero.has-img { flex-direction: column; align-items: stretch; } .nhero.has-img > .npic { order: 0; flex: none; margin: 16px 16px 0; } }
+.nitem .th img { width: 100%; height: 100%; object-fit: cover; }

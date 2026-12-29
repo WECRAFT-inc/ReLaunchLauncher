@@ -16,6 +16,7 @@ const RELINK_OPEN_PARTNER = "relink:open-partner";
 const RELINK_OPEN_CHANNEL = "relink:open-channel";
 const PLAYER_SET = "player:set";
 const RELINK_JOIN_SERVER = "relink:join-server";
+const RELINK_PLAY_EVENT = "relink:play-event";
 const MUSIC_STATE = "music:state";
 const MUSIC_CONTROL = "music:control";
 const MUSIC_CHOOSE = "music:choose";
@@ -86,6 +87,9 @@ const ACC_GRADES = "account:grades";
 const ACC_SHOP = "account:shop";
 const ACC_BUY_ITEM = "account:buy-item";
 const ACC_EQUIP_GRADE = "account:equip-grade";
+const ACC_GIFTS = "account:gifts";
+const ACC_GIFT_SOUND = "account:gift-sound";
+const ACC_GIFT_OPEN = "account:gift-open";
 const STATS_GET = "stats:get";
 const ACC_PLAYER_SKIN = "account:player-skin";
 const SHARE_COPY = "share:copy";
@@ -212,6 +216,9 @@ setPlayer: (req: { channel: string | null; rect: { x: number; y: number; width: 
 
 joinServer: (id: string) =>
   ipcRenderer.invoke(RELINK_JOIN_SERVER, id),
+
+playEvent: (id: string) =>
+  ipcRenderer.invoke(RELINK_PLAY_EVENT, String(id)),
 }),
   microsoft: Object.freeze({
     state: () => ipcRenderer.invoke(MS_STATE),
@@ -262,6 +269,9 @@ joinServer: (id: string) =>
     shop: () => ipcRenderer.invoke(ACC_SHOP),
     buyItem: (id: number, quantity: number, total: number) => ipcRenderer.invoke(ACC_BUY_ITEM, Number(id), Number(quantity), Number(total)),
     equipGrade: (id: string | null) => ipcRenderer.invoke(ACC_EQUIP_GRADE, id),
+    gifts: () => ipcRenderer.invoke(ACC_GIFTS),
+    openGift: (id: string) => ipcRenderer.invoke(ACC_GIFT_OPEN, String(id)),
+    giftSound: (name: string) => ipcRenderer.invoke(ACC_GIFT_SOUND, name) as Promise<Uint8Array | null>,
     streakShare: (share: boolean) => ipcRenderer.invoke(ACC_STREAK_SHARE, share === true),
     playStats: () => ipcRenderer.invoke(STATS_GET),
     playerSkin: (name: string) => ipcRenderer.invoke(ACC_PLAYER_SKIN, String(name)),

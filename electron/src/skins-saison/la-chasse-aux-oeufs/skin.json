@@ -1,0 +1,290 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "la-chasse-aux-oeufs",
+  "name": "La chasse aux œufs",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "Les cloches sont de retour ! Œufs géants, lapins et poussins dans un village tout en fleurs.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#ffd65a",
+    "acc2": "#fff0b8",
+    "accDeep": "#7a5ad0",
+    "spark": "#7fe0b4",
+    "night": "#1c2f56",
+    "ink": "#fbf6ec",
+    "inkSoft": "#f3f6fc",
+    "inkFaint": "#dde7f5",
+    "line": "rgba(255,240,190,.17)",
+    "card": "rgba(26,42,78,.74)"
+  },
+  "background": {
+    "color": "#3a72b8",
+    "gradient": "linear-gradient(180deg, #1b3c7c, #3a72b8)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "phenix"
+      },
+      {
+        "image": "img/cloche-b.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "cloche-b"
+      },
+      {
+        "image": "img/village.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/cloche-a.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "cloche-a"
+      },
+      {
+        "image": "img/pollen-loin.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.8,
+        "animation": "pollen-loin"
+      },
+      {
+        "image": "img/pollen-pres.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.9,
+        "animation": "pollen-pres"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/motif.png",
+    "patternOpacity": 0.24,
+    "background": "linear-gradient(180deg, rgba(112,82,190,.94), rgba(58,44,122,.96))",
+    "border": "rgba(255,240,190,.40)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(255,240,190,.25)",
+    "glow": "#ffd65a",
+    "background": "rgba(26,42,78,.82)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #ffe27a, #ffb84a)",
+    "text": "#4a2a10",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "slide",
+    "durationMs": 340
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "Panier prêt ? La chasse est ouverte !",
+    "animation": "braise"
+  },
+  "animations": {
+    "phenix": {
+      "durationMs": 7000,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "translate(-0.5%, 2px)",
+          "opacity": 0.42
+        },
+        {
+          "transform": "translate(0.5%, -4px)",
+          "opacity": 0.7
+        }
+      ]
+    },
+    "cloche-a": {
+      "durationMs": 3400,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "translate(-1%, 1.6%) rotate(-1.2deg)"
+        },
+        {
+          "transform": "translate(1.2%, -1.4%) rotate(1.2deg)"
+        }
+      ]
+    },
+    "cloche-b": {
+      "durationMs": 4100,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "translate(1%, -1.2%) rotate(1deg)"
+        },
+        {
+          "transform": "translate(-1%, 1.6%) rotate(-1deg)"
+        }
+      ]
+    },
+    "pollen-loin": {
+      "durationMs": 38000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.2) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.2) translate(12.7px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.2) translate(18.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.2) translate(12.7px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.2) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.2) translate(-12.7px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.2) translate(-18.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.2) translate(-12.7px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.2) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "pollen-pres": {
+      "durationMs": 24000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.6) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.6) translate(19.8px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.6) translate(28.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.6) translate(19.8px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.6) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.6) translate(-19.8px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.6) translate(-28.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.6) translate(-19.8px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.6) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(112,82,190,.60), rgba(58,44,122,.68))"
+      },
+      "cardBackground": "rgba(26,42,78,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(112,82,190,.98), rgba(58,44,122,.99))"
+      },
+      "cardBackground": "rgba(26,42,78,.92)"
+    }
+  },
+  "sound": {
+    "music": [
+      {
+        "file": "son/1-jesus-que-ma-joie.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-frere-jacques.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-la-chasse-aux-oeufs.ogg",
+        "volume": 0.85
+      }
+    ],
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
+    }
+  }
+}

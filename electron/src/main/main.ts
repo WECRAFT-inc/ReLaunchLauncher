@@ -8,7 +8,7 @@ import { open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { ModpackEditInfo, ModpackJob, ModpackSearch, ModpackStartResult, PackRowView, UpdateCheck, UpdateStatus } from "../shared/api";
-import type { LoaderVersionList } from "../shared/api";
+import type { LoaderVersionList, RelinkJoinResult } from "../shared/api";
 import type { AccountState, AppInfo, DeleteResult, InstanceList, InvalidFileNotice, LaunchStartResult, LaunchStatus, SettingResult, SkinResult } from "../shared/api";
 import { CHANNELS } from "../shared/channels";
 import { cleanMusicSettings, Settings } from "./config";
@@ -36,6 +36,9 @@ import { FriendsPresence, type PresenceGame } from "./relink/friendsPresence";
 import { SkinHeads } from "./relink/heads";
 import { PlayStats, type StatGame } from "./stats/playStats";
 import { readInstalledPack } from "./modpacks/relaunchPack";
+import { playTarget } from "./events/playTarget";
+import { writeServer } from "./events/serversDat";
+import { eventMenuPlan, syncEventMenu } from "./launch/eventMenu";
 import { fetchBytes } from "./net/download";
 import { LinkStore, safeExternalUrl } from "./links";
 import { appLogger, logSources, readLogs, redact, type AppLogger } from "./logs/logs";
@@ -89,6 +92,8 @@ async function shellOpenTarget(target: string): Promise<void> {
 }
 
 const RENDERER_ROOT = path.join(__dirname, "..", "renderer");
+/** Seuls sons de cadeau lisibles par l'interface (assets/cadeau/sons). */
+const GIFT_SOUNDS = new Set(["arrive", "open", "reveal", "reveal-big", "reveal-eclats", "equip"]);
 const PRELOAD = path.join(__dirname, "..", "preload", "preload.js");
 
 let mainWindow: BrowserWindow | null = null;
@@ -972,6 +977,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
       const target = instances.target(v.id);
       const rp = target ? await readInstalledPack(target.folder, host).catch(() => null) : null;
       if (rp?.plan.id && !out.has(`pack:${rp.plan.id}`)) out.set(`pack:${rp.plan.id}`, v.id);
+      if (rp?.plan.event && !out.has(`event:${rp.plan.event}`)) out.set(`event:${rp.plan.event}`, v.id);
     }
     return out;
   };
@@ -1062,25 +1068,35 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     pendingJoin = { instanceId, address, until: Date.now() + 120_000 };
     return { ok: true, instanceId, address, friend: friend.pseudo };
   });
-  handle(CHANNELS.relinkJoinServer, async (serverId) => {
+  /**
+   * « Jouer » (event) et « Rejoindre » (serveur) : un seul clic. Le modpack annoncé par le Worker est d'abord installé
+   * ou mis à jour (l'interface suit l'installation puis refait l'appel) ; ensuite l'instance est donnée à lancer,
+   * avec connexion automatique au serveur. Identifiants et adresses viennent du catalogue, jamais de l'interface.
+   */
+  const preparePlay = async (what: { server?: string; event?: string }): Promise<RelinkJoinResult> => {
     const bad = (message: string) => ({ ok: false as const, message });
-    if (!relink || typeof serverId !== "string" || !/^[\w.:-]{1,100}$/.test(serverId)) return bad("Serveur invalide.");
-    const data = (await relink.cached()).data;
-    const srv = data?.servers.find((s) => s.id === serverId);
-    if (!srv) return bad("Ce serveur n'est plus dans le catalogue ReLaunch.");
-    if (srv.state === "maintenance") return bad("Ce serveur est en maintenance.");
-    if (srv.state === "offline") return bad("Ce serveur est hors ligne pour le moment.");
-    const a = parseServerAddress(srv.host);
-    if (!a) return bad("Ce serveur n'a pas d'adresse valide.");
-    if (!srv.event && !srv.pack) return bad("Ce serveur n'a ni event ni modpack associé : rejoins-le à la main depuis Minecraft.");
-    // instance locale du serveur : son event d'abord, sinon son modpack (jamais une adresse donnée par l'interface)
-    const keys = await localGameKeys();
-    const instanceId = (srv.event ? keys.get(`event:${srv.event}`) : undefined) ?? (srv.pack ? keys.get(`pack:${srv.pack}`) : undefined);
-    if (!instanceId) return bad(srv.event ? "Tu n'as pas l'event de ce serveur : installe-le d'abord depuis l'onglet ReLink." : "Tu n'as pas le modpack de ce serveur : installe-le d'abord (onglet Modpacks ReLaunch).");
-    const address = a.port === 25565 ? a.host : `${a.host}:${a.port}`;
-    pendingJoin = { instanceId, address, until: Date.now() + 120_000 };
-    return { ok: true as const, instanceId, address, server: srv.name };
-  });
+    const data = relink ? (await relink.cached()).data : null;
+    if (!data || !modpacks) return bad("Catalogue ReLaunch indisponible : vérifie ta connexion.");
+    const t = playTarget(data, what);
+    if (!t) return bad(what.event ? "Cet event n'est plus dans le catalogue ReLaunch." : "Ce serveur n'est plus dans le catalogue ReLaunch.");
+    const closed = t.server?.state === "maintenance" ? `« ${t.name} » est en maintenance.` : t.server?.state === "offline" ? `Le serveur de « ${t.name} » n'est pas encore ouvert.` : null;
+    if (closed && what.server) return bad(closed);
+    const pack = t.pack;
+    if (!pack?.latest) return bad(`Le modpack de « ${t.name} » n'est pas encore publié.`);
+    const have = (await modpacks.officialInstalled()).find((o) => o.packId === pack.id);
+    if (have?.version !== pack.latest.version) {
+      const r = launcher?.busy() ? ({ ok: false, reason: "busy" } as const) : modpacks.installOfficial(pack);
+      return r.ok ? { ok: true, install: true, job: r.job } : bad("Une installation ou un lancement est déjà en cours.");
+    }
+    const instanceId = (await localGameKeys()).get(`pack:${pack.id}`);
+    if (!instanceId) return bad("Instance de l'event introuvable : relance ReLaunch puis réessaie.");
+    if (closed) return bad(`${closed} Le modpack est prêt.`);
+    pendingJoin = { instanceId, address: t.address, until: Date.now() + 120_000 };
+    return { ok: true, install: false, instanceId, address: t.address, server: t.name };
+  };
+  const catalogId = (v: unknown): v is string => typeof v === "string" && /^[\w.:-]{1,100}$/.test(v);
+  handle(CHANNELS.relinkJoinServer, async (id) => (catalogId(id) ? preparePlay({ server: id }) : { ok: false as const, message: "Serveur invalide." }));
+  handle(CHANNELS.relinkPlayEvent, async (id) => (catalogId(id) ? preparePlay({ event: id }) : { ok: false as const, message: "Event invalide." }));
   handle(CHANNELS.accountState, async () => (account ? account.state() : noAccount));
   handle(CHANNELS.accountLogin, async () => {
     if (!account) return noAccount;
@@ -1186,6 +1202,12 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     return uuid ? heads.forUuid(uuid) : null;
   });
   handle(CHANNELS.accountGrades, async () => (account ? account.grades() : { ok: false, error: "Compte ReLink indisponible.", grades: [], equipped: null }));
+  handle(CHANNELS.accountGifts, async () => (account ? account.gifts() : []));
+  handle(CHANNELS.accountGiftSound, async (name) => (typeof name === "string" && GIFT_SOUNDS.has(name) ? readFile(path.join(RENDERER_ROOT, "assets", "cadeau", "sons", `${name}.ogg`)).catch(() => null) : null));
+  handle(CHANNELS.accountGiftOpen, async (id) => {
+    if (!account || typeof id !== "string") return false;
+    return account.openGift(id).then(() => true, () => false);
+  });
   handle(CHANNELS.accountEquipGrade, async (id) => {
     if (!account || (id !== null && typeof id !== "string")) return { ok: false, message: "Indisponible." };
     try {
@@ -1526,8 +1548,12 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
       return { ok: false, reason: e instanceof PackIntegrityError ? "pack-integrity" : "pack" };
     }
     // event qui exige le compte Microsoft connecté dans ReLaunch (réglé par event dans le panneau)
-    const evId = fix?.event ?? null;
-    const ev = evId && relink ? ((await relink.cached()).data?.events ?? []).find((e) => e.id === evId) : undefined;
+    const catalog = relink ? (await relink.cached()).data : null;
+    const rpack = await readInstalledPack(inst.folder, new URL(WORKER_URL).host).catch(() => null);
+    // event du manifeste signé ; sinon celui que le panel relie à ce pack (mêmes règles de compte dans les deux cas)
+    const packEvent = rpack?.signed ? (rpack.plan.event ?? catalog?.events.find((e) => e.pack && e.pack === rpack.plan.id)?.id ?? null) : null;
+    const evId = fix ? packEvent : null;
+    const ev = evId ? catalog?.events.find((e) => e.id === evId) : undefined;
     const needMs = ev?.requireMicrosoft === true;
     // Aucune connexion exigée par ReLaunch. Le compte Minecraft officiel est toujours requis, mais vérifié par
     // Microsoft lui-même : connexion Microsoft dans ReLaunch (lancement direct) ou, sinon, le launcher officiel.
@@ -1565,6 +1591,21 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     if (pj) pendingJoin = null;
     const joinTo = offSes ? offJoin : ses && pj?.address ? pj.address : "";
     const fallback = !official && !ses;
+    // page « Multijoueur » : le serveur de l'event ou du modpack y est déjà, à la bonne adresse
+    // et, pour tout pack d'event, menu principal sans « Solo »
+    if (modpacks && rpack?.signed && (rpack.plan.locked || packEvent)) {
+      try {
+        const note = await syncEventMenu(inst.path, await eventMenuPlan(rpack.plan.mc, rpack.plan.loader, modpacks.api), modpacks.downloader);
+        if (note) void appLog?.info("Events", note);
+      } catch (e) {
+        void appLog?.warn("Events", `Menu sans Solo non installé : ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    const target = catalog && rpack?.signed ? (playTarget(catalog, { event: packEvent ?? "" }) ?? playTarget(catalog, { pack: rpack.plan.id })) : null;
+    const listed = offSes ? offJoin : target?.address;
+    if (target && listed) {
+      await writeServer(inst.path, { name: target.server?.name ?? target.name, ip: listed }).catch((e: unknown) => void appLog?.warn("Events", `Serveur non ajouté à la page Multijoueur : ${e instanceof Error ? e.message : String(e)}`));
+    }
     // skin ReLink en jeu : mod de skins compatible (instances moddées, hors event) ; un échec ne bloque pas
     if (modpacks && !(await readEventManifest(inst.folder))) {
       try {
@@ -1584,7 +1625,7 @@ handle(CHANNELS.relinkOpenChannel, async (channel) => {
     {
       // ce que les amis verront : event ou modpack ReLink (rejoignable), sinon « Minecraft <version> » sans nom d'instance
       const mcv = fix ? fix.mc : (inst.version ?? "");
-      const rp = await readInstalledPack(inst.folder, new URL(WORKER_URL).host).catch(() => null);
+      const rp = rpack;
       const safeId = (v: string | null | undefined): string | null => (typeof v === "string" && /^[\w.-]{1,64}$/.test(v) ? v : null);
       const info: PresenceGame = evId && safeId(evId) ? { kind: "event", id: evId, name: ev?.name ?? rp?.plan.name ?? "Event", mc: mcv } : safeId(rp?.plan.id) ? { kind: "pack", id: rp!.plan.id, name: rp!.plan.name, mc: mcv } : { kind: "instance", id: null, name: `Minecraft ${mcv}`.trim(), mc: mcv };
       gameCtx.set(gameKey(inst.path), info);

@@ -116,3 +116,84 @@ test("saison : de Noël au Nouvel An, un skin chasse l'autre", async () => {
     t.cleanup();
   }
 });
+
+test("saison : calendrier de l'année, les fêtes passent avant la saison", async () => {
+  const t = tempDir("saison");
+  try {
+    let now = at(2027, 1, 3);
+    const s = new SkinStore({ dataDir: t.dir, seasonalDir: DIR, now: () => now });
+    const first = async (m: number, d: number, y = 2027) => {
+      now = at(y, m, d);
+      return (await s.list())[0]?.key.replace("season-", "") ?? null;
+    };
+    for (const [m, d, want] of [
+      [3, 19, null], [3, 20, "printemps-en-fleurs"], [3, 25, "printemps-en-fleurs"], [3, 26, "la-chasse-aux-oeufs"], [3, 29, "la-chasse-aux-oeufs"], [3, 30, "printemps-en-fleurs"], [6, 20, "printemps-en-fleurs"],
+      [6, 21, "coucher-de-soleil"], [7, 12, "coucher-de-soleil"], [7, 13, "nuit-du-14-juillet"], [7, 15, "nuit-du-14-juillet"], [7, 16, "coucher-de-soleil"], [9, 22, "coucher-de-soleil"],
+      [9, 23, "foret-d-automne"], [10, 23, "foret-d-automne"], [10, 24, "le-manoir-hante"], [11, 1, "le-manoir-hante"], [11, 2, "foret-d-automne"], [11, 30, "foret-d-automne"], [12, 1, "noel-au-village"],
+    ] as const) assert.equal(await first(m, d), want, `${d}/${m}`);
+    assert.equal(await first(4, 16, 2028), "la-chasse-aux-oeufs"); // Pâques 2028
+    assert.equal(await first(3, 27, 2028), "printemps-en-fleurs");
+  } finally {
+    t.cleanup();
+  }
+});
+
+test("saison : après une fête, la saison en cours revient", async () => {
+  const t = tempDir("saison");
+  try {
+    let now = at(2027, 10, 1);
+    const s = new SkinStore({ dataDir: t.dir, seasonalDir: DIR, now: () => now });
+    const vague = { ...(await s.list())[0]!, key: "rl-grande-vague", source: "relink" as const };
+    delete (vague as { season?: unknown }).season;
+    let p: Record<string, unknown> = {};
+    const settle = async (d: Date, all = false) => {
+      now = d;
+      const l = all ? [...(await s.list()), vague] : await s.list();
+      let n = 0;
+      for (let q = seasonPatch(p, l); q; q = seasonPatch(p, l)) {
+        p = { ...p, ...q };
+        assert.ok(++n < 6, "boucle");
+      }
+      return p["lskin"];
+    };
+    // Classique : automne, Halloween, automne, Noël
+    assert.equal(await settle(at(2027, 10, 1)), "season-foret-d-automne");
+    assert.equal(await settle(at(2027, 10, 24)), "season-le-manoir-hante");
+    assert.equal(await settle(at(2027, 11, 2)), "season-foret-d-automne");
+    assert.equal(await settle(at(2027, 12, 1)), "season-noel-au-village");
+    // première ouverture pendant Halloween : l'automne prend la suite
+    p = {};
+    assert.equal(await settle(at(2027, 10, 30)), "season-le-manoir-hante");
+    assert.equal(await settle(at(2027, 11, 2)), "season-foret-d-automne");
+    // launcher fermé pendant toute la fin de la saison
+    p = {};
+    assert.equal(await settle(at(2027, 10, 30)), "season-le-manoir-hante");
+    assert.equal(await settle(at(2028, 1, 10)), null);
+    // Classique choisi pendant Halloween : ni l'automne ni Halloween ne reviennent
+    p = {};
+    await settle(at(2027, 10, 30));
+    p = { ...p, ...chooseSkin(p, "") };
+    assert.equal(await settle(at(2027, 10, 31)), null);
+    assert.equal(await settle(at(2027, 11, 2)), null);
+    // automne quitté pour le Classique : Halloween s'équipe, puis retour au Classique
+    p = {};
+    await settle(at(2027, 10, 1));
+    p = { ...p, ...chooseSkin(p, "") };
+    assert.equal(await settle(at(2027, 10, 24)), "season-le-manoir-hante");
+    assert.equal(await settle(at(2027, 11, 2)), null);
+    // skin personnalisé, automne choisi à la main : Halloween, automne, puis son skin
+    p = { lskin: "rl-grande-vague" };
+    assert.equal(await settle(at(2027, 10, 1), true), "rl-grande-vague");
+    p = { ...p, ...chooseSkin(p, "season-foret-d-automne") };
+    assert.equal(await settle(at(2027, 10, 24), true), "season-le-manoir-hante");
+    assert.equal(await settle(at(2027, 11, 2), true), "season-foret-d-automne");
+    assert.equal(await settle(at(2028, 1, 10), true), "rl-grande-vague");
+    // réglage automatique coupé pendant Halloween : retour au skin d'avant
+    p = {};
+    await settle(at(2027, 10, 30));
+    p = { ...p, lskinAuto: false };
+    assert.equal(await settle(at(2027, 11, 2)), null);
+  } finally {
+    t.cleanup();
+  }
+});

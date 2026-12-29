@@ -14,6 +14,7 @@ import { installMrpack } from "./mrpack";
 import { enforceLockedPack, exportRlpack, installRelaunchPack, planRelaunchPack, readInstalledPack, readRlpack, rlpackOverridesToZip, type RpPlan } from "./relaunchPack";
 import { CONTENT_DIRS, planContent } from "./projects";
 import { readEventManifest } from "../events/eventLock";
+import { eventMenuPlan, isEventMenuFile } from "../launch/eventMenu";
 import {
   applyModpackEdit,
   cleanSide,
@@ -343,6 +344,7 @@ export class ModpackService {
         await writeFile(file, data);
         return file;
       },
+      keepMod: async (plan, name) => isEventMenuFile(await eventMenuPlan(plan.mc, plan.loader, this.api), folder, name),
     });
   }
 

@@ -69,11 +69,12 @@ while ($true) {
       $p = Wait-Op ($s.TryGetMediaPropertiesAsync()) $propType
       if (-not $p -or -not $p.Thumbnail) { Out-Line @{ id = $rid; ok = $false; error = 'none' }; continue }
       $st = Wait-Op ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
-      if ($st.Size -gt 2097152) { Close-Obj $st; throw 'too-big' }
-      $n = [uint32]$st.Size
-      if ($n -eq 0) { Close-Obj $st; Out-Line @{ id = $rid; ok = $false; error = 'empty' }; continue }
+      # taille parfois illisible (System.__ComObject) : dans ce cas, le flux est lu jusqu'au bout
+      $n = [uint32]0; try { $n = [uint32]$st.Size } catch { }
+      if ($n -gt 6291456) { Close-Obj $st; throw 'too-big' }
       $bytes = $null
       try {
+        if ($n -eq 0) { throw 'size' }
         $rd = New-Object Windows.Storage.Streams.DataReader($st.GetInputStreamAt(0))
         $got = Wait-Op ($rd.LoadAsync($n)) ([uint32])
         $bytes = New-Object byte[] $got
@@ -86,6 +87,8 @@ while ($true) {
       }
       $ctype = [string]$st.ContentType
       Close-Obj $st
+      if ($bytes.Length -eq 0) { Out-Line @{ id = $rid; ok = $false; error = 'empty' }; continue }
+      if ($bytes.Length -gt 6291456) { throw 'too-big' }
       Out-Line @{ id = $rid; ok = $true; type = $ctype; data = [Convert]::ToBase64String($bytes) }
     } elseif (@('play', 'pause', 'toggle', 'next', 'prev') -contains $cmd) {
       $s = Find-Session $arg; if (-not $s) { throw 'session' }
@@ -205,8 +208,8 @@ export function thumbUrl(r: Record<string, unknown> | null): string | null {
   if (!r || r["ok"] !== true) return null;
   let type = typeof r["type"] === "string" ? r["type"].split(";")[0]!.trim().toLowerCase() : "";
   const data = typeof r["data"] === "string" ? r["data"] : "";
-  if (!data || data.length > 3_000_000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return null;
-  if (!/^image\/(png|jpe?g|webp|bmp)$/.test(type)) {
+  if (!data || data.length > 8_400_000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return null;
+  if (!/^image\/(png|jpe?g|webp|bmp|gif)$/.test(type)) {
     // type absent ou générique (« application/octet-stream ») : reconnu d'après les premiers octets
     const head = Buffer.from(data.slice(0, 24), "base64");
     if (head[0] === 0xff && head[1] === 0xd8) type = "image/jpeg";
@@ -313,7 +316,7 @@ export class MusicBridge {
       };
       child.stdout?.on("data", (b) => {
         this.buf += typeof b === "string" ? b : b.toString("utf8");
-        if (this.buf.length > 8 * 1024 * 1024) this.buf = ""; // réponse anormale : ignorée
+        if (this.buf.length > 12 * 1024 * 1024) this.buf = ""; // réponse anormale : ignorée
         let i: number;
         while ((i = this.buf.indexOf("\n")) >= 0) {
           const line = this.buf.slice(0, i).trim();
@@ -398,7 +401,10 @@ export class MusicBridge {
   /** Pochette (data:) : gardée par morceau ; un échec est retenté après quelques secondes (Spotify la fournit parfois en retard). */
   private thumbFail = new Map<string, number>();
   private async thumbFor(s: MusicSession): Promise<string | null> {
-    if (!s.hasThumb) return null;
+    if (!s.hasThumb) {
+      this.thumbWhy(`${s.app} n'en donne pas pour ce morceau`);
+      return null;
+    }
     const key = `${s.id}\n${s.title}\n${s.artist}\n${s.album}`;
     const ok = this.thumbs.get(key);
     if (ok) return ok;
@@ -414,12 +420,16 @@ export class MusicBridge {
     } else {
       this.thumbFail.set(key, Date.now());
       const why = r ? String(r["error"] ?? r["type"] ?? "format") : "pas de réponse";
-      if (why !== this.lastThumbErr) this.d.log?.(`Musique : pochette indisponible (${why}).`);
-      this.lastThumbErr = why;
+      this.thumbWhy(`${s.app} : ${why}`);
     }
     return url;
   }
   private lastThumbErr = "";
+  /** Raison notée dans le journal, une seule fois tant qu'elle ne change pas. */
+  private thumbWhy(why: string): void {
+    if (why !== this.lastThumbErr) this.d.log?.(`Musique : pochette indisponible (${why}).`);
+    this.lastThumbErr = why;
+  }
 
   /** État courant : sessions ouvertes et morceau de la session pilotée (avec sa pochette). */
   async state(): Promise<MusicState> {

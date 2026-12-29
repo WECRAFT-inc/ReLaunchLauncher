@@ -302,6 +302,8 @@ export interface EnforceInput {
   verifyManifest: (plan: RpPlan, manifestText: string, sig: string | null) => Promise<string | null>;
   /** Archive overrides officielle (empreinte du manifeste signé vérifiée), ou null si introuvable. */
   overridesZip: (plan: RpPlan) => Promise<string | null>;
+  /** Mod ajouté par ReLaunch lui-même (menu sans Solo), à garder : décidé sur son empreinte, pas sur son nom. */
+  keepMod?: (plan: RpPlan, name: string) => Promise<boolean>;
 }
 
 const sha256File = async (file: string): Promise<string | null> => {
@@ -392,6 +394,7 @@ export async function enforceLockedPack(folder: string, x: EnforceInput): Promis
       if (!st) continue;
       // mods : seuls les fichiers comptent (les loaders ne lisent pas les sous-dossiers) ; packs : fichiers et dossiers
       if (dir === "mods" && !st.isFile()) continue;
+      if (dir === "mods" && x.keepMod && (await x.keepMod(plan, name).catch(() => false))) continue;
       await x.trash(file);
       removed.push(rel);
     }

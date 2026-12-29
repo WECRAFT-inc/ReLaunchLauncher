@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { ShaderPrefsView } from "../../shared/api";
 import type { RelinkSkin } from "../../shared/api";
 import { allSkins, inCatalog } from "./shopRules";
+import { carouselOf } from "./carousel";
 import { useApp } from "./ctx";
 import { BASE_THEMES, cleanRotation, ROT_FADES, ROT_INTERVALS, THEME_COLORS, THEME_NAMES, type BaseTheme } from "./theme";
 import { Ic } from "./Ic";
@@ -712,7 +713,7 @@ export function Settings() {
             <b>{t("Défilement automatique")}</b>
             <small>{t("Encarts et actu à la une · pause au survol")}</small>
           </span>
-          <button className="toggle" role="switch" aria-checked={tf(car.auto)} data-act="carAuto" aria-label={t("Défilement automatique")}></button>
+          <button className="toggle" role="switch" aria-checked={tf(carouselOf(app.relink?.data?.carousel, car.auto).auto)} data-act="carAuto" aria-label={t("Défilement automatique")}></button>
         </div>
         <div className="grp" style={{ marginTop: "6px" }}>
           <h3>{t("Démarrage")}</h3>
@@ -1387,6 +1388,13 @@ function SkinsGroup() {
           })}
       </div>
       <SkinSoundRows />
+      <div className="setrow">
+        <span>
+          <b>{t("Son des cadeaux")}</b>
+          <small>{t("Quand tu reçois et ouvres un cadeau")}</small>
+        </span>
+        <button className="toggle" role="switch" aria-checked={tf(pref["giftSnd"] !== false)} onClick={() => editPref((p) => (p["giftSnd"] = p["giftSnd"] === false))} aria-label={t("Son des cadeaux")}></button>
+      </div>
       <div className="setrow">
         <span>
           <b>{t("Skins de saison automatiques")}</b>

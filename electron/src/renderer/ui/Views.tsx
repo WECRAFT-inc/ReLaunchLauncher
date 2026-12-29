@@ -67,9 +67,9 @@ export function homeBg(sel: Inst | undefined, fmt: ReturnType<typeof bgFmtOf>): 
 export const homeList = (l: Inst[]) => orderInstances(l).filter((x) => x.fav || isRecent(x) || x.ev);
 
 export function Home() {
-  const { inst: inst0, ui, setUi, pref, relink, car } = useApp();
+  const { inst: inst0, ui, setUi, pref, relink } = useApp();
   const inst = homeList(inst0);
-  const hasCar = car.on && !!((relink?.data?.cards.length ?? 0) + (relink?.data?.news.length ?? 0));
+  const hasCar = !!((relink?.data?.cards.length ?? 0) + (relink?.data?.news.length ?? 0));
   const sel = inst.find((x) => x.id === ui.sel) ?? inst[0];
   const bg = homeBg(sel, bgFmtOf(pref));
   const large = bg.url && bg.fmt === "large";

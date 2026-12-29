@@ -1,0 +1,368 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "nuit-du-14-juillet",
+  "name": "Nuit du 14 juillet",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "Paris en fête : feu d'artifice tricolore sur la Seine, bal sur la péniche et phénix bleu, blanc, rouge.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#8fb0ff",
+    "acc2": "#e2eaff",
+    "accDeep": "#c22a3c",
+    "spark": "#ff6673",
+    "night": "#0a1030",
+    "ink": "#fbf6ec",
+    "inkSoft": "#e2e6f5",
+    "inkFaint": "#b6bedb",
+    "line": "rgba(226,234,255,.17)",
+    "card": "rgba(14,20,50,.74)"
+  },
+  "background": {
+    "color": "#1e2f5e",
+    "gradient": "linear-gradient(180deg, #060a22, #1e2f5e)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "phenix"
+      },
+      {
+        "image": "img/feu-bleu.webp",
+        "size": "520px 520px",
+        "position": "center",
+        "opacity": 0,
+        "blend": "screen",
+        "animation": "feu-bleu"
+      },
+      {
+        "image": "img/feu-blanc.webp",
+        "size": "620px 620px",
+        "position": "center",
+        "opacity": 0,
+        "blend": "screen",
+        "animation": "feu-blanc"
+      },
+      {
+        "image": "img/feu-rouge.webp",
+        "size": "520px 520px",
+        "position": "center",
+        "opacity": 0,
+        "blend": "screen",
+        "animation": "feu-rouge"
+      },
+      {
+        "image": "img/paris.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/lumieres-a.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "clignote-a"
+      },
+      {
+        "image": "img/lumieres-b.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "clignote-b"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/motif.png",
+    "patternOpacity": 0.24,
+    "background": "linear-gradient(180deg, rgba(38,64,150,.94), rgba(140,28,48,.96))",
+    "border": "rgba(226,234,255,.40)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(226,234,255,.25)",
+    "glow": "#8fb0ff",
+    "background": "rgba(14,20,50,.82)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #ffffff, #dfe6fb)",
+    "text": "#16245c",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "zoom",
+    "durationMs": 340
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "La fusée est allumée… reculez !",
+    "animation": "braise"
+  },
+  "animations": {
+    "phenix": {
+      "durationMs": 6500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.62,
+          "transform": "translateY(2px)"
+        },
+        {
+          "opacity": 1,
+          "transform": "translateY(-3px)"
+        }
+      ]
+    },
+    "feu-bleu": {
+      "durationMs": 7400,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "delayMs": 0,
+      "keyframes": [
+        {
+          "offset": 0,
+          "transform": "translate(-30%, 14%) scale(0.02)",
+          "opacity": 0
+        },
+        {
+          "offset": 0.02,
+          "transform": "translate(-30%, 12%) scale(0.02)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.09,
+          "transform": "translate(-30%, -20%) scale(0.03)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.15,
+          "transform": "translate(-30%, -20%) scale(0.72)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.24,
+          "transform": "translate(-30%, -20%) scale(0.96)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.36,
+          "transform": "translate(-30%, -18%) scale(1.04)",
+          "opacity": 0.55
+        },
+        {
+          "offset": 0.46,
+          "transform": "translate(-30%, -15%) scale(1.06)",
+          "opacity": 0
+        },
+        {
+          "offset": 1,
+          "transform": "translate(-30%, -15%) scale(1.06)",
+          "opacity": 0
+        }
+      ]
+    },
+    "feu-blanc": {
+      "durationMs": 9000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "delayMs": 1500,
+      "keyframes": [
+        {
+          "offset": 0,
+          "transform": "translate(8%, 14%) scale(0.02)",
+          "opacity": 0
+        },
+        {
+          "offset": 0.02,
+          "transform": "translate(8%, 12%) scale(0.02)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.09,
+          "transform": "translate(8%, -26%) scale(0.03)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.15,
+          "transform": "translate(8%, -26%) scale(0.72)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.24,
+          "transform": "translate(8%, -26%) scale(0.96)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.36,
+          "transform": "translate(8%, -24%) scale(1.04)",
+          "opacity": 0.55
+        },
+        {
+          "offset": 0.46,
+          "transform": "translate(8%, -21%) scale(1.06)",
+          "opacity": 0
+        },
+        {
+          "offset": 1,
+          "transform": "translate(8%, -21%) scale(1.06)",
+          "opacity": 0
+        }
+      ]
+    },
+    "feu-rouge": {
+      "durationMs": 8100,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "delayMs": 3100,
+      "keyframes": [
+        {
+          "offset": 0,
+          "transform": "translate(40%, 14%) scale(0.02)",
+          "opacity": 0
+        },
+        {
+          "offset": 0.02,
+          "transform": "translate(40%, 12%) scale(0.02)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.09,
+          "transform": "translate(40%, -20%) scale(0.03)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.15,
+          "transform": "translate(40%, -20%) scale(0.72)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.24,
+          "transform": "translate(40%, -20%) scale(0.96)",
+          "opacity": 1
+        },
+        {
+          "offset": 0.36,
+          "transform": "translate(40%, -18%) scale(1.04)",
+          "opacity": 0.55
+        },
+        {
+          "offset": 0.46,
+          "transform": "translate(40%, -15%) scale(1.06)",
+          "opacity": 0
+        },
+        {
+          "offset": 1,
+          "transform": "translate(40%, -15%) scale(1.06)",
+          "opacity": 0
+        }
+      ]
+    },
+    "clignote-a": {
+      "durationMs": 1500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 1
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.35
+        },
+        {
+          "opacity": 0.12
+        }
+      ]
+    },
+    "clignote-b": {
+      "durationMs": 1500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.12
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.65
+        },
+        {
+          "opacity": 1
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(38,64,150,.60), rgba(140,28,48,.68))"
+      },
+      "cardBackground": "rgba(14,20,50,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(38,64,150,.98), rgba(140,28,48,.99))"
+      },
+      "cardBackground": "rgba(14,20,50,.92)"
+    }
+  },
+  "sound": {
+    "music": [
+      {
+        "file": "son/1-la-marseillaise.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-bal-musette.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-sur-le-pont-d-avignon.ogg",
+        "volume": 0.85
+      }
+    ],
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
+    }
+  }
+}

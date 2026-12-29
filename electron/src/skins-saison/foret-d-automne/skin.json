@@ -1,0 +1,272 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "foret-d-automne",
+  "name": "Forêt d'automne",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "Une cabane au bord du lac, un renard, un cerf et les feuilles rousses qui tombent autour du phénix.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#ffab4a",
+    "acc2": "#ffdc9c",
+    "accDeep": "#a6402a",
+    "spark": "#c9d16a",
+    "night": "#23172a",
+    "ink": "#fbf6ec",
+    "inkSoft": "#faeee8",
+    "inkFaint": "#ecd8d2",
+    "line": "rgba(255,220,168,.17)",
+    "card": "rgba(42,26,42,.74)"
+  },
+  "background": {
+    "color": "#9b6a80",
+    "gradient": "linear-gradient(180deg, #3b3560, #9b6a80)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "phenix"
+      },
+      {
+        "image": "img/foret.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/reflets.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "reflets"
+      },
+      {
+        "image": "img/feuilles-loin.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 0.9,
+        "animation": "feuilles-loin"
+      },
+      {
+        "image": "img/feuilles-pres.webp",
+        "size": "600px 300px",
+        "position": "center",
+        "repeat": true,
+        "opacity": 1,
+        "animation": "feuilles-pres"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/motif.png",
+    "patternOpacity": 0.24,
+    "background": "linear-gradient(180deg, rgba(148,66,38,.94), rgba(74,32,34,.96))",
+    "border": "rgba(255,220,168,.40)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(255,220,168,.25)",
+    "glow": "#ffab4a",
+    "background": "rgba(42,26,42,.82)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #ffb347, #e2662c)",
+    "text": "#3a1414",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "slide",
+    "durationMs": 340
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "Écharpe nouée, on file en forêt !",
+    "animation": "braise"
+  },
+  "animations": {
+    "phenix": {
+      "durationMs": 6500,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.42,
+          "transform": "translateY(2px)"
+        },
+        {
+          "opacity": 0.72,
+          "transform": "translateY(-3px)"
+        }
+      ]
+    },
+    "reflets": {
+      "durationMs": 2600,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.2,
+          "transform": "translateX(-0.3%)"
+        },
+        {
+          "opacity": 0.95,
+          "transform": "translateX(0.3%)"
+        }
+      ]
+    },
+    "feuilles-loin": {
+      "durationMs": 27000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.2) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.2) translate(15.6px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.2) translate(22.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.2) translate(15.6px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.2) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.2) translate(-15.6px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.2) translate(-22.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.2) translate(-15.6px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.2) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "feuilles-pres": {
+      "durationMs": 16000,
+      "iterations": "infinite",
+      "direction": "normal",
+      "easing": "linear",
+      "keyframes": [
+        {
+          "offset": 0.0,
+          "transform": "scale(2.6) translate(0.0px, -150.0px)"
+        },
+        {
+          "offset": 0.125,
+          "transform": "scale(2.6) translate(25.5px, -112.5px)"
+        },
+        {
+          "offset": 0.25,
+          "transform": "scale(2.6) translate(36.0px, -75.0px)"
+        },
+        {
+          "offset": 0.375,
+          "transform": "scale(2.6) translate(25.5px, -37.5px)"
+        },
+        {
+          "offset": 0.5,
+          "transform": "scale(2.6) translate(0.0px, 0.0px)"
+        },
+        {
+          "offset": 0.625,
+          "transform": "scale(2.6) translate(-25.5px, 37.5px)"
+        },
+        {
+          "offset": 0.75,
+          "transform": "scale(2.6) translate(-36.0px, 75.0px)"
+        },
+        {
+          "offset": 0.875,
+          "transform": "scale(2.6) translate(-25.5px, 112.5px)"
+        },
+        {
+          "offset": 1.0,
+          "transform": "scale(2.6) translate(-0.0px, 150.0px)"
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(148,66,38,.60), rgba(74,32,34,.68))"
+      },
+      "cardBackground": "rgba(42,26,42,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(148,66,38,.98), rgba(74,32,34,.99))"
+      },
+      "cardBackground": "rgba(42,26,42,.92)"
+    }
+  },
+  "sound": {
+    "music": [
+      {
+        "file": "son/1-greensleeves.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-scarborough-fair.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-valse-des-feuilles.ogg",
+        "volume": 0.85
+      }
+    ],
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
+    }
+  }
+}

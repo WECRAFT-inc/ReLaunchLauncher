@@ -455,6 +455,8 @@ cardImage(bid: string): Promise<string | null>;
     setPlayer(req: { channel: string | null; rect: { x: number; y: number; width: number; height: number } | null }): Promise<boolean>;
     /** Prépare « Rejoindre » un serveur du catalogue : instance locale (event ou modpack du serveur) à lancer + adresse. */
     joinServer(id: string): Promise<RelinkJoinResult>;
+    /** « Jouer » sur un event : installe ou met à jour son modpack si besoin, sinon donne l'instance à lancer. */
+    playEvent(id: string): Promise<RelinkJoinResult>;
   };
   microsoft: {
     state(): Promise<MicrosoftState>;
@@ -525,6 +527,12 @@ cardImage(bid: string): Promise<string | null>;
     grades(): Promise<GradesState>;
     /** Grade affiché à côté du pseudo (null : aucun). */
     equipGrade(id: string | null): Promise<{ ok: boolean; message?: string }>;
+    /** Cadeaux de l'équipe pas encore ouverts (animation à la connexion). */
+    gifts(): Promise<Gift[]>;
+    /** Marque un cadeau comme ouvert : il ne sera plus montré. */
+    openGift(id: string): Promise<boolean>;
+    /** Son livré avec le launcher pour l'ouverture d'un cadeau (nom de la liste connue seulement). */
+    giftSound(name: string): Promise<Uint8Array | null>;
     streakShare(share: boolean): Promise<{ ok: boolean; message?: string }>;
     /** Statistiques de jeu (gardées sur ce PC). */
     playStats(): Promise<PlayStatsView>;
@@ -904,7 +912,9 @@ export interface FriendsState {
 }
 export type FriendsActionResult = { ok: true; state: FriendsState; message?: string } | { ok: false; message: string };
 export type RelinkJoinResult =
-  | { ok: true; /** Instance locale à lancer. */ instanceId: string; /** « domaine[:port] » du serveur. */ address: string | null; server: string }
+  | { ok: true; install: false; /** Instance locale à lancer. */ instanceId: string; /** « domaine[:port] » du serveur. */ address: string | null; server: string }
+  /** Modpack absent ou pas à jour : installation démarrée (suivie avec modpacks.status), puis refaire l'appel. */
+  | { ok: true; install: true; job: string }
   | { ok: false; message: string };
 export type FriendJoinResult =
   | { ok: true; /** Instance locale à lancer. */ instanceId: string; /** Serveur de l'event ou du modpack (« domaine[:port] »), ou null. */ address: string | null; friend: string }
@@ -1011,6 +1021,21 @@ export interface Grade extends GradeBadge {
   progress: { value: number; goal: number; unit: "seconds" | "days" } | null;
   /** Date d'obtention ; null si pas encore obtenu. */
   earnedAt: string | null;
+}
+/** Cadeau offert depuis le panel admin. Le joueur le possède déjà : l'ouvrir ne fait que le montrer. */
+export interface Gift {
+  id: string;
+  kind: "skin" | "grade" | "eclats" | "shop" | "cosmetic";
+  /** Identifiant du skin, du grade ou de l'article. */
+  ref: string;
+  name: string;
+  /** Catégorie de l'article, ou rareté du cosmétique. */
+  detail: string;
+  amount: number;
+  from: string;
+  message: string;
+  /** Image du grade (PNG en data:). */
+  image: string | null;
 }
 export interface GradesState {
   ok: boolean;

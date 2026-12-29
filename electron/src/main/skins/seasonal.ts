@@ -16,10 +16,33 @@ export interface SeasonEntry {
   auto: boolean;
 }
 
-/** Calendrier des skins de saison. En cas de chevauchement, le premier de la liste s'applique. */
+/** Pâques change de date chaque année : du vendredi au lundi, à compléter après la dernière ligne. */
+const EASTER: readonly (readonly [from: string, to: string])[] = [
+  ["2027-03-26", "2027-03-29"],
+  ["2028-04-14", "2028-04-17"],
+  ["2029-03-30", "2029-04-02"],
+  ["2030-04-19", "2030-04-22"],
+  ["2031-04-11", "2031-04-14"],
+  ["2032-03-26", "2032-03-29"],
+  ["2033-04-15", "2033-04-18"],
+  ["2034-04-07", "2034-04-10"],
+  ["2035-03-23", "2035-03-26"],
+  ["2036-04-11", "2036-04-14"],
+];
+
+/**
+ * Calendrier des skins de saison. En cas de chevauchement, le premier de la liste s'applique : les fêtes passent
+ * donc avant la saison en cours, qui revient à la fin de la fête (voir ui/season.ts).
+ */
 export const SEASONS: readonly SeasonEntry[] = [
   { folder: "noel-au-village", from: "12-01", to: "12-30", auto: true },
   { folder: "nouvel-an-2027", from: "2026-12-31", to: "2027-01-02", auto: true },
+  ...EASTER.map(([from, to]) => ({ folder: "la-chasse-aux-oeufs", from, to, auto: true })),
+  { folder: "nuit-du-14-juillet", from: "07-13", to: "07-15", auto: true },
+  { folder: "le-manoir-hante", from: "10-24", to: "11-01", auto: true },
+  { folder: "printemps-en-fleurs", from: "03-20", to: "06-20", auto: true },
+  { folder: "coucher-de-soleil", from: "06-21", to: "09-22", auto: true },
+  { folder: "foret-d-automne", from: "09-23", to: "11-30", auto: true },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");

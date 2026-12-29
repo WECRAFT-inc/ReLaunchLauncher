@@ -1,0 +1,288 @@
+{
+  "format": "relaunch-skin",
+  "version": 1,
+  "id": "le-manoir-hante",
+  "name": "Le manoir hanté",
+  "author": "Équipe ReLaunch",
+  "skinVersion": "1.0.0",
+  "description": "Pleine lune sur le manoir : citrouilles qui vacillent, fantômes, chauves-souris et phénix spectral.",
+  "followsTheme": false,
+  "tokens": {
+    "acc": "#ff9a3c",
+    "acc2": "#ffd39a",
+    "accDeep": "#7a2fa0",
+    "spark": "#8dff9a",
+    "night": "#120a20",
+    "ink": "#fbf6ec",
+    "inkSoft": "#e6dcf0",
+    "inkFaint": "#bfaed4",
+    "line": "rgba(255,196,130,.17)",
+    "card": "rgba(26,16,42,.74)"
+  },
+  "background": {
+    "color": "#442055",
+    "gradient": "linear-gradient(180deg, #0a0616, #442055)",
+    "layers": [
+      {
+        "image": "img/ciel.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/phenix.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "phenix"
+      },
+      {
+        "image": "img/manoir.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1
+      },
+      {
+        "image": "img/lueurs-a.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "lueurs-a"
+      },
+      {
+        "image": "img/lueurs-b.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "blend": "screen",
+        "animation": "lueurs-b"
+      },
+      {
+        "image": "img/chauves-souris.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "chauves-souris"
+      },
+      {
+        "image": "img/fantomes.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "fantomes"
+      },
+      {
+        "image": "img/brume.webp",
+        "size": "cover",
+        "position": "center bottom",
+        "opacity": 1,
+        "animation": "brume"
+      }
+    ],
+    "overlay": "vignette"
+  },
+  "bars": {
+    "pattern": "img/motif.png",
+    "patternOpacity": 0.24,
+    "background": "linear-gradient(180deg, rgba(84,38,116,.94), rgba(36,18,58,.96))",
+    "border": "rgba(255,196,130,.40)",
+    "radius": 16
+  },
+  "frames": {
+    "radius": 14,
+    "border": "rgba(255,196,130,.25)",
+    "glow": "#ff9a3c",
+    "background": "rgba(26,16,42,.82)"
+  },
+  "playButton": {
+    "image": "img/bouton.png",
+    "background": "linear-gradient(180deg, #ffa545, #e8621c)",
+    "text": "#2a0f1e",
+    "radius": 14,
+    "animation": "braise"
+  },
+  "transition": {
+    "type": "fade",
+    "durationMs": 340
+  },
+  "launchScreen": {
+    "image": "img/lancement.webp",
+    "text": "La porte grince… tu entres ?",
+    "animation": "braise"
+  },
+  "animations": {
+    "phenix": {
+      "durationMs": 4200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.45,
+          "transform": "translateY(3px)"
+        },
+        {
+          "opacity": 0.8,
+          "offset": 0.4
+        },
+        {
+          "opacity": 0.6,
+          "offset": 0.6
+        },
+        {
+          "opacity": 1,
+          "transform": "translateY(-4px)"
+        }
+      ]
+    },
+    "lueurs-a": {
+      "durationMs": 1300,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 1
+        },
+        {
+          "opacity": 0.62,
+          "offset": 0.3
+        },
+        {
+          "opacity": 0.95,
+          "offset": 0.55
+        },
+        {
+          "opacity": 0.5
+        }
+      ]
+    },
+    "lueurs-b": {
+      "durationMs": 1700,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "opacity": 0.55
+        },
+        {
+          "opacity": 1,
+          "offset": 0.35
+        },
+        {
+          "opacity": 0.7,
+          "offset": 0.6
+        },
+        {
+          "opacity": 1
+        }
+      ]
+    },
+    "chauves-souris": {
+      "durationMs": 9000,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "translate(-3%, 1.5%)"
+        },
+        {
+          "transform": "translate(0%, -1.5%)",
+          "offset": 0.35
+        },
+        {
+          "transform": "translate(1.5%, 1%)",
+          "offset": 0.7
+        },
+        {
+          "transform": "translate(3.5%, -1%)"
+        }
+      ]
+    },
+    "fantomes": {
+      "durationMs": 5200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "translate(-0.8%, 1.2%)",
+          "opacity": 0.35
+        },
+        {
+          "transform": "translate(0.8%, -1.6%)",
+          "opacity": 0.95
+        }
+      ]
+    },
+    "brume": {
+      "durationMs": 24000,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "transform": "scaleX(1.12) translateX(-4%)",
+          "opacity": 0.7
+        },
+        {
+          "transform": "scaleX(1.12) translateX(4%)",
+          "opacity": 1
+        }
+      ]
+    },
+    "braise": {
+      "durationMs": 2200,
+      "iterations": "infinite",
+      "direction": "alternate",
+      "easing": "ease-in-out",
+      "keyframes": [
+        {
+          "filter": "brightness(1)"
+        },
+        {
+          "filter": "brightness(1.12)"
+        }
+      ]
+    }
+  },
+  "variants": {
+    "liquidGlass": {
+      "tokens": {},
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(84,38,116,.60), rgba(36,18,58,.68))"
+      },
+      "cardBackground": "rgba(26,16,42,.62)"
+    },
+    "mat": {
+      "bars": {
+        "background": "linear-gradient(180deg, rgba(84,38,116,.98), rgba(36,18,58,.99))"
+      },
+      "cardBackground": "rgba(26,16,42,.92)"
+    }
+  },
+  "sound": {
+    "music": [
+      {
+        "file": "son/1-l-antre-du-roi.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/2-toccata.ogg",
+        "volume": 0.85
+      },
+      {
+        "file": "son/3-valse-des-fantomes.ogg",
+        "volume": 0.85
+      }
+    ],
+    "play": {
+      "file": "son/lancement.ogg",
+      "volume": 0.9
+    }
+  }
+}

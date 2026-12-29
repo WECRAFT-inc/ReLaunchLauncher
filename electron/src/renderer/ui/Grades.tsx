@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Grade, GradesState } from "../../shared/api";
 import { CARD_MAX, pickCardGrades, saveCardGrades, savedCardGrades } from "./cardGrades";
 import { useApp } from "./ctx";
+import { FOUNDER, FOUNDER_IMG } from "./founder";
 import { t } from "./i18n";
 
 const SEEN_KEY = "relaunch-grades-seen";
@@ -17,6 +18,16 @@ function unseen(uid: string, grades: Grade[]): Grade[] {
     return fresh;
   } catch {
     return []; // stockage indisponible : rien n'est signalé
+  }
+}
+
+/** Grade déjà fêté autrement (cadeau ouvert) : pas de second message. */
+export function markGradeSeen(uid: string, id: string): void {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as unknown;
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...(Array.isArray(v) ? (v as unknown[]) : []), `${uid}:${id}`].slice(-500)));
+  } catch {
+    // stockage indisponible : un message de plus, sans gravité
   }
 }
 
@@ -52,7 +63,11 @@ export function useGrades(): { st: GradesState | null; setSt: (s: GradesState) =
   return { st, setSt, reload: useCallback(() => setN((x) => x + 1), []) };
 }
 
-export function GradeIcon({ g, size }: { g: { name: string; image: string | null }; size: number }) {
+/** Fondateur : seul grade avec son propre affichage (vrai logo, pastille dorée). Les autres sont en pixel art. */
+export const gradeClass = (id: string | undefined): string => (id === FOUNDER ? " founder" : "");
+
+export function GradeIcon({ g, size }: { g: { id?: string; name: string; image: string | null }; size: number }) {
+  if (g.id === FOUNDER) return <img className="gr-img gr-founder" src={FOUNDER_IMG} width={size} height={size} alt="" draggable={false} />;
   return g.image ? (
     <img className="gr-img" src={g.image} width={size} height={size} alt="" />
   ) : (
@@ -120,7 +135,7 @@ export function GradesPage() {
     const on = st?.equipped === g.id;
     const bar = !g.earnedAt && g.progress && g.window?.state !== "over" && g.window?.state !== "soon" ? Math.round((g.progress.value / Math.max(1, g.progress.goal)) * 100) : null;
     return (
-      <div key={g.id} className={`gr-card${g.earnedAt ? "" : " off"}`} aria-current={on ? "true" : undefined}>
+      <div key={g.id} className={`gr-card${g.earnedAt ? "" : " off"}${gradeClass(g.id)}`} aria-current={on ? "true" : undefined}>
         <GradeIcon g={g} size={64} />
         <span className="gr-txt">
           <b>{g.name}</b>
