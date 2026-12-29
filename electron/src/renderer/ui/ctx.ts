@@ -111,8 +111,10 @@ export interface AppCtx {
   syncAccount: () => void;
   /** Rejoindre un ami : lance l'instance (event ou modpack) où il joue, si tu l'as. */
   joinFriend: (friendId: string) => void;
-  /** Rejoindre un serveur ReLaunch : lance l'instance de son event / modpack (si installé) et s'y connecte. */
-  joinServer: (serverId: string) => void;
+  /** « Jouer » (event) ou « Rejoindre » (serveur) : installe ou met à jour le modpack si besoin, lance le jeu, s'y connecte. */
+  playRelaunch: (kind: "event" | "server", id: string) => void;
+  /** Installation en cours pour « Jouer » (« event:<id> »), et son avancement (0 à 1, ou null). */
+  prep: { key: string; part: number | null } | null;
 }
 
 export const Ctx = createContext<AppCtx | null>(null);

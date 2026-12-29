@@ -20,6 +20,16 @@ function unseen(uid: string, grades: Grade[]): Grade[] {
   }
 }
 
+/** Grade déjà fêté autrement (cadeau ouvert) : pas de second message. */
+export function markGradeSeen(uid: string, id: string): void {
+  try {
+    const v = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]") as unknown;
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...(Array.isArray(v) ? (v as unknown[]) : []), `${uid}:${id}`].slice(-500)));
+  } catch {
+    // stockage indisponible : un message de plus, sans gravité
+  }
+}
+
 /** Grades du joueur, relus toutes les minutes ; signale une fois les nouveaux. */
 export function useGrades(): { st: GradesState | null; setSt: (s: GradesState) => void; reload: () => void } {
   const { account, toast } = useApp();

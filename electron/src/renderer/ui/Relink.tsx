@@ -2,7 +2,7 @@
 // events, partenaires, notifications, maintenance et politique de version. Rien n'est inventé : sans
 // réponse du service, la page le dit (et garde le dernier état connu, signalé comme ancien).
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import type { Friend, FriendsState, OfficialInstalled, RelinkModpack, RelinkNews, RelinkPartner, RelinkState, WeliveVideoView } from "../../shared/api";
+import type { Friend, FriendsState, OfficialInstalled, RelinkEvent, RelinkModpack, RelinkNews, RelinkPartner, RelinkState, WeliveVideoView } from "../../shared/api";
 import { JobView, useJob } from "./Import";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
@@ -290,7 +290,7 @@ export function HomeCarousel() {
 
 // ---------------------------------------------------------------- ReLaunch : serveurs et events
 export function RelinkServersEvents() {
-  const { relink, joinServer } = useApp();
+  const { relink } = useApp();
   const d = relink?.data;
   const servers = d?.servers ?? [];
   const events = d?.events ?? [];
@@ -319,9 +319,7 @@ export function RelinkServersEvents() {
                   {s.host ? <small className="faint">{s.host}</small> : null}
                 </div>
                 <span className="row">
-                  <button className="btn sm pri" disabled={s.state === "offline" || s.state === "maintenance"} title={t("Lancer l'instance du serveur (event ou modpack) et s'y connecter. Il faut d'abord l'avoir installé.")} onClick={() => joinServer(s.id)}>
-                    {t("Rejoindre")}
-                  </button>
+                  <PlayButton kind="server" id={s.id} label={t("Rejoindre")} off={s.state === "offline" || s.state === "maintenance"} />
                 </span>
               </div>
             ))
@@ -344,10 +342,13 @@ export function RelinkServersEvents() {
                     <b>{e.name}</b>
                     <small>{[dt ? fmtDate(e.start) : "", e.status, e.requireMicrosoft ? t("Compte Microsoft requis") : "", e.allowOffline ? t("Comptes hors-ligne acceptés") : ""].filter(Boolean).join(" · ")}</small>
                   </div>
-                  <button className="btn sm" data-go="quests" data-qev={e.id} aria-label={`${t("Quêtes de l'event")} ${e.name}`}>
-                    <Ic n="quests" />
-                    {t("Quêtes")}
-                  </button>
+                  <span className="row cal-acts">
+                    <button className="btn sm" data-go="quests" data-qev={e.id} aria-label={`${t("Quêtes de l'event")} ${e.name}`}>
+                      <Ic n="quests" />
+                      {t("Quêtes")}
+                    </button>
+                    <EventPlay ev={e} />
+                  </span>
                 </div>
               );
             })
@@ -416,7 +417,27 @@ function OfficialPacks({ packs }: { packs: RelinkModpack[] }) {
   );
 }
 
-function EventHero({ ev }: { ev: { id: string; name: string; desc: string; status: string; start: string } }) {
+/** Bouton à un clic : téléchargement affiché dans le bouton, puis lancement. */
+function PlayButton({ kind, id, label, off, big, why }: { kind: "event" | "server"; id: string; label: string; off?: boolean; big?: boolean; why?: string }) {
+  const { playRelaunch, prep } = useApp();
+  const mine = prep?.key === `${kind}:${id}`;
+  const pct = mine && prep.part !== null ? ` ${Math.round(prep.part * 100)} %` : "";
+  return (
+    <button className={`btn pri${big ? "" : " sm"}`} disabled={off || !!prep} title={why ?? t("Télécharge ce qu'il faut, lance le jeu et rejoint le serveur.")} onClick={() => playRelaunch(kind, id)} data-a={`play-${kind}-${id}`}>
+      {mine ? `${t("Préparation…")}${pct}` : label}
+    </button>
+  );
+}
+/** « Jouer » d'un event ; « Bientôt » tant que son modpack n'est pas publié ; rien une fois l'event passé. */
+function EventPlay({ ev, big }: { ev: RelinkEvent; big?: boolean }) {
+  const d = useApp().relink?.data;
+  if (ev.end && Date.parse(ev.end) < Date.now()) return null;
+  const srv = d?.servers.find((s) => s.id === ev.server) ?? d?.servers.find((s) => s.event === ev.id);
+  const ready = !!d?.modpacks.some((m) => m.latest && (m.id === ev.pack || m.event === ev.id || m.id === srv?.pack));
+  return <PlayButton kind="event" id={ev.id} label={ready ? t("Jouer") : t("Bientôt")} off={!ready} big={!!big} {...(ready ? {} : { why: t("Le modpack de cet event n'est pas encore publié.") })} />;
+}
+
+function EventHero({ ev }: { ev: RelinkEvent }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30000);
@@ -429,10 +450,13 @@ function EventHero({ ev }: { ev: { id: string; name: string; desc: string; statu
         <span className="eyebrow">{ev.status || t("Event ReLaunch")}</span>
         <h3>{ev.name}</h3>
         {ev.desc ? <p className="muted" style={{ maxWidth: "52ch", fontSize: "14px" }}>{ev.desc}</p> : null}
-        <button className="btn sm" data-go="quests" data-qev={ev.id} style={{ marginTop: "10px" }}>
-          <Ic n="quests" />
-          {t("Quêtes de l'event")}
-        </button>
+        <div className="row" style={{ marginTop: "12px", justifyContent: "flex-start", gap: "8px" }}>
+          <EventPlay ev={ev} big />
+          <button className="btn" data-go="quests" data-qev={ev.id}>
+            <Ic n="quests" />
+            {t("Quêtes de l'event")}
+          </button>
+        </div>
       </div>
       {d ? (
         <div className="count" aria-label={t("Compte à rebours")}>

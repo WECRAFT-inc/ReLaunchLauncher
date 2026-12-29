@@ -57,6 +57,7 @@ import { TitleBar } from "./TitleBar";
 import { QuestsPage } from "./Quests";
 import { GradesPage } from "./Grades";
 import { MySkinsPage } from "./MySkins";
+import { Gifts } from "./Gifts";
 import { ProfilePage, StatsPage } from "./Profile";
 import { LivePage, MaintenanceBanner, NewsPage, VersionBanner } from "./Relink";
 import { SkinLayers, useActiveSkin, useSkinMotion, useSkinVars } from "./Skin";
@@ -586,45 +587,77 @@ export function App() {
     },
     [launch, setUi, toast],
   );
-  const joinServer = useCallback(
-    (serverId: string) => {
-      void window.wecraft.relink.joinServer(serverId).then(
-        (r) => {
-          if (!r.ok) {
-            toast(r.message, 5000);
+  const runLaunch = useCallback(
+    (id: string, name: string, r: number, repair: boolean) =>
+      window.wecraft.launch
+        .start(id, { ram: r, repair })
+        .then((res) => {
+          if (!res.ok) {
+            toast(START_ERRORS[res.reason], 4000);
+            if (res.reason === "login" || res.reason === "minecraft" || res.reason === "microsoft" || res.reason === "event-microsoft" || res.reason === "event-relink" || res.reason === "offline-event-only" || res.reason === "offline-not-allowed") setUi({ view: "settings", setTab: "compte" });
             return;
           }
-          setUi({ sel: r.instanceId, drawer: null });
-          toast(r.address ? `Tu rejoins ${r.server} : le jeu se connecte à ${r.address} au démarrage.` : `Tu rejoins ${r.server} : lance le jeu puis rejoins le serveur.`, 5000);
-          launch(r.instanceId);
-        },
-        () => toast("Impossible de rejoindre pour le moment.", 4000),
-      );
-    },
-    [launch, setUi, toast],
+          if (res.join) toast(`Le launcher officiel ne peut pas te connecter seul : dans Minecraft, rejoins le serveur ${res.join}.`, 8000);
+          if (res.viaOfficial) toast("Lancement par le launcher officiel (connexion Microsoft directe indisponible ou non faite).", 5000);
+          if (res.offline) toast("Service ReLink injoignable : le jeu se lance, mais les serveurs d'event refuseront la connexion tant que ta session ReLink n'est pas vérifiée.", 7000);
+          setLaunchUi({ box: true, name: name || "Lancement", status: null, error: null });
+          playLaunchSound();
+          pollJob(res.job);
+        })
+        .catch(() => toast("Le lancement n'a pas pu démarrer.", 4000)),
+    [toast, pollJob, setUi],
   );
   const startLaunch = (r: number, repair: boolean) => {
     const req = ram;
     setRam(null);
     if (!req) return;
-    void window.wecraft.launch
-      .start(req.id, { ram: r, repair })
-      .then((res) => {
-        if (!res.ok) {
-          toast(START_ERRORS[res.reason], 4000);
-          if (res.reason === "login" || res.reason === "minecraft" || res.reason === "microsoft" || res.reason === "event-microsoft" || res.reason === "event-relink" || res.reason === "offline-event-only" || res.reason === "offline-not-allowed") setUi({ view: "settings", setTab: "compte" });
-          return;
-        }
-        if (res.join) toast(`Le launcher officiel ne peut pas te connecter seul : dans Minecraft, rejoins le serveur ${res.join}.`, 8000);
-        if (res.viaOfficial) toast("Lancement par le launcher officiel (connexion Microsoft directe indisponible ou non faite).", 5000);
-        if (res.offline) toast("Service ReLink injoignable : le jeu se lance, mais les serveurs d'event refuseront la connexion tant que ta session ReLink n'est pas vérifiée.", 7000);
-        setDefaultRamState(r);
-        setLaunchUi({ box: true, name: req.name || "Lancement", status: null, error: null });
-        playLaunchSound();
-        pollJob(res.job);
-      })
-      .catch(() => toast("Le lancement n'a pas pu démarrer.", 4000));
+    setDefaultRamState(r);
+    void runLaunch(req.id, req.name, r, repair);
   };
+  /** « Jouer » sur un event : un clic installe ou met à jour le modpack, puis lance le jeu, sans autre question. */
+  const [prep, setPrep] = useState<{ key: string; part: number | null } | null>(null);
+  const prepping = useRef(false);
+  const playRelaunch = useCallback(
+    (kind: "event" | "server", id: string) => {
+      if (prepping.current || polling.current !== null) {
+        toast("Une installation ou un lancement est déjà en cours.", 4000);
+        return;
+      }
+      prepping.current = true;
+      const key = `${kind}:${id}`;
+      setPrep({ key, part: null });
+      const go = async (): Promise<void> => {
+        // au plus : une installation, puis le lancement
+        for (let pass = 0; pass < 2; pass++) {
+          const r = await (kind === "event" ? window.wecraft.relink.playEvent(id) : window.wecraft.relink.joinServer(id));
+          if (!r.ok) return toast(r.message, 6000);
+          if (!r.install) {
+            const x = (await window.wecraft.instances.list(false)).instances.map(toInst).find((i) => i.id === r.instanceId);
+            await loadInstances(true);
+            setUi({ sel: r.instanceId, drawer: null });
+            toast(r.address ? `« ${r.server} » : le jeu se connecte tout seul à ${r.address}.` : `« ${r.server} » : le jeu démarre.`, 5000);
+            return runLaunch(r.instanceId, x?.n ?? r.server, x?.r && x.r >= 1 && x.r <= 16 ? x.r : defaultRam, false);
+          }
+          for (;;) {
+            const s = await window.wecraft.modpacks.status(r.job);
+            if (!s) throw new Error("suivi perdu");
+            if (s.phase === "erreur") return toast(`Installation impossible : ${s.message}`, 8000);
+            if (s.phase === "termine") break;
+            setPrep({ key, part: s.total ? s.done / s.total : null });
+            await new Promise((ok) => window.setTimeout(ok, 300));
+          }
+        }
+        toast("Le modpack vient de changer : réessaie.", 5000);
+      };
+      void go()
+        .catch(() => toast("Impossible de rejoindre pour le moment.", 4000))
+        .finally(() => {
+          prepping.current = false;
+          setPrep(null);
+        });
+    },
+    [toast, loadInstances, setUi, runLaunch, defaultRam],
+  );
 
   // ------------------------------------------------------------ suppression (lot E8)
   const askDelete = useCallback((id: string) => setUi({ delId: id }), [setUi]);
@@ -1155,7 +1188,8 @@ export function App() {
     setAccount,
     syncAccount,
     joinFriend,
-    joinServer,
+    playRelaunch,
+    prep,
   };
 
   const extras: ExtrasProps = { toastMsg, tip, launchUi, setLaunchUi, ram, setRam, startLaunch, upd, setUpd, job };
@@ -1183,6 +1217,7 @@ export function App() {
           setDiscord(on, true);
         }}
       />
+      <Gifts hold={!booted || createOpen || importOpen || !!editInst || !!editEvent || !!upd || discordAsk || !!ram || launchUi.box || !!prep} />
       <Shell dnd={dnd} onClick={onClick} mainRef={mainRef} setTip={setTip} extras={extras} />
     </Ctx.Provider>
   );

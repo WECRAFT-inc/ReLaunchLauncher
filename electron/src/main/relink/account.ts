@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { FriendStats, AccountState, Grade, GradeBadge, GradesState, Quest, QuestsState, RelinkSkin, ShopState } from "../../shared/api";
+import type { FriendStats, AccountState, Gift, Grade, GradeBadge, GradesState, Quest, QuestsState, RelinkSkin, ShopState } from "../../shared/api";
 import { checkUrl, HttpError, type NetOptions } from "../net/download";
 import { decodeSkin, str, WORKER_HOSTS, WORKER_URL } from "./worker";
 import { isOfflineName } from "../auth/offline";
@@ -566,6 +566,17 @@ export class RelinkAccount {
     await this.call("PUT", "/launcher/me/grades", { auth: true, json: { equipped: id } });
   }
 
+  /** Cadeaux pas encore ouverts ; liste vide si pas connecté, hors ligne ou module absent du Worker. */
+  async gifts(): Promise<Gift[]> {
+    await this.load();
+    if (!this.saved) return [];
+    return this.call("GET", "/launcher/me/gifts", { auth: true }).then(decodeGifts, () => []);
+  }
+  async openGift(id: string): Promise<void> {
+    if (!GIFT_ID.test(id)) throw new AccountError("Cadeau invalide.");
+    await this.call("POST", `/launcher/me/gifts/${id}/open`, { auth: true, json: {} });
+  }
+
   /** Avantages & Quêtes : liste lue sur ReLink (données du serveur, rien n'est calculé ici). */
   async quests(): Promise<QuestsState> {
     await this.load();
@@ -609,6 +620,22 @@ export class RelinkAccount {
 }
 
 const GRADE_ID = /^[a-z0-9][a-z0-9-]{1,59}$/;
+const GIFT_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const GIFT_KINDS: readonly string[] = ["skin", "grade", "eclats", "shop", "cosmetic"];
+/** Réponse de GET /launcher/me/gifts : chaque champ revérifié, cadeau abîmé ignoré. */
+export function decodeGifts(v: unknown): Gift[] {
+  const l = obj(v)["gifts"];
+  return (Array.isArray(l) ? (l as unknown[]) : []).slice(0, 20).flatMap((x): Gift[] => {
+    const o = obj(x);
+    const id = typeof o["id"] === "string" && GIFT_ID.test(o["id"]) ? o["id"] : "";
+    const kind = typeof o["kind"] === "string" && GIFT_KINDS.includes(o["kind"]) ? (o["kind"] as Gift["kind"]) : null;
+    const ref = typeof o["ref"] === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(o["ref"]) ? o["ref"] : "";
+    const name = str(o["name"], 80);
+    if (!id || !kind || !ref || !name) return [];
+    const n = o["amount"];
+    return [{ id, kind, ref, name, detail: str(o["detail"], 30), amount: typeof n === "number" && Number.isFinite(n) ? Math.max(1, Math.min(1e9, Math.floor(n))) : 1, from: str(o["from"], 40) || "L'équipe ReLaunch", message: str(o["message"], 140), image: decodeGradeBadge({ id: "cadeau", name, image: o["image"] })?.image ?? null }];
+  });
+}
 const GRADE_DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Grade affiché : identifiant, nom, image PNG en data: de taille limitée (rien d'autre n'est accepté). */
 export function decodeGradeBadge(v: unknown): GradeBadge | null {

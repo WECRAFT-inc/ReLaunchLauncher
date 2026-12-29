@@ -6,3 +6,6 @@
 @font-face { font-family: "Manrope"; src: url("assets/fonts/Inter-SemiBold.otf") format("opentype"); font-weight: 600; }
 @font-face { font-family: "Manrope"; src: url("assets/fonts/Inter-Bold.otf") format("opentype"); font-weight: 700 800; }
 @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-Regular.ttf") format("truetype"); font-weight: 400 500; }
+/* cartes cadeau : Limelight (licence OFL) et Yellowtail (licence Apache 2.0) */
+@font-face { font-family: "Limelight"; src: url("assets/fonts/Limelight-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Yellowtail"; src: url("assets/fonts/Yellowtail-Regular.woff2") format("woff2"); }
