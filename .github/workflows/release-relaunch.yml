@@ -8,7 +8,7 @@ name: Release ReLaunch
 # ni ReLaunch ne voient un brouillon (elles lisent /releases/latest). La publier à la main sur GitHub la propose
 # à TOUS les utilisateurs de WeCraft (version Python comprise : passage Python -> ReLaunch).
 #
-# Sécurité de la chaîne (4 jobs, chacun sur une machine neuve) :
+# Sécurité de la chaîne (5 jobs, chacun sur une machine neuve) :
 # 1. « compilation » : npm ci, typecheck, tests, installeur. AUCUN secret.
 # 2. « signature » : reçoit la clé privée UPDATE_SIGNING_KEY. N'installe RIEN (ni npm, ni pip) : la signature est
 #    faite par le module crypto intégré à Node (tools/sign_release_node.mjs). Environnement GitHub
@@ -16,6 +16,9 @@ name: Release ReLaunch
 # 3. « verification » : refait le contrôle avec l'outil Python (pip) et vérifie que les clés publiques de la
 #    version Python et de ReLaunch sont identiques. AUCUN secret.
 # 4. « brouillon » : reçoit seulement RELEASES_TOKEN, n'installe rien, ne modifie jamais une release publiée.
+# Version Linux : le job « compilation-linux » (AUCUN secret) prend le code de Relaunch-Linux qui correspond au tag
+# (.github/scripts/release-linux-source.sh). Ses trois fichiers sont signés et mis dans le même brouillon. S'il échoue,
+# la version Windows sort quand même : le brouillon et le résumé du run disent que Linux manque.
 # Le nom du tag n'est jamais inséré directement dans un script ; actions épinglées sur leur SHA de commit.
 on:
   push:
@@ -113,8 +116,66 @@ jobs:
           path: out/
           retention-days: 1
 
+  compilation-linux:
+    needs: compilation # nom du tag déjà vérifié
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true # ne bloque jamais la version Windows
+    env:
+      VERSION: ${{ needs.compilation.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.source_tag) || github.ref }}
+          fetch-depth: 0 # branches nécessaires pour retrouver le code Linux
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Code Linux correspondant au tag
+        run: |
+          cp .github/scripts/release-linux-source.sh "$RUNNER_TEMP/source.sh"
+          bash "$RUNNER_TEMP/source.sh"
+
+      - name: Dépendances, version, types et tests
+        working-directory: electron
+        run: |
+          npm ci --no-audit --no-fund
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm run typecheck
+          npm test
+
+      - name: Compilation (AppImage, .deb, paquet Arch)
+        working-directory: electron
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libarchive-tools # bsdtar : paquet Arch
+          for i in 1 2 3; do
+            npm run dist:linux && exit 0
+            [ "$i" -lt 3 ] && { echo "Essai $i échoué (réseau ?) : nouvel essai dans 30 s."; sleep 30; }
+          done
+          exit 1
+
+      - name: Empreintes SHA-256
+        run: |
+          mkdir out-linux
+          for f in ReLaunch.AppImage ReLaunch.deb ReLaunch.pkg.tar.xz; do
+            cp "electron/release/$f" out-linux/
+            (cd out-linux && sha256sum "$f" > "$f.sha256")
+          done
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: paquets-linux
+          path: out-linux/
+          if-no-files-found: error
+          retention-days: 1
+
   signature:
-    needs: compilation
+    needs: [compilation, compilation-linux]
+    if: ${{ !cancelled() && needs.compilation.result == 'success' }}
     runs-on: ubuntu-24.04 # version fixée : « ubuntu-latest » change de système sans prévenir
     environment: signature-release
     env:
@@ -126,6 +187,13 @@ jobs:
         with:
           name: installeur
           path: ${{ runner.temp }}/out
+
+      # « pattern » : pas d'erreur si la version Linux manque
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: paquets-linux
+          merge-multiple: true
+          path: ${{ runner.temp }}/out-linux
 
       # Seulement les fichiers du dépôt (outil de signature, clé publique) : rien n'est installé ni exécuté d'autre.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -143,6 +211,22 @@ jobs:
           [ "$GOT" = "$WANT" ] || { echo "Empreinte différente de celle de la compilation"; exit 1; }
           echo "NAME=$NAME" >> "$GITHUB_ENV"
 
+      # Tout ou rien : les trois paquets attendus avec leur empreinte, et aucun autre fichier.
+      - name: Empreintes des paquets Linux reçus
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/out-linux" && cd "$RUNNER_TEMP/out-linux"
+          LINUX=""
+          if [ -n "$(ls -A)" ]; then
+            LINUX="ReLaunch.AppImage ReLaunch.deb ReLaunch.pkg.tar.xz"
+            WANT=$(for f in $LINUX; do echo "$f"; echo "$f.sha256"; done | LC_ALL=C sort)
+            [ "$(ls -A | LC_ALL=C sort)" = "$WANT" ] || { echo "Fichiers inattendus : $(ls -A)"; exit 1; }
+            for f in $LINUX; do
+              [ "$(sha256sum "$f" | cut -c1-64)" = "$(head -c 64 "$f.sha256")" ] || { echo "Empreinte différente : $f"; exit 1; }
+            done
+          fi
+          echo "LINUX=$LINUX" >> "$GITHUB_ENV"
+
       - name: Clé de signature présente
         env:
           HAS_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
@@ -154,13 +238,20 @@ jobs:
         shell: bash
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-        run: node tools/sign_release_node.mjs sign "$RUNNER_TEMP/out/$NAME" "$VERSION" > "$RUNNER_TEMP/out/$NAME.sig"
+        run: |
+          node tools/sign_release_node.mjs sign "$RUNNER_TEMP/out/$NAME" "$VERSION" > "$RUNNER_TEMP/out/$NAME.sig"
+          for f in $LINUX; do
+            node tools/sign_release_node.mjs sign "$RUNNER_TEMP/out-linux/$f" "$VERSION" > "$RUNNER_TEMP/out/$f.sig"
+          done
 
       - name: Contrôle de la signature (clé publique de ReLaunch)
         shell: bash
         run: |
           PUB=$(sed -n 's/^export const UPDATE_PUBLIC_KEY = "\([^"]*\)";.*/\1/p' electron/src/main/update/signature.ts)
           node tools/sign_release_node.mjs verify "$RUNNER_TEMP/out/$NAME" "$VERSION" "$RUNNER_TEMP/out/$NAME.sig" "$PUB"
+          for f in $LINUX; do
+            node tools/sign_release_node.mjs verify "$RUNNER_TEMP/out-linux/$f" "$VERSION" "$RUNNER_TEMP/out/$f.sig" "$PUB"
+          done
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -170,6 +261,7 @@ jobs:
 
   verification:
     needs: [compilation, signature]
+    if: ${{ !cancelled() && needs.compilation.result == 'success' && needs.signature.result == 'success' }}
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.compilation.outputs.version }}
@@ -208,7 +300,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
   brouillon:
-    needs: [compilation, verification]
+    needs: [compilation, signature, verification]
+    if: ${{ !cancelled() && needs.compilation.result == 'success' && needs.signature.result == 'success' && needs.verification.result == 'success' }}
     runs-on: ubuntu-24.04 # version fixée : « ubuntu-latest » change de système sans prévenir
     env:
       VERSION: ${{ needs.compilation.outputs.version }}
@@ -217,6 +310,13 @@ jobs:
         with:
           name: installeur
           path: ${{ runner.temp }}/out
+
+      # « pattern » : pas d'erreur si la version Linux manque
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: paquets-linux
+          merge-multiple: true
+          path: ${{ runner.temp }}/out-linux
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -237,6 +337,21 @@ jobs:
           [ "$(sha256sum "$RUNNER_TEMP/out/$NAME" | cut -c1-64)" = "$(head -c 64 "$RUNNER_TEMP/out/$NAME.sha256")" ] || { echo "Empreinte différente"; exit 1; }
           PUB=$(sed -n 's/^export const UPDATE_PUBLIC_KEY = "\([^"]*\)";.*/\1/p' electron/src/main/update/signature.ts)
           node tools/sign_release_node.mjs verify "$RUNNER_TEMP/out/$NAME" "$VERSION" "$RUNNER_TEMP/out/$NAME.sig" "$PUB"
+          # Paquets Linux : ils doivent correspondre aux signatures reçues (une par paquet, ou aucune)
+          LINUX=""
+          for f in ReLaunch.AppImage ReLaunch.deb ReLaunch.pkg.tar.xz; do
+            [ -e "$OUT/$f.sig" ] || continue
+            node tools/sign_release_node.mjs verify "$RUNNER_TEMP/out-linux/$f" "$VERSION" "$OUT/$f.sig" "$PUB"
+            cp "$RUNNER_TEMP/out-linux/$f" "$RUNNER_TEMP/out-linux/$f.sha256" "$OUT/"
+            LINUX="$LINUX $f"
+          done
+          # pacman prend « <paquet>.sig » pour une signature PGP et refuserait le paquet : autre nom pour celle-ci
+          if [ -e "$OUT/ReLaunch.pkg.tar.xz.sig" ]; then mv "$OUT/ReLaunch.pkg.tar.xz.sig" "$OUT/ReLaunch.pkg.tar.xz.ed25519"; fi
+          echo "LINUX=$LINUX" >> "$GITHUB_ENV"
+          if [ -z "$LINUX" ]; then
+            echo "::warning title=Version Linux absente::La version Linux n'a pas pu être compilée : le brouillon ne contient que Windows (voir le job compilation-linux)."
+            echo "⚠️ **Version Linux absente** : seul \`ReLaunch.exe\` est dans le brouillon." >> "$GITHUB_STEP_SUMMARY"
+          fi
           rm -rf out && cp -r "$OUT" out
 
       # Dépôt public : BROUILLON, sans « prerelease » (une prerelease n'est jamais proposée par /releases/latest).
@@ -251,6 +366,10 @@ jobs:
           RTAG="v$VERSION"
           PUB=Rexidelamort/WeCraft-Releases
           FILES="out/$NAME out/$NAME.sha256 out/$NAME.sig"
+          for f in $LINUX; do
+            SIG="out/$f.sig"; [ -e "$SIG" ] || SIG="out/$f.ed25519"
+            FILES="$FILES out/$f out/$f.sha256 $SIG"
+          done
           HASH=$(cut -d' ' -f1 "out/$NAME.sha256")
           if gh release view "$RTAG" --repo "$PUB" --json isDraft --jq .isDraft >/tmp/draft 2>/dev/null; then
             # Ne jamais modifier une release DÉJÀ PUBLIÉE (ni un brouillon de la version Python).
@@ -261,6 +380,12 @@ jobs:
               echo "Le brouillon $RTAG contient la version Python : rien n'est modifié."; exit 1
             fi
             gh release upload "$RTAG" $FILES --repo "$PUB" --clobber
+            # brouillon refait sans Linux : ne pas laisser les paquets d'une compilation précédente
+            if [ -z "$LINUX" ]; then
+              gh release view "$RTAG" --repo "$PUB" --json assets --jq '.assets[].name' | { grep -E '^ReLaunch\.(AppImage|deb|pkg\.tar\.xz)(\.|$)' || true; } | while IFS= read -r a; do
+                gh release delete-asset "$RTAG" "$a" --repo "$PUB" --yes
+              done
+            fi
             exit 0
           fi
           gh release create "$RTAG" $FILES --repo "$PUB" --draft \
