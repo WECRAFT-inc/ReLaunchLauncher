@@ -11,6 +11,7 @@ export const CHANNELS = {
   weliveImage: "welive:image",
   weliveOpen: "welive:open",
   relinkNotifications: "relink:notifications",
+  relinkDismiss: "relink:dismiss",
   msState: "microsoft:state",
   msLogin: "microsoft:login",
   msLogout: "microsoft:logout",

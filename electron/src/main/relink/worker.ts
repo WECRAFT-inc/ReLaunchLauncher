@@ -395,7 +395,7 @@ export class RelinkClient {
    * Notifications : relève les nouvelles, les ENREGISTRE dans la boîte locale, puis seulement envoie l'accusé
    * de lecture (ACK) au Worker. Renvoie la boîte (les plus récentes d'abord), amputée de celles trop anciennes.
    */
-  async notifications(channel: ReleaseChannel = "stable"): Promise<{ items: RelinkNotification[]; error: string | null }> {
+  async notifications(channel: ReleaseChannel = "stable"): Promise<{ items: RelinkNotification[]; dismissed: string[]; error: string | null }> {
     let box = await this.inbox();
     let error: string | null = null;
     try {
@@ -409,16 +409,39 @@ export class RelinkClient {
     } catch (e) {
       error = explainWorkerError(e);
     }
-    return { items: box, error };
+    // relu ici : une suppression faite pendant le relevé compte aussi
+    const gone = await this.dismissed();
+    return { items: box.filter((n) => !gone.has(n.id)), dismissed: [...gone], error };
   }
 
-  /** Supprime une notification de la boîte locale (définitif : elle n'a pas de raison de revenir, elle a déjà été acquittée au Worker). */
-  async dismissNotification(notifId: string): Promise<RelinkNotification[]> {
-    const box = (await this.inbox()).filter((n) => n.id !== notifId);
-    await mkdir(path.dirname(this.inboxFile), { recursive: true });
-    await writeAtomic(this.inboxFile, JSON.stringify(box)).catch(() => undefined);
-    return box;
+  /** Notifications que le joueur a supprimées, gardées hors du cache : elles ne reviennent jamais. */
+  private gone: Promise<Set<string>> | null = null;
+  private get goneFile(): string {
+    return path.join(this.d.dataDir, "relaunch_annonces_supprimees.json");
   }
+  dismissed(): Promise<Set<string>> {
+    this.gone ??= readFile(this.goneFile, "utf8").then(
+      (t) => {
+        const v: unknown = JSON.parse(t);
+        return new Set((Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string" && x.length <= 200));
+      },
+    ).catch(() => new Set<string>());
+    return this.gone;
+  }
+  /** false : suppression non enregistrée (disque), l'annonce reviendrait au prochain démarrage. */
+  async dismiss(id: unknown): Promise<boolean> {
+    if (typeof id !== "string" || !id || id.length > 200) return false;
+    const gone = await this.dismissed();
+    gone.delete(id);
+    gone.add(id);
+    for (const old of gone) if (gone.size > 1000) gone.delete(old); // les plus anciennes d'abord
+    this.goneWrite = this.goneWrite.then(() => writeAtomic(this.goneFile, JSON.stringify([...gone]))).then(
+      () => true,
+      () => false,
+    );
+    return this.goneWrite;
+  }
+  private goneWrite: Promise<boolean> = Promise.resolve(true);
 
   private async inbox(): Promise<RelinkNotification[]> {
     try {

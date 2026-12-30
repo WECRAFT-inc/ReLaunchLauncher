@@ -91,7 +91,7 @@ test("release : installeur ReLaunch.exe seulement, empreinte (digest ou .sha256)
     [`${DL}ReLaunch.exe.sig`]: { body: " SIG== \n" },
   };
   let info = await fetchLatestRelease({ fetch: fakeFetch({ ...routes, [API]: { body: JSON.stringify(release()) } }) });
-  assert.deepEqual(info, { version: "2.0.0", notes: "Nouveautés", page: release().html_url, url: `${DL}ReLaunch.exe`, size: 10, sha256: sha, signature: "SIG==" });
+  assert.deepEqual(info, { version: "2.0.0", notes: "Nouveautés", page: release().html_url, url: `${DL}ReLaunch.exe`, size: 10, sha256: sha, signature: "SIG==", beta: false });
   info = await fetchLatestRelease({ fetch: fakeFetch({ ...routes, [API]: { body: JSON.stringify(release(`sha256:${"C".repeat(64)}`)) } }) });
   assert.equal(info.sha256, "c".repeat(64));
   // jamais un autre .exe (WeCraft.exe de la version Python) ; tag qui ne donne pas un nom sûr = pas d'installeur
@@ -119,6 +119,11 @@ test("release : la plus récente PAR VERSION (rc1 < rc2 < finale), pas celle que
   assert.equal((await fetchLatestRelease({ fetch: fakeFetch(routes) })).version, "2.0.23-rc2");
   // canal bêta : les « prerelease » GitHub en plus
   assert.equal((await fetchLatestRelease({ fetch: fakeFetch(routes) }, undefined, true)).version, "2.0.25");
+  // « -beta » sans la case « prerelease » : bêta quand même ; à numéro égal, bêta < rc < finale
+  const tests = { ...routes, [LIST]: { body: JSON.stringify([rel("v2.0.23-rc1"), rel("v2.0.24-beta2"), rel("v2.0.24-beta10")]) } };
+  const [all, tester] = [await fetchLatestRelease({ fetch: fakeFetch(tests) }), await fetchLatestRelease({ fetch: fakeFetch(tests) }, undefined, true)];
+  assert.deepEqual([all.version, all.beta, tester.version, tester.beta], ["2.0.23-rc1", false, "2.0.24-beta10", true]);
+  assert.ok(isNewer("2.0.24-rc1", "2.0.24-beta10") && !isNewer("2.0.24-beta11", "2.0.24-rc1") && isNewer("2.0.24", "2.0.24-beta10") && isNewer("2.0.24-beta1", "2.0.23-rc13"));
   // rc puis version finale
   const fin = { ...routes, [LIST]: { body: JSON.stringify([rel("v2.0.23-rc3"), rel("v2.0.23")]) } };
   assert.equal((await fetchLatestRelease({ fetch: fakeFetch(fin) })).version, "2.0.23");

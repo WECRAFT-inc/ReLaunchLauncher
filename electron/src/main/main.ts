@@ -774,10 +774,11 @@ handle(CHANNELS.musicOpenApp, async (id) => {
   }
 });
 
+handle(CHANNELS.relinkDismiss, async (id) => (relink ? relink.dismiss(id) : false));
 handle(CHANNELS.relinkNotifications, async () =>
   relink
     ? relink.notifications("stable")
-    : { items: [], error: "Indisponible." }
+    : { items: [], dismissed: [], error: "Indisponible." }
 );
 
 // WeLive : vidéos publiées depuis le site (titre, créateur, catégorie, durée) ; lien et miniature restent ici

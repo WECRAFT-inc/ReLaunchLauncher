@@ -512,7 +512,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
     <div className="overlay" id="updOv" hidden={!check} data-a="m-update" data-name="Mise à jour">
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="updTitle" style={{ width: "min(460px,100%)" }}>
         <header>
-          <h3 id="updTitle">{t("Mise à jour disponible")}</h3>
+          <h3 id="updTitle">{t(check?.beta ? "Version bêta disponible" : "Mise à jour disponible")}</h3>
           <button className="xbtn" id="updClose" aria-label={t("Fermer")} style={{ width: "28px", height: "28px", fontSize: "13px" }} onClick={close}>
             ✕
           </button>
@@ -520,7 +520,9 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
           <b id="updVer" style={{ fontFamily: "var(--f-mono)" }}>
             {check ? `v${check.current}  →  v${check.latest}` : ""}
+            {check?.beta ? <span className="beta-tag">{t("Bêta")}</span> : null}
           </b>
+          {check?.beta ? <p className="beta-note">{t("Version de test : elle peut contenir des bugs. Tu la reçois parce que « Participer à la bêta » est activé dans les paramètres.")}</p> : null}
           <p className="muted" id="updNotes" style={{ whiteSpace: "pre-line", fontSize: "13px", maxHeight: "180px", overflow: "auto" }}>
             {check ? check.notes || "Nouvelle version du launcher." : ""}
           </p>

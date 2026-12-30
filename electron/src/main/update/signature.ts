@@ -73,8 +73,13 @@ function cmpList(a: number[], b: number[]): number {
   return 0;
 }
 
+/** À numéro égal : alpha, puis bêta, puis rc (« 2.1.0-beta5 » laisse donc la place à « 2.1.0-rc1 »). */
+const stage = (v: string): number => (/-alpha/i.test(v) ? 0 : isBetaVersion(v) ? 1 : 2);
+/** Version de test d'après son numéro (« 2.1.0-beta1 »). */
+export const isBetaVersion = (v: string): boolean => /-(alpha|beta)/i.test(v);
+
 export function isNewer(remote: string, local: string): boolean {
   const [ra, rb, rc] = versionKey(remote);
   const [la, lb, lc] = versionKey(local);
-  return (cmpList(ra, la) || rb - lb || cmpList(rc, lc)) > 0;
+  return (cmpList(ra, la) || rb - lb || stage(remote) - stage(local) || cmpList(rc, lc)) > 0;
 }

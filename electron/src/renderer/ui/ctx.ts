@@ -1,7 +1,7 @@
 // État partagé de l'interface (lot E6).
 import { createContext, useContext } from "react";
 import type { AccountState, ContentExtra, InstalledSkin, ModpackEditInfo, ModpackRoot, RelinkNotification, RelinkState } from "../../shared/api";
-import type { Car, HomePref, Inst, InstGroup, NavConfig, Pref, View } from "./model";
+import type { Car, Inst, InstGroup, NavConfig, Pref, View } from "./model";
 
 /** Modpack en préparation dans Découvrir (lot E7) : création, ou modification d'un WePack existant. */
 export interface MpDraft {
@@ -57,7 +57,6 @@ export interface AppCtx {
   nav: NavConfig;
   pref: Pref;
   car: Car;
-  home: HomePref;
   appVer: string;
   defaultRam: number;
   setUi: (patch: Partial<Ui>) => void;
@@ -71,7 +70,6 @@ export interface AppCtx {
   applyPreset: (k: string) => void;
   editPref: (fn: (p: Pref) => void) => void;
   editCar: (fn: (c: Car) => void) => void;
-  editHome: (fn: (h: HomePref) => void) => void;
   setSkin: (s: string) => void;
   toast: (m: string, ms?: number) => void;
   toggleDrawer: (k: string) => void;
@@ -95,6 +93,7 @@ export interface AppCtx {
   /** Service ReLink : dernier état connu (null avant la première lecture). */
   relink: RelinkState | null;
   refreshRelink: (force?: boolean) => void;
+  /** Sans celles que le joueur a supprimées. */
   notifs: RelinkNotification[];
     /** Ferme une notification ReLink. */
   dismissNotif: (id: string) => void;

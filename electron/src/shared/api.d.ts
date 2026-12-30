@@ -225,7 +225,7 @@ export type DeleteResult =
 /** Vérification des mises à jour (lot E5). `auto` : installation automatique possible (sinon page de la release). */
 export type UpdateCheck =
   | { state: "none"; current: string; latest: string | null }
-  | { state: "available"; current: string; latest: string; notes: string; auto: boolean }
+  | { state: "available"; current: string; latest: string; notes: string; auto: boolean; beta: boolean }
   | { state: "error"; message: string };
 
 /** Avancement réel du téléchargement de la mise à jour (octets reçus). */
@@ -430,7 +430,9 @@ export interface WeCraftApi {
     /** Données publiques du service ReLink (cache si hors ligne). `force` : relever tout de suite. */
     state(force?: boolean): Promise<RelinkState>;
     /** Notifications reçues (enregistrées sur ce PC, puis accusé de lecture envoyé au service). */
-    notifications(): Promise<{ items: RelinkNotification[]; error: string | null }>;
+    notifications(): Promise<{ items: RelinkNotification[]; dismissed: string[]; error: string | null }>;
+    /** Supprime pour de bon une notification du panneau « Nouveautés » ; false : non enregistré. */
+    dismiss(id: string): Promise<boolean>;
     /** Charge une bannière publique ReLink via le processus principal. */
 cardImage(bid: string): Promise<string | null>;
     /** Ouvre dans le navigateur le lien externe d'un encart (HTTPS seulement). */

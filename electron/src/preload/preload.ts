@@ -53,6 +53,7 @@ const WIN_CLOSE = "win:close";
 const WIN_STATE = "win:state";
 const RELINK_STATE = "relink:state";
 const RELINK_NOTIFICATIONS = "relink:notifications";
+const RELINK_DISMISS = "relink:dismiss";
 const MS_STATE = "microsoft:state";
 const MS_LOGIN = "microsoft:login";
 const MS_LOGOUT = "microsoft:logout";
@@ -177,6 +178,7 @@ relink: Object.freeze({
   state: (force?: boolean) =>
     ipcRenderer.invoke(RELINK_STATE, force === true),
 
+  dismiss: (id: string) => ipcRenderer.invoke(RELINK_DISMISS, id) as Promise<boolean>,
   notifications: () =>
     ipcRenderer.invoke(RELINK_NOTIFICATIONS),
 

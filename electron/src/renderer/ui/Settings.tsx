@@ -539,7 +539,7 @@ export function playFlip(before: Record<string, DOMRect>, movedKey?: string): vo
 
 export function Settings() {
   const app = useApp();
-  const { ui, pref, car, home, appVer, defaultRam } = app;
+  const { ui, pref, car, appVer, defaultRam } = app;
   // Menu des paramètres, rangé par thème (chaque entrée nommée : plus de décalage quand on en ajoute une)
   const menuGroups: [string, [string, string, string][]][] = [
     [
@@ -584,7 +584,10 @@ export function Settings() {
             <Ic n="downloads" />
           </span>
           <span className="updcard-txt">
-            <b>{`${t("Version installée")} : ${appVer || "?"}`}</b>
+            <b>
+              {`${t("Version installée")} : ${appVer || "?"}`}
+              {/-(alpha|beta)/i.test(appVer || "") ? <span className="beta-tag">{t("Bêta")}</span> : null}
+            </b>
             <small>{t("Installées seulement si signées et intactes")}</small>
           </span>
           <button className="btn pri updcard-btn" data-act="updCheck">
@@ -717,13 +720,6 @@ export function Settings() {
         </div>
         <div className="grp" style={{ marginTop: "6px" }}>
           <h3>{t("Démarrage")}</h3>
-        </div>
-        <div className="setrow">
-          <span>
-            <b>{t("Bouton « Reprendre »")}</b>
-            <small>{t("Relance la dernière instance")}</small>
-          </span>
-          <button className="toggle" role="switch" aria-checked={tf(home.resume)} data-act="resumeTgl" aria-label={t("Bouton Reprendre")}></button>
         </div>
         <label className="setrow">
           <span>
@@ -1255,7 +1251,7 @@ function BetaRow() {
       (ok) => {
         if (!ok) return toast(t("Réglage non enregistré."));
         setOn(next);
-        toast(next ? t("Bêta activée : les préversions te seront proposées.") : t("Bêta désactivée : seules les versions stables te seront proposées."));
+        toast(next ? t("Bêta activée : les versions de test te seront proposées.") : t("Bêta désactivée : tu gardes ta version actuelle jusqu'à la prochaine version normale."));
       },
       () => toast(t("Réglage non enregistré.")),
     );

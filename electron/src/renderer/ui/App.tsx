@@ -15,7 +15,6 @@ import {
   loadCar,
   loadGroups,
   saveGroups,
-  loadHome,
   loadPref,
   load,
   NAVDEF,
@@ -32,7 +31,6 @@ import {
   toInst,
   VIEWS,
   type Car,
-  type HomePref,
   type Inst,
   type InstGroup,
   type NavConfig,
@@ -42,7 +40,7 @@ import {
 import { DeleteConfirm, DiscordAsk, Drawer, LaunchBox, Notice, Pop, RamDialog, UpdateDialog, type LaunchUi } from "./Overlays";
 import { handleEscape, useEscapeLayer } from "./keys";
 import { BASE_THEMES, cleanRotation, previewRotation, useThemeRotation } from "./theme";
-import { setLang } from "./i18n";
+import { setLang, t } from "./i18n";
 import { moveNav, playFlip, Settings, snapPos } from "./Settings";
 import { Discover, emptyDraft } from "./Discover";
 import { CreateModal } from "./Create";
@@ -142,7 +140,6 @@ export function App() {
   }, []);
   const [pref, setPref] = useState<Pref>(loadPref);
   const [car, setCar] = useState<Car>(loadCar);
-  const [home, setHome] = useState<HomePref>(loadHome);
   const [nav, setNav] = useState<NavConfig>(() => {
     const n = load<NavConfig | null>("proto-nav5", null) ?? clone(NAVDEF);
     // entrées ajoutées depuis (ex. « Avantages & Quêtes ») : insérées à leur place par défaut, activées
@@ -187,6 +184,7 @@ export function App() {
   // ---- service ReLink (lecture seule) et skins
   const [relink, setRelink] = useState<RelinkState | null>(null);
   const [notifs, setNotifs] = useState<RelinkNotification[]>([]);
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [seen, setSeen] = useState<Set<string>>(() => new Set(load<string[]>("rl-seen", [])));
   const [skinList, setSkinList] = useState<InstalledSkin[]>([]);
   const [skinsRead, setSkinsRead] = useState(false);
@@ -248,7 +246,10 @@ export function App() {
   useEffect(() => {
     refreshRelink();
     reloadSkins();
-    const pull = () => void window.wecraft.relink?.notifications().then((r) => setNotifs(r.items), () => undefined);
+    const pull = () => void window.wecraft.relink?.notifications().then((r) => {
+      setNotifs(r.items);
+      setGone((g) => new Set([...g, ...r.dismissed]));
+    }, () => undefined);
     pull();
     // bootstrap toutes les 2 min, notifications toutes les 3 min (fenêtre visible seulement)
     const a = window.setInterval(() => document.visibilityState === "visible" && refreshRelink(), 30_000); // lives des partenaires : relevé toutes les 30s (le client limite à 1 requête / 30 s)
@@ -362,14 +363,6 @@ export function App() {
       fn(c);
       store("proto-car", c);
       return c;
-    });
-  }, []);
-  const editHome = useCallback((fn: (h: HomePref) => void) => {
-    setHome((h0) => {
-      const h = { ...h0 };
-      fn(h);
-      store("proto-home3", h);
-      return h;
     });
   }, []);
 
@@ -1005,9 +998,6 @@ export function App() {
       case "barSize":
         if (BARSIZES[a.dataset["v"]!]) editNav((n) => (n.size = a.dataset["v"]!));
         break;
-      case "resumeTgl":
-        editHome((h) => (h.resume = !h.resume));
-        break;
       case "pref":
         editPref((p) => (p[a.dataset["k"]!] = !p[a.dataset["k"]!]));
         break;
@@ -1129,9 +1119,12 @@ export function App() {
     return () => document.removeEventListener("keydown", k);
   }, [show]);
 
+  /** Supprimée pour de bon : enregistré par le processus principal, qui ne la renverra plus. */
   const dismissNotif = useCallback((id: string) => {
-  setNotifs((items) => items.filter((n) => n.id !== id));
-}, []);
+    setGone((g) => new Set([...g, id]));
+    const failed = () => toast(t("Suppression non enregistrée : l'annonce reviendra au prochain démarrage."), 4000);
+    void window.wecraft.relink.dismiss(id).then((ok) => ok || failed(), failed);
+  }, [toast]);
 
   const ctx: AppCtx = {
     inst,
@@ -1142,7 +1135,6 @@ export function App() {
     nav,
     pref,
     car,
-    home,
     appVer,
     defaultRam,
     setUi,
@@ -1155,7 +1147,6 @@ export function App() {
     applyPreset,
     editPref,
     editCar,
-    editHome,
     setSkin,
     toast,
     toggleDrawer,
@@ -1175,7 +1166,7 @@ export function App() {
     openInstance,
     relink,
     refreshRelink,
-    notifs,
+    notifs: notifs.filter((n) => !gone.has(n.id)),
     dismissNotif,
     seen,
     markSeen,

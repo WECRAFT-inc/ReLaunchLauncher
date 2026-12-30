@@ -152,10 +152,6 @@ export interface Car {
   auto: boolean | null;
 }
 export const loadCar = (): Car => cleanCar(load<unknown>("proto-car", null));
-export interface HomePref {
-  resume: boolean;
-}
-export const loadHome = (): HomePref => load<HomePref | null>("proto-home3", null) ?? { resume: true };
 
 // ---------------------------------------------------------------- navigation
 export type Side = "top" | "bottom" | "left" | "right";
