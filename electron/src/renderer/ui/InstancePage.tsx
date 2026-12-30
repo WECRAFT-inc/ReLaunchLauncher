@@ -8,7 +8,7 @@ import { Menu } from "./Menu";
 import { InstIcon } from "./symbols";
 import { ago, initials, INACTIVE_ID } from "./model";
 import { instMenu, PinBtn } from "./Views";
-import { t } from "./i18n";
+import { t, colon, lang } from "./i18n";
 
 const KIND_LABEL: Record<ContentKind, string> = { mod: "Mod", resourcepack: "Pack de ressources", shader: "Shader" };
 const KIND_FILTERS: [string, string][] = [
@@ -24,8 +24,8 @@ const SORTS: [string, string][] = [
   ["off", "Désactivés d'abord"],
 ];
 const key = (i: ContentItem) => `${i.kind}/${i.file}`;
-const size = (n: number) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} Mo` : n >= 1024 ? `${Math.round(n / 1024)} Ko` : `${n} o`);
-const date = (ms: number) => new Date(ms).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const size = (n: number) => (n >= 1048576 ? t("{n} Mo", { n: (n / 1048576).toFixed(1) }) : n >= 1024 ? t("{n} Ko", { n: Math.round(n / 1024) }) : t("{n} o", { n }));
+const date = (ms: number) => new Date(ms).toLocaleString(lang() === "en" ? "en-GB" : "fr-FR", { dateStyle: "short", timeStyle: "short" });
 
 export function InstancePage() {
   const app = useApp();
@@ -68,10 +68,10 @@ export function InstancePage() {
               <Ic n="mods" />
               {`${[x.l, x.lv].filter(Boolean).join(" ")} ${x.v || "?"}`}
             </span>
-            {x.r ? <span>{`${x.r} Go`}</span> : null}
+            {x.r ? <span>{t("{n} Go", { n: x.r })}</span> : null}
             <span>
               <Ic n="clock" />
-              {x.last ? `${t("Dernière fois joué")} : ${ago(x.last)}` : t("Jamais lancée")}
+              {x.last ? `${t("Dernière fois joué")}${colon()}${ago(x.last)}` : t("Jamais lancée")}
             </span>
           </span>
         </div>
@@ -154,7 +154,7 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
     let fail = "";
     for (const i of items) {
       if (i.locked || i.dir || !i.disabled === on) continue;
-      const r = await window.wecraft.content.toggle(id, i.kind, i.file, on).catch(() => ({ ok: false as const, message: "Opération impossible." }));
+      const r = await window.wecraft.content.toggle(id, i.kind, i.file, on).catch(() => ({ ok: false as const, message: t("Opération impossible.") }));
       if (!r.ok) fail = r.message;
     }
     setBusy(false);
@@ -168,13 +168,13 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
     let n = 0;
     for (const i of items) {
       if (i.locked) continue;
-      const r = await window.wecraft.content.remove(id, i.kind, i.file).catch(() => ({ ok: false as const, message: "Opération impossible." }));
+      const r = await window.wecraft.content.remove(id, i.kind, i.file).catch(() => ({ ok: false as const, message: t("Opération impossible.") }));
       if (r.ok) n++;
       else fail = r.message;
     }
     setBusy(false);
     setConfirm(null);
-    toast(fail || (n > 1 ? `${n} fichiers mis à la corbeille.` : "Mis à la corbeille."));
+    toast(fail || (n > 1 ? t("{n} fichiers mis à la corbeille.", { n }) : t("Mis à la corbeille.")));
     setSel(new Set());
     load(false);
   };
@@ -193,10 +193,10 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
               <span className="ipack-counts">
                 <span>
                   <Ic n="mods" />
-                  {`${list.pack.counts.mod} mods`}
+                  {t("{n} mods", { n: list.pack.counts.mod })}
                 </span>
-                <span>{`${list.pack.counts.resourcepack} ${t("packs de ressources")}`}</span>
-                <span>{`${list.pack.counts.shader} shaders`}</span>
+                <span>{t(list.pack.counts.resourcepack === 1 && lang() === "en" ? "{n} pack de ressources" : "{n} packs de ressources", { n: list.pack.counts.resourcepack })}</span>
+                <span>{t(list.pack.counts.shader === 1 && lang() === "en" ? "{n} shader" : "{n} shaders", { n: list.pack.counts.shader })}</span>
               </span>
             </div>
             <span className="row">
@@ -360,8 +360,8 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
                 )}
                 <Menu
                   items={[
-                    { label: "Page Modrinth", hidden: !m?.slug, onClick: () => void window.wecraft.modpacks.openPage(m!.slug) },
-                    { label: "Ouvrir le dossier", data: { act: "instFolder", id, sub: i.kind === "mod" ? "mods" : i.kind === "shader" ? "shaderpacks" : "resourcepacks" } },
+                    { label: t("Page Modrinth"), hidden: !m?.slug, onClick: () => void window.wecraft.modpacks.openPage(m!.slug) },
+                    { label: t("Ouvrir le dossier"), data: { act: "instFolder", id, sub: i.kind === "mod" ? "mods" : i.kind === "shader" ? "shaderpacks" : "resourcepacks" } },
                   ]}
                 />
               </span>
@@ -429,7 +429,7 @@ function WorldsTab({ id }: { id: string }) {
     <>
       <div className="ic-tools">
         <span className="muted" style={{ fontSize: "13px", flex: 1 }}>
-          {worlds ? `${worlds.length} monde${worlds.length > 1 ? "s" : ""}` : ""}
+          {worlds ? t(worlds.length > 1 || (worlds.length === 0 && lang() === "en") ? "{n} mondes" : "{n} monde", { n: worlds.length }) : ""}
         </span>
         <button className="btn" data-act="instFolder" data-id={id} data-sub="saves">
           <Ic n="folder" />

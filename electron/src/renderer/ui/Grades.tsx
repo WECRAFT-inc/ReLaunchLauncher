@@ -6,7 +6,7 @@ import { CARD_MAX, pickCardGrades, saveCardGrades, savedCardGrades } from "./car
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
 import { FOUNDER, FOUNDER_IMG } from "./founder";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 
 const SEEN_KEY = "relaunch-grades-seen";
 /** Grades obtenus pas encore signalés sur ce PC (et les marque comme vus). */
@@ -50,7 +50,7 @@ export function useGrades(): { st: GradesState | null; setSt: (s: GradesState) =
           if (!alive) return;
           setSt((old) => (r.ok || !old?.ok ? r : old)); // coupure passagère : on garde ce qui est affiché
           const fresh = r.ok ? unseen(uid, r.grades) : [];
-          if (fresh.length) toast(`${fresh.length > 1 ? t("Nouveaux grades") : t("Nouveau grade")} : ${fresh.map((g) => g.name).join(", ")}`);
+          if (fresh.length) toast(`${fresh.length > 1 ? t("Nouveaux grades") : t("Nouveau grade")}${colon()}${fresh.map((g) => g.name).join(", ")}`);
         },
         () => undefined,
       );
@@ -149,11 +149,11 @@ export function GradesPage() {
           ) : null}
           {g.earnedAt ? (
             <span className="row gr-acts">
-              <button className={`btn sm${on ? "" : " pri"}`} disabled={busy} onClick={() => equip(on ? null : g.id)} aria-label={`${on ? t("Ne plus afficher") : t("Afficher")} : ${g.name}`} data-a={`grade-${g.id}`}>
+              <button className={`btn sm${on ? "" : " pri"}`} disabled={busy} onClick={() => equip(on ? null : g.id)} aria-label={`${on ? t("Ne plus afficher") : t("Afficher")}${colon()}${g.name}`} data-a={`grade-${g.id}`}>
                 {on ? t("Ne plus afficher") : t("Afficher")}
               </button>
               <label className="gr-oncard">
-                <input type="checkbox" checked={onCard.includes(g.id)} onChange={() => toggleCard(g.id)} aria-label={`${t("Sur ma carte")} : ${g.name}`} data-a={`card-${g.id}`} />
+                <input type="checkbox" checked={onCard.includes(g.id)} onChange={() => toggleCard(g.id)} aria-label={`${t("Sur ma carte")}${colon()}${g.name}`} data-a={`card-${g.id}`} />
                 {t("Sur ma carte")}
               </label>
             </span>
@@ -190,7 +190,7 @@ export function GradesPage() {
         <>
           <div className="sect">
             <h3>{`${t("Obtenus")} (${got.length})`}</h3>
-            {got.length ? <small className="faint gr-hint">{`${t("Sur ta carte « Partager mes stats »")} : ${onCard.length} / ${CARD_MAX}`}</small> : null}
+            {got.length ? <small className="faint gr-hint">{`${t("Sur ta carte « Partager mes stats »")}${colon()}${onCard.length} / ${CARD_MAX}`}</small> : null}
             {got.length ? <div className="gr-grid">{got.map(card)}</div> : <div className="empty">{t("Aucun grade pour l'instant")}</div>}
           </div>
           {todo.length ? (

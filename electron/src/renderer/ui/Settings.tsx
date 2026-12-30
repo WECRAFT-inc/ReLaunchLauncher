@@ -10,7 +10,7 @@ import { BASE_THEMES, cleanRotation, ROT_FADES, ROT_INTERVALS, THEME_COLORS, THE
 import { Ic } from "./Ic";
 import { LogsTab } from "./Logs";
 import { BARSIZES, BG_FORMATS, MICROSOFT_LOCKED, bgFmtOf, dockSide, gapsOf, GAP_DEF, NAVINFO, occupied, pinCount, PRESETS, profPlace, type NavConfig, type Side } from "./model";
-import { LANGS, t } from "./i18n";
+import { LANGS, t, colon, lang } from "./i18n";
 import { chooseSkin } from "./season";
 import { SkinSoundRows } from "./SkinSound";
 
@@ -134,7 +134,7 @@ function PinMgr() {
     ["dock", "Barre séparée", "Sur un autre bord"],
   ];
   const n = pinCount(nav);
-  const head = <FoldHead k="pins" t="Instances épinglées" sub={`${n} épinglée${n > 1 ? "s" : ""}, ${{ inline: "dans la barre", section: "dans une section", dock: "barre séparée" }[nav.pinMode]}`} />;
+  const head = <FoldHead k="pins" t={t("Instances épinglées")} sub={`${t(n > 1 ? "{n} épinglées" : "{n} épinglée", { n })}, ${t({ inline: "dans la barre", section: "dans une section", dock: "barre séparée" }[nav.pinMode])}`} />;
   if (ui.fold["pins"]) return head;
   const horiz = nav.dock.side === "top" || nav.dock.side === "bottom";
   return (
@@ -147,7 +147,7 @@ function PinMgr() {
               <PinMini m={m[0]} />
               {t(m[1])}
               <span className="faint" style={{ fontWeight: 500, fontSize: "11px" }}>
-                {m[2]}
+                {t(m[2])}
               </span>
             </button>
           ))}
@@ -169,9 +169,9 @@ function PinMgr() {
                       data-act="dockSide"
                       data-s={sd[0]}
                       aria-pressed={tf(nav.dock.side === sd[0])}
-                      {...(dis ? { disabled: true, "aria-disabled": "true" as const, title: "Occupé par la barre d'action", style: { opacity: 0.35, cursor: "not-allowed", textDecoration: "line-through" } } : {})}
+                      {...(dis ? { disabled: true, "aria-disabled": "true" as const, title: t("Occupé par la barre d'action"), style: { opacity: 0.35, cursor: "not-allowed", textDecoration: "line-through" } } : {})}
                     >
-                      {sd[1]}
+                      {t(sd[1])}
                     </button>
                   );
                 })}
@@ -191,7 +191,7 @@ function PinMgr() {
                   ] as const
                 ).map((a) => (
                   <button key={a[0]} className="chip" data-act="dockAlign" data-al={a[0]} aria-pressed={tf(nav.dock.align === a[0])}>
-                    {a[1]}
+                    {t(a[1])}
                   </button>
                 ))}
               </span>
@@ -200,7 +200,7 @@ function PinMgr() {
         ) : null}
         <div className="setrow pins-link">
           <span>
-            <b>{`${n} instance${n > 1 ? "s" : ""} épinglée${n > 1 ? "s" : ""}`}</b>
+            <b>{t(n > 1 || (n === 0 && lang() === "en") ? "{n} instances épinglées" : "{n} instance épinglée", { n })}</b>
           </span>
           <button className="btn sm pri" data-go="pins">
             {t("Gérer les instances épinglées")}
@@ -265,7 +265,7 @@ function NavTab() {
     </button>
   );
   const sections = nav.items.filter((x) => x.on && !NAVINFO[x.id]!.sep && x.id !== "spacer").length;
-  const orgSum = nav.mode === "single" ? `1 barre, ${FR[nav.single].toLowerCase()}` : `2 barres ${J ? "reliées" : "séparées"} : ${FR[nav.h].toLowerCase()} et ${FR[nav.v].toLowerCase()}`;
+  const orgSum = nav.mode === "single" ? t("1 barre, {a}", { a: t(FR[nav.single]).toLowerCase() }) : t(J ? "2 barres reliées : {a} et {b}" : "2 barres séparées : {a} et {b}", { a: t(FR[nav.h]).toLowerCase(), b: t(FR[nav.v]).toLowerCase() });
 
   // Glisser une ligne de la liste des sections (souris ou doigt) : les autres lignes s'écartent en direct,
   // la ligne est posée au relâchement. Réglages reste toujours en dernier.
@@ -319,8 +319,8 @@ function NavTab() {
             return (
               <button key={p[0]} className="preset" data-act="preset" data-p={p[0]} data-a={`preset-${p[0]}`}>
                 <Mini c={c} />
-                <b>{p[1]}</b>
-                <small>{p[2]}</small>
+                <b>{t(p[1])}</b>
+                <small>{t(p[2])}</small>
               </button>
             );
           })}
@@ -331,13 +331,13 @@ function NavTab() {
         <div className="chips" role="radiogroup" aria-label={t("Taille des barres")}>
           {Object.keys(BARSIZES).map((k) => (
             <button key={k} className="chip" role="radio" data-act="barSize" data-v={k} aria-checked={tf((nav.size || "m") === k)} aria-pressed={tf((nav.size || "m") === k)}>
-              {BARSIZES[k]!.l}
+              {t(BARSIZES[k]!.l)}
             </button>
           ))}
         </div>
       </div>
       <GapsGroup />
-      <FoldHead k="orga" t="Organisation des barres" sub={`${orgSum}, ${sections} sections`} />
+      <FoldHead k="orga" t={t("Organisation des barres")} sub={`${orgSum}, ${t("{n} sections", { n: sections })}`} />
       {ui.fold["orga"] ? null : (
         <div className="grp fbody" data-a="orga-body">
           <div className="setrow">
@@ -356,7 +356,7 @@ function NavTab() {
           {nav.mode === "single" ? (
             <>
               <p>{t("Logo : accueil. Profil en haut à droite.")}</p>
-              <div className="layouts">{singles.map((x) => layBtn({ mode: "single", single: x[0], h: "top", v: "left", junction: "logo" }, x[1]))}</div>
+              <div className="layouts">{singles.map((x) => layBtn({ mode: "single", single: x[0], h: "top", v: "left", junction: "logo" }, t(x[1])))}</div>
             </>
           ) : (
             <>
@@ -368,11 +368,11 @@ function NavTab() {
                 <button className="toggle" role="switch" aria-checked={tf(J)} data-act="navJoin" aria-label={t("Barres reliées en angle")}></button>
               </div>
               {J ? (
-                <div className="layouts">{joinedL.map((c) => layBtn(c, `${FR[c.h]} + ${FR[c.v].toLowerCase()}`, `jonction : ${c.junction === "logo" ? "logo" : "profil"}`))}</div>
+                <div className="layouts">{joinedL.map((c) => layBtn(c, `${t(FR[c.h])} + ${t(FR[c.v]).toLowerCase()}`, t(c.junction === "logo" ? "jonction : logo" : "jonction : profil")))}</div>
               ) : (
                 <>
                   <p>{t("Deux bords au choix. Logo sur la première barre.")}</p>
-                  <div className="layouts">{freeL.map((c) => layBtn(c, `${FR[c.h]} + ${FR[c.v].toLowerCase()}`))}</div>
+                  <div className="layouts">{freeL.map((c) => layBtn(c, `${t(FR[c.h])} + ${t(FR[c.v]).toLowerCase()}`))}</div>
                 </>
               )}
             </>
@@ -401,10 +401,10 @@ function NavTab() {
                   {nav.mode === "double" ? (
                     <span className="hv" role="group" aria-label={t("Barre")}>
                       <button data-act="navBar" data-i={i} data-b="h" aria-pressed={tf(x.bar === "h")}>
-                        {FR[nav.h]}
+                        {t(FR[nav.h])}
                       </button>
                       <button data-act="navBar" data-i={i} data-b="v" aria-pressed={tf(x.bar === "v")}>
-                        {FR[nav.v]}
+                        {t(FR[nav.v])}
                       </button>
                     </span>
                   ) : (
@@ -413,7 +413,7 @@ function NavTab() {
                   {x.id === "settings" ? (
                     <button className="toggle" role="switch" aria-checked="true" disabled aria-label={t("Réglages : toujours affichés")} title={t("Les Réglages restent toujours affichés")}></button>
                   ) : (
-                    <button className="toggle" role="switch" aria-checked={tf(x.on)} data-act="navOn" data-i={i} aria-label={`Afficher ${it.l}`}></button>
+                    <button className="toggle" role="switch" aria-checked={tf(x.on)} data-act="navOn" data-i={i} aria-label={t("Afficher {n}", { n: t(it.l) })}></button>
                   )}
                   {pin ? (
                     <span className="mv"></span>
@@ -581,7 +581,7 @@ export function Settings() {
           </span>
           <span className="updcard-txt">
             <b>
-              {`${t("Version installée")} : ${appVer || "?"}`}
+              {`${t("Version installée")}${colon()}${appVer || "?"}`}
               {/-(alpha|beta)/i.test(appVer || "") ? <span className="beta-tag">{t("Bêta")}</span> : null}
             </b>
             <small>{t("Installées seulement si signées et intactes")}</small>
@@ -615,8 +615,8 @@ export function Settings() {
                   </span>
                 </span>
                 <span className="snm">
-                  <b>{x[2]}</b>
-                  <small>{x[3]}</small>
+                  <b>{t(x[2])}</b>
+                  <small>{t(x[3])}</small>
                 </span>
               </button>
             ))}
@@ -632,13 +632,13 @@ export function Settings() {
                 ["aurore", "Aurore", "#8b7bff"],
                 ["glace", "Glace", "#5cc8ff"],
               ] as const
-            ).map((t) => (
-              <button key={t[0]} className="theme" data-theme={t[0]} aria-pressed={tf(pref.skin === t[0])} style={{ "--tc": t[2] } as Css}>
+            ).map((th) => (
+              <button key={th[0]} className="theme" data-theme={th[0]} aria-pressed={tf(pref.skin === th[0])} style={{ "--tc": th[2] } as Css}>
                 <span className="pv" style={{ display: "flex" }}>
                   <i></i>
                   <span></span>
                 </span>
-                <span className="nm">{t[1]}</span>
+                <span className="nm">{t(th[1])}</span>
               </button>
             ))}
           </div>
@@ -648,14 +648,14 @@ export function Settings() {
           <div className="bgopts">
             {(
               [
+                ["plain", "grad", "Braises"],
                 ["pattern", "pat", "Avec motifs"],
-                ["plain", "grad", "Sans motifs"],
                 ["flat", "flat", "Uni"],
               ] as const
             ).map((x) => (
               <button key={x[0]} className="bgopt" data-act="bgMode" data-v={x[0]} aria-pressed={tf((pref.bg || "pattern") === x[0])}>
                 <span className={`bpv ${x[1]}`}></span>
-                <span className="n">{x[2]}</span>
+                <span className="n">{t(x[2])}</span>
               </button>
             ))}
           </div>
@@ -744,7 +744,7 @@ export function Settings() {
           <div className="setrow">
             <input type="range" min="1" max="16" step="1" ref={ramRef} defaultValue={defaultRam} id="ramR" aria-label={t("Mémoire allouée")} onInput={(e) => app.setDefaultRam(Number((e.target as HTMLInputElement).value))} />
             <b id="ramV" style={{ minWidth: "52px", textAlign: "right", fontFamily: "var(--f-mono)" }}>
-              {`${defaultRam} Go`}
+              {t("{n} Go", { n: defaultRam })}
             </b>
           </div>
         </div>
@@ -804,7 +804,7 @@ export function Settings() {
               ] as const
             ).map((x) => (
               <button key={x[0]} className="chip" data-act="reclickPref" data-v={x[0]} aria-pressed={tf((pref.reclick || "back") === x[0])}>
-                {x[1]}
+                {t(x[1])}
               </button>
             ))}
           </span>
@@ -859,7 +859,7 @@ export function Settings() {
           <Ic n="downloads" />
           <span>
             <b>{t("Rechercher une mise à jour")}</b>
-            <small>{`${t("Version installée")} : ${appVer || "?"}`}</small>
+            <small>{`${t("Version installée")}${colon()}${appVer || "?"}`}</small>
           </span>
         </button>
         {menuGroups.map(([title, entries]) => (
@@ -935,7 +935,7 @@ function AccountGroup() {
     );
   }
   const u = account.user!;
-  const exp = account.expiresAt ? new Date(account.expiresAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
+  const exp = account.expiresAt ? new Date(account.expiresAt).toLocaleDateString(lang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long" }) : "";
   return (
     <>
       <div className="grp">
@@ -943,7 +943,7 @@ function AccountGroup() {
         <div className="setrow">
           <span>
             <b>{u.pseudo}</b>
-            <small>{[u.minecraftName ? `${t("Minecraft")} : ${u.minecraftName}${u.minecraftVerified ? "" : ` (${t("non vérifié")})`}` : t("Compte Minecraft pas encore lié"), `${u.eclats} ${t("éclats")}`, u.premium ? t("Premium") : "", exp ? `${t("session valable jusqu'au")} ${exp}` : ""].filter(Boolean).join(", ")}</small>
+            <small>{[u.minecraftName ? `${t("Minecraft")}${colon()}${u.minecraftName}${u.minecraftVerified ? "" : ` (${t("non vérifié")})`}` : t("Compte Minecraft pas encore lié"), `${u.eclats} ${t("éclats")}`, u.premium ? t("Premium") : "", exp ? `${t("session valable jusqu'au")} ${exp}` : ""].filter(Boolean).join(", ")}</small>
           </span>
           <span className="row" style={{ gap: "8px" }}>
             <button className="btn sm" disabled={!!busy} onClick={() => act("refresh", window.wecraft.account.refresh())}>{t("Actualiser")}</button>
@@ -1147,7 +1147,7 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
           toast(t("Pseudo vérifié : tu joues maintenant en hors-ligne."));
         } else if (r.reason === "login") setProblem(t("Connecte-toi à ReLink (Discord) pour choisir ton pseudo hors-ligne : il est vérifié et enregistré sur ton compte."));
         else if (r.reason === "taken-relink") setProblem(t("Ce pseudo est déjà utilisé par un autre joueur ReLink : choisis-en un autre."));
-        else if (r.reason === "cooldown") setProblem(t("Tu as déjà choisi un pseudo : tu pourras en changer à partir du {d}.", { d: new Date(r.until).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) }));
+        else if (r.reason === "cooldown") setProblem(t("Tu as déjà choisi un pseudo : tu pourras en changer à partir du {d}.", { d: new Date(r.until).toLocaleDateString(lang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }) }));
         else if (r.reason === "taken") setProblem(t("Ce pseudo appartient à un compte Minecraft officiel ({n}) : choisis-en un autre.", { n: r.officialName }));
         else if (r.reason === "unverified") setProblem(t(r.message));
         else if (r.reason === "invalid") setProblem(t("Pseudo invalide : 3 à 16 caractères, lettres, chiffres ou _."));
@@ -1166,7 +1166,7 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
           setSt(r.state);
           setName("");
           setProblem(null);
-        } else setProblem(r.reason === "cooldown" ? t("Tu pourras oublier ou changer ce pseudo à partir du {d}.", { d: new Date(r.until).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) }) : t("Réglage non enregistré."));
+        } else setProblem(r.reason === "cooldown" ? t("Tu pourras oublier ou changer ce pseudo à partir du {d}.", { d: new Date(r.until).toLocaleDateString(lang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }) }) : t("Réglage non enregistré."));
       })
       .catch(() => toast(t("Réglage non enregistré.")))
       .finally(() => setBusy(false));
@@ -1207,7 +1207,7 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
         </span>
       </div>
       {needLogin ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Connecte-toi à ReLink d'abord.")}</p> : null}
-      {locked && st?.lockedUntil != null && !problem ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Pseudo verrouillé : changement possible à partir du {d}.", { d: new Date(st.lockedUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) })}</p> : null}
+      {locked && st?.lockedUntil != null && !problem ? <p className="faint" style={{ fontSize: "12.5px" }}>{t("Pseudo verrouillé : changement possible à partir du {d}.", { d: new Date(st.lockedUntil).toLocaleDateString(lang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }) })}</p> : null}
       {problem ? <p role="alert" style={{ fontSize: "12.5px", color: "#ff8a8a" }}>{problem}</p> : null}
     </div>
   );
@@ -1297,7 +1297,7 @@ function SkinsGroup() {
         if (r.ok && r.skin) {
           reloadSkins();
           use(r.skin.key);
-          toast(`${t("Skin appliqué")} : ${r.skin.manifest.name}`);
+          toast(`${t("Skin appliqué")}${colon()}${r.skin.manifest.name}`);
         } else if (!r.canceled) toast(r.message || t("Skin refusé."));
       })
       .finally(() => setBusy(null));
@@ -1320,7 +1320,7 @@ function SkinsGroup() {
       .finally(() => setBusy((b) => (b === key ? null : b)));
   };
   const buy = (c: { id: string; name: string; unlock: { shop: number } }) => {
-    if (!window.confirm(`${t("Acheter")} « ${c.name} » ${t("pour")} ${c.unlock.shop} ${t("éclats")} ? ${t("Tu en as")} ${eclats}.`)) return;
+    if (!window.confirm(t("Acheter « {n} » pour {p} éclats ? Tu en as {e}.", { n: c.name, p: c.unlock.shop, e: eclats }))) return;
     unlocked(`buy-${c.id}`, window.wecraft.account.buySkin(c.id), c.id);
   };
   return (
@@ -1371,7 +1371,7 @@ function SkinsGroup() {
                 <span className="pv"></span>
                 <b>{c.name}</b>
                 <small>{[c.desc, c.versions.liquidGlass || c.versions.mat ? [c.versions.liquidGlass ? "Liquid Glass" : "", c.versions.mat ? "Mat" : ""].filter(Boolean).join(" + ") : ""].filter(Boolean).join(", ")}</small>
-                <small className="faint">{l.length ? `${t("À débloquer")} : ${l.join(", ")}${account && !account.loggedIn ? `, ${t("connecte-toi à ReLink")}` : c.unlock.shop > 0 ? "" : `, ${t("avec un code ou offert par l'équipe")}`}` : !c.file ? t("Fichier du skin pas encore publié") : t("Gratuit")}</small>
+                <small className="faint">{l.length ? `${t("À débloquer")}${colon()}${l.join(", ")}${account && !account.loggedIn ? `, ${t("connecte-toi à ReLink")}` : c.unlock.shop > 0 ? "" : `, ${t("avec un code ou offert par l'équipe")}`}` : !c.file ? t("Fichier du skin pas encore publié") : t("Gratuit")}</small>
                 <span className="row">
                   {l.length && c.unlock.shop > 0 && account?.loggedIn ? (
                     <button className="btn sm pri" disabled={!!busy || eclats < c.unlock.shop} title={eclats < c.unlock.shop ? `${t("Il te manque")} ${c.unlock.shop - eclats} ${t("éclats")}` : ""} onClick={() => buy(c)}>
@@ -1406,7 +1406,7 @@ function SkinsGroup() {
         <div className="setrow">
           <span>
             <b>{t("Code de déblocage")}</b>
-            <small>{`${t("Event, succès ou partenaire.")} ${t("Tes éclats")} : ${eclats}`}</small>
+            <small>{`${t("Event, succès ou partenaire.")} ${t("Tes éclats")}${colon()}${eclats}`}</small>
           </span>
           <span className="row" style={{ gap: "8px" }}>
             <input type="text" className="mono" value={code} maxLength={20} placeholder="ABCD-EFGH-JKLM" aria-label={t("Code de déblocage")} onChange={(e) => setCode(e.target.value)} style={{ width: "160px" }} />
@@ -1439,16 +1439,16 @@ function SkinsGroup() {
 function RotationGroup() {
   const { pref } = useApp();
   const rot = cleanRotation(pref["rot"]);
-  const others = BASE_THEMES.filter((t) => !rot.list.includes(t));
-  const row = (t: BaseTheme, on: boolean, i: number) => (
-    <div key={t} className={`rot-item${on ? "" : " off"}`}>
-      <input type="checkbox" checked={on} data-act="rotTheme" data-v={t} aria-label={`${THEME_NAMES[t]} dans la rotation`} readOnly />
-      <span className="dot" style={{ background: THEME_COLORS[t] }}></span>
-      <b>{THEME_NAMES[t]}</b>
-      <button className="ib" data-act="rotUp" data-v={t} disabled={!on || i === 0} aria-label={`Monter ${THEME_NAMES[t]}`}>
+  const others = BASE_THEMES.filter((k) => !rot.list.includes(k));
+  const row = (k: BaseTheme, on: boolean, i: number) => (
+    <div key={k} className={`rot-item${on ? "" : " off"}`}>
+      <input type="checkbox" checked={on} data-act="rotTheme" data-v={k} aria-label={t("{n} dans la rotation", { n: t(THEME_NAMES[k]) })} readOnly />
+      <span className="dot" style={{ background: THEME_COLORS[k] }}></span>
+      <b>{t(THEME_NAMES[k])}</b>
+      <button className="ib" data-act="rotUp" data-v={k} disabled={!on || i === 0} aria-label={t("Monter {n}", { n: t(THEME_NAMES[k]) })}>
         ↑
       </button>
-      <button className="ib" data-act="rotDown" data-v={t} disabled={!on || i === rot.list.length - 1} aria-label={`Descendre ${THEME_NAMES[t]}`}>
+      <button className="ib" data-act="rotDown" data-v={k} disabled={!on || i === rot.list.length - 1} aria-label={t("Descendre {n}", { n: t(THEME_NAMES[k]) })}>
         ↓
       </button>
     </div>
@@ -1463,8 +1463,8 @@ function RotationGroup() {
         <button className="toggle" role="switch" aria-checked={tf(rot.on)} data-act="rotTgl" aria-label={t("Rotation des thèmes")}></button>
       </div>
       <div className="rot-list">
-        {rot.list.map((t, i) => row(t as BaseTheme, true, i))}
-        {others.map((t) => row(t, false, -1))}
+        {rot.list.map((k, i) => row(k as BaseTheme, true, i))}
+        {others.map((k) => row(k, false, -1))}
       </div>
       {rot.list.length < 2 ? <small className="cr-bad">{t("Choisis au moins deux thèmes.")}</small> : null}
       <div className="rot-opts">
@@ -1478,7 +1478,7 @@ function RotationGroup() {
         <span className="chips">
           {ROT_FADES.map((n) => (
             <button key={n} className="chip" data-act="rotFade" data-v={n} aria-pressed={tf(rot.fade === n)}>
-              {`Fondu ${n} s`}
+              {t("Fondu {n} s", { n })}
             </button>
           ))}
         </span>

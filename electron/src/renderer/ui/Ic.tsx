@@ -11,7 +11,6 @@ const CAMEL: Record<string, string> = {
   "stroke-linejoin": "strokeLinejoin",
   width: "width",
   height: "height",
-  "shape-rendering": "shapeRendering",
 };
 const parsed = new Map<string, { props: Record<string, string>; inner: string }>();
 
@@ -27,7 +26,37 @@ function parse(name: string): { props: Record<string, string>; inner: string } {
   return out;
 }
 
+/** Symboles d'origine (émojis et signes), pour les petites actions : <Ic n="trash" className="ico" />. */
+const GLYPH: Record<string, string> = {
+  trash: "🗑",
+  lock: "🔒",
+  settings: "⚙",
+  edit: "✎",
+  close: "✕",
+  check: "✓",
+  favorites: "★",
+  heart: "♡",
+  music: "♪",
+  flame: "🔥",
+  folder: "📁",
+  file: "📄",
+  snow: "❄",
+  refresh: "↻",
+  back: "←",
+  moon: "⏾",
+  play: "▶",
+  pause: "⏸",
+  prev: "⏮",
+  next: "⏭",
+};
+
 export function Ic({ n, ...extra }: { n: string } & SVGProps<SVGSVGElement>) {
+  if (extra.className === "ico" && GLYPH[n])
+    return (
+      <span className="ico-g" aria-hidden="true">
+        {GLYPH[n]}
+      </span>
+    );
   const { props, inner } = parse(n);
   return <svg {...(props as SVGProps<SVGSVGElement>)} {...extra} dangerouslySetInnerHTML={{ __html: inner }} />;
 }

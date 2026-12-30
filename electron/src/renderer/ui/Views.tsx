@@ -7,13 +7,15 @@ import { HomeAccount } from "./Quests";
 import { Menu, type MenuItem } from "./Menu";
 import { Minis } from "./Bars";
 import { Cover } from "./Cover";
+import { LOGO } from "./icons";
+import { LiveScene } from "./LiveScene";
 import { landscapeUrl } from "./pixelArt";
 import { useLastShot } from "./shots";
 import { InstIcon } from "./symbols";
 import { ago, bgFmtOf, detail, INACTIVE_ID, isPinned, isRecent, load, orderInstances, pinCount, SC, store, type Inst, type InstGroup } from "./model";
 import { cleanClosed, cleanInstView, HIDE_CHOICES, isOld, moveGroup, moveInOrder, rangeBetween, sortByOrder, type InstViewPrefs } from "./instOrder";
 import { useEscapeLayer } from "./keys";
-import { t } from "./i18n";
+import { lang, t } from "./i18n";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
 
@@ -39,7 +41,7 @@ export function Soon({ title, sub, text }: { title: string; sub: string; text: s
       </div>
       <div className="card rl-empty">
         <b>{t("Pas encore disponible")}</b>
-        <p className="muted">{text}</p>
+        <p className="muted">{t(text)}</p>
       </div>
     </>
   );
@@ -76,10 +78,14 @@ export function Home({ skinOn }: { skinOn: boolean }) {
   const land = auto && !shot;
   const bg = auto ? { fmt: own.fmt === "fill" ? ("large" as const) : own.fmt, url: shot ?? landscapeUrl(sel!.n, "wide") } : own;
   const large = bg.url && bg.fmt === "large";
-  const bgStyle: CSSProperties | undefined = large ? { backgroundImage: `linear-gradient(90deg, rgba(14,12,11,.8), rgba(14,12,11,.1) 75%), url("${bg.url}")` } : undefined;
+  const bgStyle: CSSProperties | undefined = large ? { backgroundImage: `url("${bg.url}")` } : undefined;
   const title = (
     <div className="htitle">
-      <h2 className="huge">{sel ? sel.n : "ReLaunch"}</h2>
+      <span className="hbrand">
+        <img src={LOGO} alt="" />
+        RELAUNCH
+      </span>
+      {sel ? <h2 className="huge">{sel.n}</h2> : null}
     </div>
   );
   // compte Minecraft (facultatif) et Actus, côte à côte au-dessus du titre
@@ -127,11 +133,17 @@ export function Home({ skinOn }: { skinOn: boolean }) {
   const opts = (l: Inst[]) =>
     l.map((x) => (
       <option key={x.id} value={x.id}>
-        {x.n}
+        {x.fav ? `★ ${x.n}` : x.n}
       </option>
     ));
   return (
-    <div className={`home${hasCar ? "" : " nocar"}${large ? " has-bg" : ""}${land ? " land-bg" : ""} bgf-${bg.url ? bg.fmt : "none"}`} style={bgStyle}>
+    <div className={`home${hasCar ? "" : " nocar"}${large ? " has-bg" : ""}${land ? " land-bg" : ""} bgf-${bg.url ? bg.fmt : "none"}`}>
+      {large ? (
+        <div className="hlive" aria-hidden="true">
+          {land ? <LiveScene seed={sel.n} /> : <div className="hshot" style={bgStyle}></div>}
+          {land ? null : <LiveScene seed={sel.n} embers />}
+        </div>
+      ) : null}
       <div className="hmain">
         {bg.url && (bg.fmt === "mini" || bg.fmt === "reduced") ? <div className={`hbg ${bg.fmt}`} style={{ backgroundImage: `url("${bg.url}")` }} aria-hidden="true"></div> : null}
         {top}
@@ -173,7 +185,7 @@ export function instMenu(x: Inst, groups: InstGroup[], moveTo: (gid: string) => 
     { label: inactive ? "Sortir des inactives" : "Ranger comme inactive", data: { act: "inactive", id: x.id } },
     ...groups
       .filter((g) => g.id !== INACTIVE_ID && !g.ids.includes(x.id))
-      .map((g): MenuItem => ({ label: `Déplacer dans « ${g.name} »`, onClick: () => moveTo(g.id) })),
+      .map((g): MenuItem => ({ label: t("Déplacer dans « {n} »", { n: g.name }), onClick: () => moveTo(g.id) })),
     { label: "Retirer de son groupe", onClick: () => moveTo(""), hidden: !groups.some((g) => g.id !== INACTIVE_ID && g.ids.includes(x.id)) },
     "sep",
     { label: "Supprimer (corbeille)", data: { act: "del", id: x.id }, danger: true },
@@ -501,7 +513,7 @@ export function Wecraft() {
         </button>
         <div className="ic2-body">
           <b title={x.n}>{x.n}</b>
-          <small className="ic2-info">{`${[x.l, x.lv].filter(Boolean).join(" ")}${x.lv ? "," : ""} ${x.v || "?"}${x.r ? `, ${x.r} Go` : ""}`}</small>
+          <small className="ic2-info">{`${[x.l, x.lv].filter(Boolean).join(" ")}${x.lv ? "," : ""} ${x.v || "?"}${x.r ? `, ${t("{n} Go", { n: x.r })}` : ""}`}</small>
           <small className="faint ic2-info">{x.last ? `${t("Lancée")} ${ago(x.last)}` : t("Jamais lancée")}</small>
         </div>
         <div className="ic2-acts">
@@ -806,7 +818,7 @@ export function Wecraft() {
                   if (v === NEW_GROUP) return setBulkNew("");
                   const gid = v === NO_GROUP ? "" : v;
                   moveMany(selIds, gid);
-                  toast(gid ? `${selIds.length} instance(s) rangée(s) dans « ${groups.find((g) => g.id === gid)?.name ?? "Inactives"} »` : `${selIds.length} instance(s) sortie(s) de leur groupe`);
+                  toast(gid ? t("{n} instance(s) rangée(s) dans « {g} »", { n: selIds.length, g: gid === INACTIVE_ID ? t("Inactives") : groups.find((g) => g.id === gid)?.name ?? t("Inactives") }) : t("{n} instance(s) sortie(s) de leur groupe", { n: selIds.length }));
                 }}
               >
                 <option value="" disabled>
@@ -842,7 +854,7 @@ export function Wecraft() {
             </button>
           </p>
         ) : null}
-        {hidden ? <p className="faint" style={{ fontSize: "12.5px" }}>{`${hidden} instance${hidden > 1 ? "s masquées" : " masquée"} (réglage de WeCraft).`}</p> : null}
+        {hidden ? <p className="faint" style={{ fontSize: "12.5px" }}>{t(hidden > 1 ? "{n} instances masquées (réglage de WeCraft)." : "{n} instance masquée (réglage de WeCraft).", { n: hidden })}</p> : null}
       </div>
     </>
   );
@@ -858,7 +870,7 @@ export function Favorites() {
       <div className="vhead">
         <div>
           <h2>{t("Favoris")}</h2>
-          <div className="sub">{`${f.length} instance${f.length > 1 ? "s" : ""} en favori`}</div>
+          <div className="sub">{t(f.length > 1 || (f.length === 0 && lang() === "en") ? "{n} instances en favori" : "{n} instance en favori", { n: f.length })}</div>
           <button className="btn sm vhead-link" data-go="pins">
             <Ic n="pins" />
             {t("Instances épinglées")}
@@ -927,7 +939,7 @@ export function PinsPage() {
       <div className="vhead">
         <div>
           <h2>{t("Instances épinglées")}</h2>
-          <div className="sub">{`${n} épinglée${n > 1 ? "s" : ""}, ${t("affichées")} ${t(where)}`}</div>
+          <div className="sub">{`${t(n > 1 ? "{n} épinglées" : "{n} épinglée", { n })}, ${t("affichées")} ${t(where)}`}</div>
           <button className="btn sm vhead-link" data-go="settings" data-set="nav">
             <Ic n="settings" />
             {t("Emplacement dans les barres")}

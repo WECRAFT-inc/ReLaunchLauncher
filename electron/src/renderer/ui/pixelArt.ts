@@ -6,7 +6,7 @@ const SIZES = { thumb: [32, 18], wide: [112, 70] } as const;
 export type LandSize = keyof typeof SIZES;
 
 type Deco = "arbre" | "sapin" | "cactus" | "cerisier" | "champignon" | "pilier" | "colonne" | "vague" | "aucun";
-interface Biome {
+export interface Biome {
   /** Ciel, du haut vers l'horizon. */
   sky: [string, string, string];
   /** Soleil ou lune ; null : aucun. */
@@ -20,29 +20,33 @@ interface Biome {
   a: string;
   b: string;
   stars?: boolean;
+  /** Ce qui vit dans le décor (scene.ts). */
+  life: "oiseaux" | "sable" | "neige" | "lucioles" | "petales" | "braises" | "ender";
+  /** Couleur des nuages ; absent : pas de nuages. */
+  cloud?: string;
 }
 
 export const BIOMES: Biome[] = [
   // plaines
-  { sky: ["#6fa9d8", "#8fc0e2", "#b9d9ea"], sun: "#fff3c4", far: "#7fa7a0", near: "#5f8f5a", top: "#6fae45", soil: "#7a5436", deco: "arbre", a: "#3f7a34", b: "#5a3d26" },
+  { sky: ["#6fa9d8", "#8fc0e2", "#b9d9ea"], sun: "#fff3c4", far: "#7fa7a0", near: "#5f8f5a", top: "#6fae45", soil: "#7a5436", deco: "arbre", a: "#3f7a34", b: "#5a3d26", life: "oiseaux", cloud: "#e6f0f5" },
   // désert
-  { sky: ["#e0a765", "#ebbd7e", "#f4d7a3"], sun: "#fff1cf", far: "#c98f58", near: "#d6a868", top: "#e6c98a", soil: "#c9a263", deco: "cactus", a: "#4f7f3c", b: "#3c6430" },
+  { sky: ["#e0a765", "#ebbd7e", "#f4d7a3"], sun: "#fff1cf", far: "#c98f58", near: "#d6a868", top: "#e6c98a", soil: "#c9a263", deco: "cactus", a: "#4f7f3c", b: "#3c6430", life: "sable" },
   // toundra
-  { sky: ["#8fa9bf", "#aec3d3", "#d3dfe6"], sun: "#ffffff", far: "#8ba0b0", near: "#a9bcc8", top: "#eef4f6", soil: "#7b5f4c", deco: "sapin", a: "#3d5f55", b: "#4a3629" },
+  { sky: ["#8fa9bf", "#aec3d3", "#d3dfe6"], sun: "#ffffff", far: "#8ba0b0", near: "#a9bcc8", top: "#eef4f6", soil: "#7b5f4c", deco: "sapin", a: "#3d5f55", b: "#4a3629", life: "neige", cloud: "#e4ebef" },
   // taïga au crépuscule
-  { sky: ["#3a3550", "#7a4a58", "#d5784a"], sun: "#ffd08a", far: "#46384c", near: "#33384a", top: "#3f6244", soil: "#4a3428", deco: "sapin", a: "#24433a", b: "#2f211a" },
+  { sky: ["#3a3550", "#7a4a58", "#d5784a"], sun: "#ffd08a", far: "#46384c", near: "#33384a", top: "#3f6244", soil: "#4a3428", deco: "sapin", a: "#24433a", b: "#2f211a", life: "lucioles", cloud: "#8d5a60" },
   // cerisaie
-  { sky: ["#9cc3dd", "#c3d9e6", "#f0dfe3"], sun: null, far: "#a9a7bd", near: "#8fb07a", top: "#86b85a", soil: "#7c5638", deco: "cerisier", a: "#eaa3bd", b: "#4b2b33" },
+  { sky: ["#9cc3dd", "#c3d9e6", "#f0dfe3"], sun: null, far: "#a9a7bd", near: "#8fb07a", top: "#86b85a", soil: "#7c5638", deco: "cerisier", a: "#eaa3bd", b: "#4b2b33", life: "petales", cloud: "#f3eef0" },
   // canyon
-  { sky: ["#c7764a", "#dd9660", "#efc08a"], sun: "#ffe9bd", far: "#9c5236", near: "#b4643c", top: "#c97a44", soil: "#8f4630", deco: "colonne", a: "#a9552f", b: "#7d3b26" },
+  { sky: ["#c7764a", "#dd9660", "#efc08a"], sun: "#ffe9bd", far: "#9c5236", near: "#b4643c", top: "#c97a44", soil: "#8f4630", deco: "colonne", a: "#a9552f", b: "#7d3b26", life: "sable", cloud: "#f3cfa2" },
   // Nether
-  { sky: ["#2a0d0f", "#4a1512", "#7c2616"], sun: null, far: "#3a1212", near: "#561a16", top: "#7a2a20", soil: "#3d1312", deco: "champignon", a: "#c23a22", b: "#e8b27c" },
+  { sky: ["#2a0d0f", "#4a1512", "#7c2616"], sun: null, far: "#3a1212", near: "#561a16", top: "#7a2a20", soil: "#3d1312", deco: "champignon", a: "#c23a22", b: "#e8b27c", life: "braises" },
   // End
-  { sky: ["#0f0c16", "#17121f", "#221a2c"], sun: null, far: "#2b2138", near: "#3a2f45", top: "#dfe0a4", soil: "#b9ba84", deco: "pilier", a: "#1a1523", b: "#8a5fa8", stars: true },
+  { sky: ["#0f0c16", "#17121f", "#221a2c"], sun: null, far: "#2b2138", near: "#3a2f45", top: "#dfe0a4", soil: "#b9ba84", deco: "pilier", a: "#1a1523", b: "#8a5fa8", stars: true, life: "ender" },
   // océan
-  { sky: ["#5c93b8", "#86b3cd", "#bcd6df"], sun: "#fff3c4", far: "#6f93a0", near: "#3f7694", top: "#2f6688", soil: "#234f6e", deco: "vague", a: "#4d86a5", b: "#8cb9cc" },
+  { sky: ["#5c93b8", "#86b3cd", "#bcd6df"], sun: "#fff3c4", far: "#6f93a0", near: "#3f7694", top: "#2f6688", soil: "#234f6e", deco: "vague", a: "#4d86a5", b: "#8cb9cc", life: "oiseaux", cloud: "#d6e6ec" },
   // nuit en forêt
-  { sky: ["#0e1626", "#16233a", "#22354e"], sun: "#e8ecf0", far: "#1b2c40", near: "#17303a", top: "#27513a", soil: "#33271f", deco: "arbre", a: "#1b3d2f", b: "#2a1e18", stars: true },
+  { sky: ["#0e1626", "#16233a", "#22354e"], sun: "#e8ecf0", far: "#1b2c40", near: "#17303a", top: "#27513a", soil: "#33271f", deco: "arbre", a: "#1b3d2f", b: "#2a1e18", stars: true, life: "lucioles" },
 ];
 
 export function hash(s: string): number {
@@ -50,6 +54,9 @@ export function hash(s: string): number {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
   return h;
 }
+
+export const biomeOf = (seed: string): Biome => BIOMES[hash(`${seed}#`) % BIOMES.length]!;
+export const landSize = (size: LandSize): readonly [number, number] => SIZES[size];
 
 /** Grille de couleurs, ligne par ligne. */
 export function landscape(seed: string, size: LandSize = "thumb"): string[][] {
@@ -65,7 +72,7 @@ export function landscape(seed: string, size: LandSize = "thumb"): string[][] {
     return r / 4294967296;
   };
   for (let i = 0; i < 4; i++) rnd();
-  const b = BIOMES[hash(`${seed}#`) % BIOMES.length]!;
+  const b = biomeOf(seed);
   const g = Array.from({ length: H }, (_, y) => Array.from({ length: W }, () => b.sky[y < H * 0.27 ? 0 : y < H * 0.5 ? 1 : 2]!));
   const px = (x: number, y: number, c: string): void => {
     if (x >= 0 && x < W && y >= 0 && y < H) g[y]![x] = c;

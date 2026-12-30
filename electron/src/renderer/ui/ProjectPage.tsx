@@ -9,33 +9,33 @@ import { JobView, useJob } from "./Import";
 import { MdView } from "./MdView";
 import { CATEGORY_FR } from "./model";
 import { useEscapeLayer } from "./keys";
-import { t } from "./i18n";
+import { t, lang } from "./i18n";
 
 export const TYPE_LABEL: Record<ProjectType, string> = { modpack: "Modpack", mod: "Mod", resourcepack: "Pack de ressources", shader: "Shader" };
 const SIDE: Record<string, string> = { required: "requis", optional: "facultatif", unsupported: "non pris en charge" };
 export const LOADER_NAME: Record<string, string> = { fabric: "Fabric", forge: "Forge", neoforge: "NeoForge", quilt: "Quilt", iris: "Iris", optifine: "OptiFine", canvas: "Canvas", vanilla: "Vanilla", minecraft: "Minecraft", datapack: "Data pack" };
 
 export function shortCount(n: number): string {
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(".", ",")} M`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)} k`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(".", lang() === "en" ? "." : ",")}${lang() === "en" ? "M" : " M"}`;
+  if (n >= 1e3) return `${Math.round(n / 1e3)}${lang() === "en" ? "k" : " k"}`;
   return String(n);
 }
 export function frDate(iso: string | null): string {
-  if (!iso) return "non renseigné";
-  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  if (!iso) return t("non renseigné");
+  return new Date(iso).toLocaleDateString(lang() === "en" ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
 }
 export function fromNow(iso: string | null, now = Date.now()): string {
   if (!iso) return "";
   const d = Math.max(0, now - Date.parse(iso));
   const day = 864e5;
-  if (d < 36e5) return "il y a moins d'une heure";
-  if (d < day) return `il y a ${Math.round(d / 36e5)} h`;
+  if (d < 36e5) return t("il y a moins d'une heure");
+  if (d < day) return t("il y a {n} h", { n: Math.round(d / 36e5) });
   const j = Math.round(d / day);
-  if (j < 30) return j === 1 ? "hier" : `il y a ${j} jours`;
+  if (j < 30) return j === 1 ? t("hier") : t("il y a {n} jours", { n: j });
   const m = Math.round(j / 30);
-  if (m < 12) return `il y a ${m} mois`;
+  if (m < 12) return t("il y a {n} mois", { n: m });
   const y = Math.round(j / 365);
-  return `il y a ${y} an${y > 1 ? "s" : ""}`;
+  return t(y > 1 ? "il y a {n} ans" : "il y a {n} an", { n: y });
 }
 
 /** Image de projet avec remplacement propre si elle manque ou ne se charge pas. */
@@ -52,9 +52,9 @@ export function ProjIcon({ src, title, size = 64 }: { src: string | null; title:
 /** Versions de Minecraft condensées : « 1.21.1, 1.21, 1.20.6 … 1.16.5 » (les releases seulement). */
 function mcSummary(list: string[]): string {
   const rel = list.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v));
-  if (!rel.length) return list.slice(-3).join(", ") || "non renseigné";
+  if (!rel.length) return list.slice(-3).join(", ") || t("non renseigné");
   const sorted = [...rel].reverse();
-  return sorted.length <= 6 ? sorted.join(", ") : `${sorted.slice(0, 4).join(", ")} … ${sorted[sorted.length - 1]} (${sorted.length} versions)`;
+  return sorted.length <= 6 ? sorted.join(", ") : `${sorted.slice(0, 4).join(", ")} … ${sorted[sorted.length - 1]} (${t("{n} versions", { n: sorted.length })})`;
 }
 
 export interface ProjectContext {
@@ -148,10 +148,10 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
       const mcOk = p.mcVersions.includes(ctx.packMc);
       const key = ctx.packLoader.toLowerCase();
       const lOk = p.loaders.includes(key) || (key === "quilt" && p.loaders.includes("fabric"));
-      if (!mcOk || !lOk) return `Incompatible avec ${ctx.packName ?? "ton WePack"} (${ctx.packLoader} ${ctx.packMc}) : ${!mcOk ? `aucune version pour Minecraft ${ctx.packMc}` : `pas de version pour ${ctx.packLoader}`}.`;
+      if (!mcOk || !lOk) return t("Incompatible avec {p} : {r}.", { p: `${ctx.packName ?? t("ton WePack")} (${ctx.packLoader} ${ctx.packMc})`, r: !mcOk ? t("aucune version pour Minecraft {v}", { v: ctx.packMc ?? "" }) : t("pas de version pour {l}", { l: ctx.packLoader ?? "" }) });
     }
     if ((type === "resourcepack" || type === "shader") && targetInst?.v && p.mcVersions.length && !p.mcVersions.includes(targetInst.v))
-      return `Aucune version indiquée pour Minecraft ${targetInst.v} (instance « ${targetInst.n} ») : elle peut quand même fonctionner, à vérifier.`;
+      return t("Aucune version indiquée pour Minecraft {v} (instance « {n} ») : elle peut quand même fonctionner, à vérifier.", { v: targetInst.v, n: targetInst.n });
     return null;
   }, [p, type, ctx.packMc, ctx.packLoader, targetInst]);
 
@@ -160,16 +160,16 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
     if (type === "modpack") {
       void window.wecraft.modpacks.installVersion(v.id, p.title).then((r) => {
         if (r.ok) follow(r.job);
-        else toast(r.reason === "busy" ? "Une opération est en cours : réessaie dans un instant." : "Installation impossible.");
+        else toast(r.reason === "busy" ? t("Une opération est en cours : réessaie dans un instant.") : t("Installation impossible."));
       });
     } else if (type === "resourcepack" || type === "shader") {
-      if (!ctx.target) return toast("Choisis d'abord l'instance où installer.");
+      if (!ctx.target) return toast(t("Choisis d'abord l'instance où installer."));
       setBusyPack(true);
       void window.wecraft.projects
         .installFile(ctx.target, v.id, mineFiles.length > 0)
         .then((r) => {
           if (r.ok) {
-            const done = `« ${r.file} » installé dans ${r.dir} de « ${targetInst?.n ?? "l'instance"} ».`;
+            const done = t("« {f} » installé dans {d} de « {n} ».", { f: r.file, d: r.dir, n: targetInst?.n ?? t("l'instance") });
             toast(r.kept?.length ? `${done} ${t("L'ancienne version n'a pas pu être retirée.")}` : r.replaced ? `${done} ${t("L'ancienne version est à la corbeille : réactive-le dans le jeu.")}` : done);
             void window.wecraft.projects.installed(ctx.target, type).then(setInstalled);
           } else toast(r.message);
@@ -210,14 +210,14 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
     if (type === "mod")
       return (
         <button className={`btn${ctx.inPack ? " present" : " pri"}`} disabled={(!!compat && !ctx.inPack) || (ctx.lockTarget && (ctx.inPack || mine.length > 0))} onClick={() => ctx.togglePack({ id: p.id, title: p.title })}>
-          {ctx.inPack || (ctx.lockTarget && mine.length) ? (ctx.modLabels?.[0] ?? "Dans Mon modpack") : (ctx.modLabels?.[1] ?? "Ajouter à Mon modpack")}
+          {ctx.inPack || (ctx.lockTarget && mine.length) ? (ctx.modLabels?.[0] ?? t("Dans Mon modpack")) : (ctx.modLabels?.[1] ?? t("Ajouter à Mon modpack"))}
         </button>
       );
     if (type === "modpack")
       return (
         <button className="btn pri" disabled={!best || job?.phase === "en-cours"} onClick={() => best && installVersion(best)}>
           <Ic n="dl" />
-          {best ? `Installer (${best.number})` : "Installer"}
+          {best ? t("Installer ({n})", { n: best.number }) : t("Installer")}
         </button>
       );
     if (type === "resourcepack" || type === "shader")
@@ -236,11 +236,11 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
           {mine.length ? (
             <button className="btn present" disabled title={mineFiles.join(", ")}>
               <Ic n="check" className="ico" />
-              {`${t("Déjà dans")} « ${ctx.instName || targetInst?.n || ""} »`}
+              {t("Déjà dans « {n} »", { n: ctx.instName || targetInst?.n || "" })}
             </button>
           ) : <button className="btn pri" disabled={!best || !ctx.target || busyPack} onClick={() => best && installVersion(best)}>
             <Ic n="dl" />
-            {ctx.lockTarget ? `${t("Installer dans")} « ${targetInst?.n ?? ""} »` : t("Installer")}
+            {ctx.lockTarget ? t("Installer dans « {n} »", { n: targetInst?.n ?? "" }) : t("Installer")}
           </button>}
           {ctx.toggleExtra ? (
             <button className={`btn${ctx.extraIn ? "" : " ghost"}`} onClick={() => ctx.toggleExtra!({ id: p.id, title: p.title })}>
@@ -262,23 +262,23 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
         <ProjIcon src={p.icon} title={p.title} size={84} />
         <div className="pj-title">
           <h2>{p.title}</h2>
-          <small className="muted">{[type ? TYPE_LABEL[type] : null, p.author ? `par ${p.author}` : null].filter(Boolean).join(", ")}</small>
+          <small className="muted">{[type ? t(TYPE_LABEL[type]) : null, p.author ? `${t("par")} ${p.author}` : null].filter(Boolean).join(", ")}</small>
           <p>{p.description}</p>
           <span className="pj-stats">
             <span>
               <Ic n="dl" />
-              {`${shortCount(p.downloads)} téléchargements`}
+              {t("{n} téléchargements", { n: shortCount(p.downloads) })}
             </span>
             <span>
               <Ic n="heart" />
-              {`${shortCount(p.followers)} abonnés`}
+              {t("{n} abonnés", { n: shortCount(p.followers) })}
             </span>
-            {p.updated ? <span>{`Mis à jour ${fromNow(p.updated)}`}</span> : null}
+            {p.updated ? <span>{t("Mis à jour {d}", { d: fromNow(p.updated) })}</span> : null}
           </span>
           <span className="mp-tags">
             {[...p.categories, ...p.extraCategories].slice(0, 10).map((c) => (
               <span key={c} className="tag">
-                {CATEGORY_FR[c] ?? LOADER_NAME[c] ?? c}
+                {CATEGORY_FR[c] ? t(CATEGORY_FR[c]!) : LOADER_NAME[c] ?? c}
               </span>
             ))}
           </span>
@@ -307,11 +307,11 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
               {t("Description")}
             </button>
             <button className="chip" role="tab" aria-pressed={tab === "versions" ? "true" : "false"} onClick={() => setTab("versions")}>
-              {`Versions${versions ? ` (${versions.length}${versions.length === 100 ? "+" : ""})` : ""}`}
+              {`${t("Versions")}${versions ? ` (${versions.length}${versions.length === 100 ? "+" : ""})` : ""}`}
             </button>
             {p.gallery.length ? (
               <button className="chip" role="tab" aria-pressed={tab === "gallery" ? "true" : "false"} onClick={() => setTab("gallery")}>
-                {`Galerie (${p.gallery.length})`}
+                {t("Galerie ({n})", { n: p.gallery.length })}
               </button>
             ) : null}
           </div>
@@ -325,7 +325,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
               {compatMc || compatLoader ? (
                 <label className="pj-only">
                   <input type="checkbox" checked={onlyCompat} onChange={(e) => setOnlyCompat(e.target.checked)} />
-                  {`Seulement les versions pour ${[compatMc && `Minecraft ${compatMc}`, compatLoader].filter(Boolean).join(", ")}`}
+                  {t("Seulement les versions pour {l}", { l: [compatMc && `Minecraft ${compatMc}`, compatLoader].filter(Boolean).join(", ") })}
                 </label>
               ) : null}
               {vErr ? <div className="empty">{vErr}</div> : null}
@@ -338,12 +338,12 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
                     <span className={`pj-ch ${v.channel}`}>{v.channel === "release" ? "R" : v.channel === "beta" ? "B" : "A"}</span>
                     <span className="pj-vtxt">
                       <b>{v.name || v.number}</b>
-                      <small className="muted">{`${v.number}, ${v.loaders.map((l) => LOADER_NAME[l] ?? l).join(", ") || "loader inconnu"}, Minecraft ${mcSummary(v.mcVersions)}`}</small>
-                      <small className="faint">{`${frDate(v.published)}, ${shortCount(v.downloads)} téléchargements${v.dependencies ? `, ${v.dependencies} dépendance${v.dependencies > 1 ? "s" : ""} requise${v.dependencies > 1 ? "s" : ""}` : ""}${v.file ? `, ${v.file.name}` : ""}`}</small>
+                      <small className="muted">{`${v.number}, ${v.loaders.map((l) => LOADER_NAME[l] ?? l).join(", ") || t("loader inconnu")}, Minecraft ${mcSummary(v.mcVersions)}`}</small>
+                      <small className="faint">{`${frDate(v.published)}, ${t("{n} téléchargements", { n: shortCount(v.downloads) })}${v.dependencies ? `, ${t(v.dependencies > 1 ? "{n} dépendances requises" : "{n} dépendance requise", { n: v.dependencies })}` : ""}${v.file ? `, ${v.file.name}` : ""}`}</small>
                     </span>
                     {type === "mod" && ctx.present ? (
                       hasVersion(v) ? (
-                        <span className="pj-has" title={`${t("Cette version est déjà dans")} « ${ctx.instName ?? ""} »`} aria-label={t("Déjà présente")}>
+                        <span className="pj-has" title={t("Cette version est déjà dans « {n} »", { n: ctx.instName ?? "" })} aria-label={t("Déjà présente")}>
                           <Ic n="check" className="ico" />
                         </span>
                       ) : ctx.addVersion ? (
@@ -384,12 +384,12 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
             <dl>
               <dt>{t("Minecraft")}</dt>
               <dd>{mcSummary(p.mcVersions)}</dd>
-              <dt>{type === "shader" ? "Nécessite" : "Loaders"}</dt>
-              <dd>{p.loaders.map((l) => LOADER_NAME[l] ?? l).join(", ") || "non renseigné"}</dd>
+              <dt>{type === "shader" ? t("Nécessite") : t("Loaders")}</dt>
+              <dd>{p.loaders.map((l) => LOADER_NAME[l] ?? l).join(", ") || t("non renseigné")}</dd>
               <dt>{t("Client")}</dt>
-              <dd>{p.clientSide ? SIDE[p.clientSide] : "non renseigné"}</dd>
+              <dd>{p.clientSide ? t(SIDE[p.clientSide]!) : t("non renseigné")}</dd>
               <dt>{t("Serveur")}</dt>
-              <dd>{p.serverSide ? SIDE[p.serverSide] : "non renseigné"}</dd>
+              <dd>{p.serverSide ? t(SIDE[p.serverSide]!) : t("non renseigné")}</dd>
             </dl>
           </div>
           <div className="card">
@@ -406,7 +406,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
                     p.license.name || p.license.id
                   )
                 ) : (
-                  "non renseignée"
+                  t("non renseignée")
                 )}
               </dd>
               <dt>{t("Publié")}</dt>
@@ -430,7 +430,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
       </div>
       {shot !== null && p.gallery[shot] ? (
         <div className="overlay lightbox" onClick={() => setShot(null)}>
-          <div className="pj-light" role="dialog" aria-modal="true" aria-label={p.gallery[shot]!.title ?? "Image"}>
+          <div className="pj-light" role="dialog" aria-modal="true" aria-label={p.gallery[shot]!.title ?? t("Image")}>
             <img src={p.gallery[shot]!.url} alt={p.gallery[shot]!.title ?? ""} />
             {p.gallery[shot]!.title || p.gallery[shot]!.description ? <p>{[p.gallery[shot]!.title, p.gallery[shot]!.description].filter(Boolean).join(" : ")}</p> : null}
           </div>

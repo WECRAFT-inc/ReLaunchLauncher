@@ -1,37 +1,62 @@
 /* Direction visuelle de ReLaunch (branche AntiVibeCode), chargée après prototype.css et wecraft.css.
-   Idée : des aplats, des images de jeu, des pixels. Une seule couleur vive (l'accent du thème), réservée à l'action
-   principale et à l'état actif. Trois arrondis (--r-s, --r-m, --r-l), sept tailles de texte (12 à 34 px).
-   Pas de lueur, pas de verre en style Standard, pas de carte autour de ce qui est une simple ligne.
-   Les règles « .app.lg » (Liquid Glass) et « .app.has-skin » (skins) restent prioritaires. */
+   Idée : un launcher vivant. Des paysages en pixels qui bougent, des braises, le phénix qui passe ; l'accent du thème
+   est chaud (dégradé et lueur) sur ce qui compte : page active, bouton Jouer, titre. Le reste reste calme.
+   Trois arrondis (--r-s, --r-m, --r-l), sept tailles de texte (12 à 34 px).
+   Les règles « .app.lg » (Liquid Glass) et « .app.has-skin » (skins) restent prioritaires.
+   Tout s'arrête avec « Animations réduites » (réglage de ReLaunch ou du système). */
+:root { --fire: linear-gradient(180deg, var(--acc-2), var(--acc)); --glow: color-mix(in srgb, var(--acc) 55%, transparent); --spring: cubic-bezier(.3, 1.6, .5, 1); }
 
-/* ---------- Fond ---------- */
-.app > .bg { background: color-mix(in srgb, var(--acc) 7%, var(--night)); }
+/* ---------- Fond : lueur de braise qui respire, étincelles par-dessus (LiveScene) ---------- */
+.app > .bg { background: var(--night); overflow: hidden; }
+.app:not(.lg):not(.has-skin):not(.bg-flat) > .bg::before { content: ""; position: absolute; inset: -20%; background:
+  radial-gradient(42% 46% at 82% 14%, color-mix(in srgb, var(--acc) 34%, transparent), transparent 70%),
+  radial-gradient(40% 44% at 12% 96%, color-mix(in srgb, var(--acc-deep) 46%, transparent), transparent 72%); animation: ember-breathe 14s ease-in-out infinite alternate; }
+@keyframes ember-breathe { from { transform: translate3d(-2%, 1%, 0) scale(1); opacity: .75; } to { transform: translate3d(3%, -2%, 0) scale(1.12); opacity: 1; } }
 .app.bg-flat > .bg { background: var(--night); }
+.live-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; pointer-events: none; }
 
-/* ---------- Icônes en pixels : toujours un multiple de 12 px ---------- */
-.ico { width: 12px; height: 12px; flex: none; vertical-align: -1px; }
-.nb svg, .xbtn svg { shape-rendering: crispEdges; }
-.ib .ico, .xbtn .ico, .mus-ctl .ico { display: block; margin: auto; }
-.fi-ico .ico, .modal .big .ico { width: 24px; height: 24px; }
-.star .ico, .ic2-star .ico { width: 18px; height: 18px; }
+/* ---------- Icônes et symboles ---------- */
+.ico { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
+.ico-g { font-size: 1em; line-height: 1; }
+.fi-ico .ico-g { font-size: 22px; }
+.ib .ico-g, .xbtn .ico-g { display: block; margin: auto; }
+.ibadge .ico-g, .btn .ico-g { margin-right: 2px; }
 
-/* ---------- Boutons : une couleur pleine ---------- */
-.btn { border-radius: var(--r-m); background: var(--panel-2); }
-.btn:hover { background: color-mix(in srgb, var(--ink) 16%, var(--panel-2)); }
-.btn.pri, .btn.play { background: var(--acc); color: var(--night); border-color: transparent; }
-.btn.pri:hover, .btn.play:hover { background: var(--acc-2); filter: none; }
-.btn.play { box-shadow: none; }
-/* « Jouer » répété sur chaque vignette : neutre, l'accent reste au bouton de l'accueil */
-.app:not(.lg) :is(.wcard, .icard2, .favc) .btn.pri { background: var(--panel-2); color: var(--ink); border-color: var(--line); }
-.app:not(.lg) :is(.wcard, .icard2, .favc) .btn.pri svg { color: var(--acc); }
-.app:not(.lg) :is(.wcard, .icard2, .favc) .btn.pri:hover { background: var(--acc); color: var(--night); }
-.app:not(.lg) :is(.wcard, .icard2, .favc) .btn.pri:hover svg { color: inherit; }
-.nb { border-radius: var(--r-m); background: none; }
-.nb[aria-current="page"], .nb.prof[aria-current="page"] { background: var(--acc); color: var(--night); box-shadow: none; }
-.nb.logo[aria-current="page"] { background: none; }
+/* ---------- Boutons ---------- */
+.btn { border-radius: var(--r-m); background: var(--panel-2); transition: background .15s, box-shadow .2s, transform .12s, color .15s, border-color .15s; }
+.btn:hover { background: color-mix(in srgb, var(--acc) 18%, var(--panel-2)); border-color: color-mix(in srgb, var(--acc) 45%, var(--line)); }
+.btn:active:not(:disabled), .nb:active, .chip:active { transform: scale(.96); }
+.btn.pri, .btn.play { background: var(--fire); color: var(--night); border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 6px 18px -8px var(--glow); }
+.btn.pri:hover, .btn.play:hover { background: var(--fire); filter: brightness(1.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 8px 26px -6px var(--acc); }
+.btn.play { position: relative; overflow: hidden; }
+.app:not(.has-skin):not(.lg) #homePlay { animation: play-breathe 3.6s ease-in-out infinite; }
+@keyframes play-breathe { 0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 8px 22px -8px var(--glow); } 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 10px 40px -4px var(--acc); } }
+/* reflet au passage de la souris */
+.btn.play::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); transform: translateX(-110%); }
+.btn.play:hover::after { transform: translateX(110%); transition: transform .55s ease; }
+/* « Jouer » des vignettes : il s'allume quand on arrive sur l'instance */
+.app:not(.lg) :is(.wcard, .icard2, .favc):not(:hover):not(:focus-within) .btn.pri { background: var(--panel-2); color: var(--ink); border-color: var(--line); box-shadow: none; }
+.app:not(.lg) :is(.wcard, .icard2, .favc):not(:hover):not(:focus-within) .btn.pri svg { color: var(--acc); }
+.nb { border-radius: var(--r-m); background: none; transition: background .15s, color .15s, transform .25s var(--spring), box-shadow .2s; }
+.nb svg { transition: transform .25s var(--spring); }
+.nb:hover svg { transform: scale(1.16); }
+.nb[aria-current="page"], .nb.prof[aria-current="page"] { background: linear-gradient(140deg, var(--acc-2), var(--acc)); color: var(--night); box-shadow: 0 0 22px -4px var(--acc); }
+.nb.logo img { filter: drop-shadow(0 4px 14px var(--glow)); transition: filter .3s, transform .35s var(--spring); }
+.nb.logo:hover img { filter: drop-shadow(0 4px 20px var(--acc)); transform: translateY(-2px) scale(1.05); }
+.nb.logo[aria-current="page"] { background: none; box-shadow: none; }
+.nb.staffb[aria-pressed="true"] { box-shadow: 0 0 18px -4px #8b5cf6; }
+.nb.moved { box-shadow: 0 0 0 2px var(--acc), 0 0 18px -2px var(--acc); }
+.tb-brand img { filter: drop-shadow(0 0 8px var(--glow)); }
 .ib { background: none; }
 .chip, .tabs { border-radius: var(--r-m); }
+.chip { transition: background .15s, border-color .15s, color .15s, transform .12s; }
+.chip:hover { color: var(--ink); border-color: color-mix(in srgb, var(--acc) 45%, var(--line)); }
 .tag, .badge, .card-labels .card-type { border-radius: var(--r-s) !important; }
+.dl .pbar i, .launch .lbar i, .mp-job .lbar i { background: linear-gradient(90deg, var(--acc), var(--acc-2)); box-shadow: 0 0 12px var(--glow); }
+
+/* ---------- Pages : une arrivée courte ---------- */
+.main > .view:not([hidden]) { animation: view-in .26s cubic-bezier(.2, .7, .2, 1); }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* ---------- Barres : pleines ---------- */
 .bar, .dock, .pfloat { background: var(--panel); }
@@ -52,7 +77,11 @@ th { font-family: var(--f-body); font-weight: 600; color: var(--ink-soft); }
 .ic2-cover { height: auto; aspect-ratio: 16 / 9; }
 .favc .cover { height: auto; aspect-ratio: 16 / 9; }
 .icard2:hover { border-color: transparent; }
-.icard2:hover .ic2-cover, .wcard:hover .cover, .favc:hover .cover { outline: 2px solid var(--ink-faint); }
+/* la vignette se soulève et son paysage s'anime (Cover.tsx) */
+:is(.wcard, .icard2, .favc) .cover { transition: transform .28s var(--spring), box-shadow .25s; }
+:is(.wcard, .icard2, .favc):hover .cover { transform: translateY(-4px); box-shadow: 0 0 0 2px var(--acc), 0 16px 34px -14px var(--glow); }
+.cover-img { transition: transform .5s ease; }
+.cover:hover .cover-img { transform: scale(1.06); }
 .icard2.sel { background: none; box-shadow: none; }
 .icard2.sel .ic2-cover { outline: 3px solid var(--acc); }
 .icards { gap: 22px 16px; }
@@ -76,24 +105,39 @@ th { font-family: var(--f-body); font-weight: 600; color: var(--ink-soft); }
 /* ---------- WeCraft : actions rapides sur une ligne ---------- */
 .qa { display: flex; flex-wrap: wrap; gap: 8px; }
 .qa .btn { flex-direction: row; align-items: center; padding: 10px 14px; border-radius: var(--r-m); }
-.qa .btn svg { width: 12px; height: 12px; }
+.qa .btn svg { width: 16px; height: 16px; }
 
 /* ---------- Création : une liste de trois choix ---------- */
 .opts3 { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); }
 .opt3 { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 16px; row-gap: 2px; align-items: center; justify-items: start; text-align: left; padding: 14px 8px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 .opt3:hover { background: var(--panel-2); }
-.opt3 .oi { grid-row: span 2; width: 24px; height: 24px; background: none; color: var(--acc); box-shadow: none; border-radius: 0; }
+.opt3 .oi { grid-row: span 2; width: 24px; height: 24px; background: none; color: var(--acc); box-shadow: none; border-radius: 0; transition: transform .25s var(--spring); }
+.opt3:hover .oi { transform: scale(1.2) rotate(-4deg); }
 
 /* ---------- Accueil : l'instance choisie, pas le nom du launcher ---------- */
 .huge { font-size: clamp(30px, min(5.4cqw, 9vh), 68px); line-height: 1.02; letter-spacing: -.02em; max-width: 16ch; overflow-wrap: anywhere; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
 .home.has-bg { border-radius: 0; }
-.home.land-bg { image-rendering: pixelated; }
+.home { position: relative; isolation: isolate; }
+.hlive { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.hlive::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 12, 11, .78), rgba(14, 12, 11, .06) 70%), linear-gradient(0deg, rgba(14, 12, 11, .5), transparent 45%); }
+.hshot { position: absolute; inset: 0; background-size: cover; background-position: center; animation: shot-drift 40s ease-in-out infinite alternate; }
+@keyframes shot-drift { from { transform: scale(1); } to { transform: scale(1.09) translate(-1.2%, -1%); } }
+/* le titre du launcher, au-dessus de l'instance choisie */
+.htitle { flex-direction: column; align-items: flex-start; gap: 6px; }
+.hbrand { display: inline-flex; align-items: center; gap: 12px; font: 900 clamp(20px, 3cqw, 34px)/1 var(--f-display); letter-spacing: -.01em; color: transparent; background: linear-gradient(180deg, #fff3e2, var(--acc-2) 55%, var(--acc)); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 14px var(--glow)); }
+.hbrand img { height: 1.5em; width: auto; }
 .app.on-home .main:has(.home.has-bg) { padding: 0; }
 .home.has-bg .hmain { padding: 26px 28px; }
 .home.has-bg .rl-car, .home.has-bg .carousel { padding: 0 26px 26px 0; }
 
 /* ---------- Divers ---------- */
-.online::before, .newsbtn .ndot, .nb .livedot, .ncard .unread { box-shadow: none; }
+.online:not(.none)::before { box-shadow: 0 0 8px var(--ok); animation: beat 2.4s ease-out infinite; }
+@keyframes beat { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+.nb .livedot { box-shadow: 0 0 6px #ef4444; }
+.newsbtn .ndot, .ncard .unread { box-shadow: 0 0 8px var(--acc); }
+.qstreak .qico.big.lit { filter: drop-shadow(0 0 8px rgba(255, 138, 42, .55)); }
+.ncard { transition: transform .28s var(--spring), box-shadow .25s, border-color .2s; }
+.ncard:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -14px var(--glow); }
 .newsbtn { border-radius: var(--r-m); }
 .setnav button[aria-current="true"] { background: var(--panel-2); color: var(--ink); }
 .setnav button[aria-current="true"] svg { color: var(--acc); }
@@ -115,3 +159,5 @@ th { font-family: var(--f-body); font-weight: 600; color: var(--ink-soft); }
 @container (min-width: 861px) { .home:not(.nocar) { grid-template-columns: minmax(0, 1fr) minmax(0, min(460px, 42%)); column-gap: 24px; } }
 .home .rl-car { min-width: 0; }
 .home.has-bg .rl-car { padding-right: 12px; }
+.app.has-skin .hbrand { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .55)) drop-shadow(0 2px 12px rgba(0, 0, 0, .55)); }
+.app.has-skin .huge { text-shadow: 0 2px 18px rgba(0, 0, 0, .4); }

@@ -10,7 +10,7 @@ import { FriendProfile } from "./Profile";
 import { MusicPanel } from "./Music";
 import { detail, gById, type Inst } from "./model";
 import { GradeIcon } from "./Grades";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 import { InstIcon } from "./symbols";
 
 /** Entrée ou Espace sur un faux bouton = clic (glisser-déposer impossible depuis un vrai <button>). */
@@ -89,7 +89,7 @@ export function Pop() {
                 const v = (e.target as HTMLInputElement).value;
                 editNav((n) => {
                   const gg = gById(n, g.id);
-                  if (gg) gg.name = v.trim() || "Groupe";
+                  if (gg) gg.name = v.trim() || t("Groupe");
                 });
               }}
               onKeyDown={(e) => {
@@ -239,12 +239,12 @@ function FriendsPanel() {
           <b>
             {f.pseudo}
             {f.grade ? (
-              <span title={`${t("Grade")} : ${f.grade.name}`}>
+              <span title={`${t("Grade")}${colon()}${f.grade.name}`}>
                 <GradeIcon g={f.grade} size={18} />
               </span>
             ) : null}
             {f.streak && f.streak.current > 0 ? (
-              <span className={`fr-streak${f.streak.validatedToday ? " on" : ""}`} title={`${t("Série de jours de jeu")} : ${f.streak.current}${f.streak.validatedToday ? ` (${t("validée aujourd'hui")})` : ""}`}>
+              <span className={`fr-streak${f.streak.validatedToday ? " on" : ""}`} title={`${t("Série de jours de jeu")}${colon()}${f.streak.current}${f.streak.validatedToday ? ` (${t("validée aujourd'hui")})` : ""}`}>
                 <Ic n="flame" />
                 {f.streak.current}
               </span>
@@ -358,13 +358,13 @@ export function Drawer() {
           <header>
             <h3>
               <Ic n={T[0]} />
-              {T[1]}
+              {t(T[1])}
             </h3>
             <button className="xbtn" data-act="closeDrawer" aria-label={t("Fermer")}>
               <Ic n="close" className="ico" />
             </button>
           </header>
-          <div className="dbody">{ui.drawer === "news" ? <NotifList /> : ui.drawer === "friends" ? <FriendsPanel /> : ui.drawer === "music" ? <MusicPanel /> : <div className="empty">{T[2]}</div>}</div>
+          <div className="dbody">{ui.drawer === "news" ? <NotifList /> : ui.drawer === "friends" ? <FriendsPanel /> : ui.drawer === "music" ? <MusicPanel /> : <div className="empty">{t(T[2])}</div>}</div>
         </>
       ) : null}
     </aside>
@@ -384,16 +384,16 @@ export function LaunchBox({ st, onClose, onAnswer }: { st: LaunchUi; onClose: ()
   let width = "0";
   if (s?.phase === "termine") width = "100%";
   else if (s?.progress && s.progress.total > 0) width = `${Math.round((100 * s.progress.done) / s.progress.total)}%`;
-  let msg = st.error ?? "Préparation…";
+  let msg = st.error ?? t("Préparation…");
   if (s) {
     msg = [s.progress && s.phase === "installation" ? `${s.message} (${s.progress.done}/${s.progress.total})` : s.message, ...s.notes].join("\n");
     if (s.phase === "accord")
-      msg = `${s.message}\nLe forcer à se fermer ? Une partie en cours n'est pas concernée ; s'il était en train d'enregistrer, cet enregistrement pourrait être perdu.`;
+      msg = `${s.message}\n${t("Le forcer à se fermer ? Une partie en cours n'est pas concernée ; s'il était en train d'enregistrer, cet enregistrement pourrait être perdu.")}`;
   }
   return (
     <div className="launch" id="launchBox" hidden={!st.box} data-a="launch">
       <div className="row">
-        <b id="lName">{st.name || "Lancement"}</b>
+        <b id="lName">{st.name || t("Lancement")}</b>
         <button className="xbtn" id="lClose" aria-label={t("Fermer")} style={{ width: "28px", height: "28px", fontSize: "13px" }} onClick={onClose}>
           <Ic n="close" className="ico" />
         </button>
@@ -444,7 +444,7 @@ export function RamDialog({ open, name, ram, onCancel, onGo }: { open: boolean; 
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <input type="range" id="ramRange" min="1" max="16" step="1" value={value} aria-label={t("Mémoire en Go")} style={{ flex: 1 }} onChange={(e) => setValue(Number(e.target.value))} />
             <b id="ramVal" style={{ minWidth: "52px", textAlign: "right" }}>
-              {`${value} Go`}
+              {t("{n} Go", { n: value })}
             </b>
           </div>
           <label style={{ display: "flex", gap: "8px", alignItems: "center", fontSize: "13px" }}>
@@ -474,7 +474,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
   useEffect(() => {
     setBusy(false);
     setBar(null);
-    setMsg(check && !check.auto ? "Installation automatique indisponible ici : la page de la mise à jour va s'ouvrir." : "");
+    setMsg(check && !check.auto ? t("Installation automatique indisponible ici : la page de la mise à jour va s'ouvrir.") : "");
   }, [check]);
   useEffect(() => () => void (poll.current !== null && window.clearInterval(poll.current)), []);
   const close = () => {
@@ -490,7 +490,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
     setBusy(true);
     void window.wecraft.update.install().then((started) => {
       if (!started) {
-        setMsg("La mise à jour n'a pas pu démarrer.");
+        setMsg(t("La mise à jour n'a pas pu démarrer."));
         setBusy(false);
         return;
       }
@@ -498,7 +498,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
       poll.current = window.setInterval(() => {
         void window.wecraft.update.status().then((s) => {
           setBar(s.total > 0 ? Math.min(100, Math.round((100 * s.done) / s.total)) : 0);
-          setMsg(s.phase === "download" && s.total > 0 ? `Téléchargement... ${Math.floor((100 * s.done) / s.total)} %` : s.message);
+          setMsg(s.phase === "download" && s.total > 0 ? t("Téléchargement... {n} %", { n: Math.floor((100 * s.done) / s.total) }) : s.message);
           if (s.phase === "error" && poll.current !== null) {
             window.clearInterval(poll.current);
             poll.current = null;
@@ -524,7 +524,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
           </b>
           {check?.beta ? <p className="beta-note">{t("Version de test : elle peut contenir des bugs. Tu la reçois parce que « Participer à la bêta » est activé dans les paramètres.")}</p> : null}
           <p className="muted" id="updNotes" style={{ whiteSpace: "pre-line", fontSize: "13px", maxHeight: "180px", overflow: "auto" }}>
-            {check ? check.notes || "Nouvelle version du launcher." : ""}
+            {check ? check.notes || t("Nouvelle version du launcher.") : ""}
           </p>
           <div className="lbar" id="updBarBox" hidden={bar === null} style={{ height: "6px", borderRadius: "999px", background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
             <i id="updBar" style={{ display: "block", height: "100%", width: bar ? `${bar}%` : "0", background: "linear-gradient(90deg,var(--acc),var(--acc-2))" }}></i>
@@ -538,7 +538,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
             {t("Plus tard")}
           </button>
           <button className="btn pri" id="updGo" disabled={busy} onClick={go}>
-            {check && !check.auto ? "Voir la mise à jour" : "Mettre à jour"}
+            {check && !check.auto ? t("Voir la mise à jour") : t("Mettre à jour")}
           </button>
         </div>
       </div>
@@ -607,11 +607,11 @@ export function DeleteConfirm() {
     <div className="overlay" hidden={!del} data-a="m-delete" data-name="Supprimer l'instance">
       <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="delTitle" style={{ width: "min(480px,100%)" }}>
         <header>
-          <h3 id="delTitle">{`${t("Supprimer")} « ${del?.n ?? ""} » ?`}</h3>
+          <h3 id="delTitle">{t("Supprimer « {n} » ?", { n: del?.n ?? "" })}</h3>
         </header>
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "10px", fontSize: "13.5px" }}>
           <p>{t("Tout le dossier part à la corbeille (récupérable).")}</p>
-          {del && del.s !== "WeCraft" ? <p className="muted">{`${t("Cette instance vient de")} ${del.s} : ${t("elle disparaîtra aussi de")} ${del.s}.`}</p> : null}
+          {del && del.s !== "WeCraft" ? <p className="muted">{`${t("Cette instance vient de")} ${del.s}${colon()}${t("elle disparaîtra aussi de")} ${del.s}.`}</p> : null}
         </div>
         <div className="mfoot">
           <button className="btn" ref={noRef} onClick={() => setUi({ delId: null })}>

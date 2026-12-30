@@ -5,7 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { MusicApp, MusicSettings, MusicShortcuts, MusicState } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 
 // ---------------------------------------------------------------- état partagé (un seul relevé pour toute l'interface)
 const EMPTY: MusicState = { available: false, sessions: [], selected: null, chosen: null, track: null };
@@ -72,7 +72,7 @@ export function MusicBarButton({ pressed, size }: { pressed: boolean; size: numb
   const m = useMusic();
   const tr = m.track;
   if (!m.available || !tr || !tr.title) return null;
-  const tip = `${tr.playing ? t("En lecture") : t("En pause")} : ${tr.title}${tr.artist ? `, ${tr.artist}` : ""} (${tr.app})`;
+  const tip = `${tr.playing ? t("En lecture") : t("En pause")}${colon()}${tr.title}${tr.artist ? `, ${tr.artist}` : ""} (${tr.app})`;
   return (
     <button className={`nb mus-nb${tr.playing ? " on" : ""}`} data-act="drawer" data-drawer="music" data-a="nav-music" data-tip={tip} aria-label={tip} aria-pressed={pressed ? "true" : "false"}>
       {tr.thumb ? <img src={tr.thumb} alt="" style={{ width: Math.round(size * 0.55), height: Math.round(size * 0.55) }} /> : <Ic n="music" />}
@@ -215,7 +215,7 @@ function MusicStatus({ on }: { on: boolean }) {
     ? t("Musique désactivée dans les paramètres.")
     : m.available
       ? m.sessions.length
-        ? `${m.sessions.length} ${t("appli(s) détectée(s)")} : ${m.sessions.map((x) => x.app).join(", ")}`
+        ? `${m.sessions.length} ${t("appli(s) détectée(s)")}${colon()}${m.sessions.map((x) => x.app).join(", ")}`
         : t("Prêt : aucune appli ne joue pour l'instant.")
       : m.reason ?? t("Recherche des applis de musique…");
   return (

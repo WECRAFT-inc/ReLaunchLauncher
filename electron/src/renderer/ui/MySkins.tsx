@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { InstalledSkin, PlayerSkin } from "../../shared/api";
 import { useApp } from "./ctx";
 import { allSkins } from "./shopRules";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 import { Ic } from "./Ic";
 import { PlayerFlat, PlayerModel } from "./PlayerModel";
 import { chooseSkin } from "./season";
@@ -63,7 +63,7 @@ function PlayerSkinsGroup() {
     act(k.id, async () => {
       const r = await window.wecraft.account.equipPlayerSkin(k.id);
       if (r.ok) setAccount(r.state);
-      toast(r.message || `${t("Skin équipé")} : ${k.name}`);
+      toast(r.message || `${t("Skin équipé")}${colon()}${k.name}`);
     });
   const arms = (k: PlayerSkin) =>
     act(k.id, async () => {
@@ -98,7 +98,7 @@ function PlayerSkinsGroup() {
         <div className="mysk-pl" role="radiogroup" aria-label={t("Skins du joueur")}>
           {list.map((k) => (
             <div key={k.id} className="mysk-p" aria-busy={busy === k.id}>
-              <button className="mysk-ck" role="radio" aria-checked={k.equipped} aria-label={`${k.equipped ? t("Équipé") : t("Équiper")} : ${k.name}`} disabled={!logged || !!busy} onClick={() => (k.equipped ? undefined : void equip(k))} data-a={`pskin-${k.id.slice(0, 8)}`}>
+              <button className="mysk-ck" role="radio" aria-checked={k.equipped} aria-label={`${k.equipped ? t("Équipé") : t("Équiper")}${colon()}${k.name}`} disabled={!logged || !!busy} onClick={() => (k.equipped ? undefined : void equip(k))} data-a={`pskin-${k.id.slice(0, 8)}`}>
                 <span className="box" aria-hidden="true">
                   {k.equipped ? <Ic n="check" className="ico" /> : null}
                 </span>
@@ -109,7 +109,7 @@ function PlayerSkinsGroup() {
                 <button className="btn sm" disabled={!!busy} onClick={() => void arms(k)} title={t("Changer la largeur des bras")}>
                   {k.model === "slim" ? t("Bras fins") : t("Bras larges")}
                 </button>
-                <button className="btn sm ghost" disabled={!!busy || k.equipped} onClick={() => remove(k)} aria-label={`${t("Supprimer")} : ${k.name}`} title={k.equipped ? t("Équipe un autre skin avant de supprimer celui-ci.") : t("Supprimer")}>
+                <button className="btn sm ghost" disabled={!!busy || k.equipped} onClick={() => remove(k)} aria-label={`${t("Supprimer")}${colon()}${k.name}`} title={k.equipped ? t("Équipe un autre skin avant de supprimer celui-ci.") : t("Supprimer")}>
                   <Ic n="close" className="ico" />
                 </button>
               </span>
@@ -156,7 +156,7 @@ export function MySkinsPage() {
       <b>{name}</b>
       {sub ? <small>{sub}</small> : null}
       <span className="row">
-        <button className="btn sm pri" disabled={on || !!busy} onClick={act} aria-label={`${on ? t("Équipé") : t("Équiper")} : ${name}`} data-a={`myskin-${key || "classic"}`}>
+        <button className="btn sm pri" disabled={on || !!busy} onClick={act} aria-label={`${on ? t("Équipé") : t("Équiper")}${colon()}${name}`} data-a={`myskin-${key || "classic"}`}>
           {loading ? t("Téléchargement…") : on ? t("Équipé") : t("Équiper")}
         </button>
       </span>

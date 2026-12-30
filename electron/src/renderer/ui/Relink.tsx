@@ -7,15 +7,15 @@ import { JobView, useJob } from "./Import";
 import { carouselOf, extraLabel, newsImages } from "./carousel";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
-import { t } from "./i18n";
+import { t, lang, colon } from "./i18n";
 import { landscapeUrl, type LandSize } from "./pixelArt";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
-const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "");
+const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleString(lang() === "en" ? "en-GB" : "fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "");
 const ago = (ms: number | null) => {
   if (!ms) return "";
   const m = Math.round((Date.now() - ms) / 60000);
-  return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
+  return m < 1 ? t("à l'instant") : m < 60 ? t("il y a {n} min", { n: m }) : m < 1440 ? t("il y a {n} h", { n: Math.round(m / 60) }) : t("il y a {n} j", { n: Math.round(m / 1440) });
 };
 /** Couleur d'accent d'un élément sans image (déterministe d'après son identifiant). */
 const hue = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
@@ -108,7 +108,7 @@ export function VersionBanner() {
   return (
     <div className="rl-maint lv-warn" role="status">
       <b>{u.blockOld ? t("Version de ReLaunch plus prise en charge") : t("Mise à jour recommandée")}</b>
-      <span>{`${t("Version minimale")} : ${u.minVersion} (${t("installée")} : ${appVer}).`}</span>
+      <span>{`${t("Version minimale")}${colon()}${u.minVersion} (${t("installée")}${colon()}${appVer}).`}</span>
       <button className="btn sm" data-go="settings" data-set="maj">
         {t("Rechercher une mise à jour")}
       </button>
@@ -361,14 +361,14 @@ export function RelinkServersEvents() {
                 <div key={e.id} className="cal" data-a={`cal-${e.id}`}>
                   <div className="d">
                     <b>{dt ? String(dt.getDate()).padStart(2, "0") : "?"}</b>
-                    <span>{dt ? dt.toLocaleString("fr-FR", { month: "short" }) : ""}</span>
+                    <span>{dt ? dt.toLocaleString(lang() === "en" ? "en-GB" : "fr-FR", { month: "short" }) : ""}</span>
                   </div>
                   <div>
                     <b>{e.name}</b>
                     <small>{[dt ? fmtDate(e.start) : "", e.status, e.requireMicrosoft ? t("Compte Microsoft requis") : "", e.allowOffline ? t("Comptes hors-ligne acceptés") : ""].filter(Boolean).join(", ")}</small>
                   </div>
                   <span className="row cal-acts">
-                    <button className="btn sm" data-go="quests" data-qev={e.id} aria-label={`${t("Quêtes de l'event")} ${e.name}`}>
+                    <button className="btn sm" data-go="quests" data-qev={e.id} aria-label={`${t("Quêtes de l'event")} : ${e.name}`}>
                       <Ic n="quests" />
                       {t("Quêtes")}
                     </button>
@@ -580,7 +580,7 @@ function friendStream(f: Friend): Stream | null {
   if (!f.channel) return null; // un ami sans chaîne renseignée ne diffuse rien de visible ici
   return { key: `f:${f.id}`, kind: "friend", name: f.pseudo, sub: f.game?.name ?? "", channel: f.channel, live: f.live === true, viewers: 0, featured: false, hasThumb: f.live === true, partnerId: "" };
 }
-const streamInfo = (s: Stream): string => (s.live ? (s.viewers > 0 ? `${s.viewers.toLocaleString("fr-FR")} ${t("spectateurs")}` : t("En direct")) : t("Hors ligne"));
+const streamInfo = (s: Stream): string => (s.live ? (s.viewers > 0 ? `${s.viewers.toLocaleString(lang() === "en" ? "en-GB" : "fr-FR")} ${t("spectateurs")}` : t("En direct")) : t("Hors ligne"));
 const kindLabel = (s: Stream): string => (s.kind === "friend" ? t("Ami") : t("Partenaire"));
 
 /** Aperçu du direct (miniature relayée par le Worker ou relevée sur Twitch, rafraîchie toutes les 2 minutes), sinon dégradé. */

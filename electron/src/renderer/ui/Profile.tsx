@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Friend, Grade, PlayStatsView, Streak } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Eclat, Ic } from "./Ic";
-import { t } from "./i18n";
+import { colon, lang, t } from "./i18n";
 import { headFaces, RealHead, usePlayerHead, usePlayerSkin } from "./SkinHead";
 import { PlayerModel } from "./PlayerModel";
 import { Head } from "./Bars";
@@ -98,8 +98,8 @@ async function streakImage(s: Streak, name: string, skin: string | null, st: Pla
   c.fillText(name.slice(0, 18), nx, 88);
   c.font = "500 21px 'Segoe UI', system-ui, sans-serif";
   c.fillStyle = "rgba(255,255,255,.75)";
-  const sub = [`${t("Record")} : ${s.longest} ${s.longest > 1 ? t("jours") : t("jour")}`];
-  if (s.freezes !== undefined) sub.push(`${t("Gels de série")} : ${s.freezes}/${s.freezeMax ?? s.freezes}`);
+  const sub = [`${t("Record")}${colon()}${s.longest} ${s.longest > 1 ? t("jours") : t("jour")}`];
+  if (s.freezes !== undefined) sub.push(`❄ ${t("Gels de série")}${colon()}${s.freezes}/${s.freezeMax ?? s.freezes}`);
   c.fillText(sub.join(", "), nx, 118);
   // statistiques de jeu (comptées sur ce PC)
   if (st) {
@@ -161,7 +161,7 @@ async function shareStats(s: Streak, name: string, skin: string | null, uid: str
     const st = await window.wecraft.account.playStats().catch(() => null);
     const gr = await window.wecraft.account.grades().catch(() => null); // indisponible : carte sans grades
     const png = await streakImage(s, name, skin, st, gr?.ok ? pickCardGrades(gr.grades, gr.equipped, savedCardGrades(uid)) : []);
-    const ok = await window.wecraft.account.shareImage(png, `${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")} ${t("sur ReLaunch")} (${t("record")} : ${s.longest})`);
+    const ok = await window.wecraft.account.shareImage(png, `🔥 ${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")} ${t("sur ReLaunch")} (${t("record")}${colon()}${s.longest})`);
     toast(ok ? t("Image de tes stats copiée : colle-la sur Discord ou ailleurs.") : t("Copie impossible."));
   } catch {
     toast(t("Copie impossible."));
@@ -205,7 +205,7 @@ export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; on
       <span className="qtxt">
         <b>{`${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`}</b>
         <small>
-          {[`${t("Record")} : ${s.longest}`, s.dailyReward ? `+${s.dailyReward} ${t("éclats par jour validé")}` : "", next ? `${t("Prochain palier")} : ${next.day} ${t("jours")} (+${next.bonus})` : ""].filter(Boolean).join(", ")}
+          {[`${t("Record")}${colon()}${s.longest}`, s.dailyReward ? `+${s.dailyReward} ${t("éclats par jour validé")}` : "", next ? `${t("Prochain palier")}${colon()}${next.day} ${t("jours")} (+${next.bonus})` : ""].filter(Boolean).join(", ")}
         </small>
         {rich ? (
           <>
@@ -213,21 +213,21 @@ export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; on
             <span className="st-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t("Temps de jeu aujourd'hui")}>
               <i style={{ width: `${pct}%` }}></i>
             </span>
-            <small className="faint">{s.validatedToday ? t("Aujourd'hui : validé") : `${t("Aujourd'hui")} : ${fmtDur(today)} / ${fmtDur(req)}`}</small>
+            <small className="faint">{s.validatedToday ? t("Aujourd'hui : validé") : `${t("Aujourd'hui")}${colon()}${fmtDur(today)} / ${fmtDur(req)}`}</small>
             <span className="st-freeze" title={t("Un gel protège ta série un jour où tu ne joues pas. Tu en gagnes un tous les 7 jours de série.")}>
               {Array.from({ length: Math.max(s.freezeMax ?? 0, s.freezes ?? 0) }, (_, i) => (
                 <span key={i} className={i < (s.freezes ?? 0) ? "on" : ""}>
                   <Ic n="snow" />
                 </span>
               ))}
-              <small>{`${t("Gels de série")} : ${s.freezes ?? 0}/${s.freezeMax ?? 0}${s.freezeEvery ? `, ${t("1 gel tous les")} ${s.freezeEvery} ${t("jours")}` : ""}`}</small>
+              <small>{`${t("Gels de série")}${colon()}${s.freezes ?? 0}/${s.freezeMax ?? 0}${s.freezeEvery ? `, ${t("1 gel tous les")} ${s.freezeEvery} ${t("jours")}` : ""}`}</small>
             </span>
           </>
         ) : null}
         {s.milestones.length ? (
           <span className="qmiles" aria-label={t("Paliers")}>
             {s.milestones.map((m) => (
-              <span key={m.day} className={s.current >= m.day ? "on" : next?.day === m.day ? "next" : ""} title={`${t("Jour")} ${m.day} : +${m.bonus} ${t("éclats")}`}>
+              <span key={m.day} className={s.current >= m.day ? "on" : next?.day === m.day ? "next" : ""} title={`${t("Jour")} ${m.day}${colon()}+${m.bonus} ${t("éclats")}`}>
                 <b>{m.day}</b>
                 <small>{`+${m.bonus}`}</small>
               </span>
@@ -254,7 +254,7 @@ export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; on
 function StatsCard({ st }: { st: PlayStatsView }) {
   const max = Math.max(1, ...st.last14.map((d) => d.seconds));
   const topMax = Math.max(1, ...st.top.map((x) => x.seconds));
-  const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+  const dayLabel = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang() === "en" ? "en-GB" : undefined, { weekday: "short", day: "numeric" });
   if (!st.launches) return <div className="empty">{t("Lance une instance : ton temps de jeu, tes modpacks préférés et tes amis de jeu apparaîtront ici.")}</div>;
   return (
     <div className="pstats">
@@ -286,7 +286,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
       </div>
       <div className="ps-days" aria-label={t("14 derniers jours")}>
         {st.last14.map((d) => (
-          <span key={d.day} title={`${dayLabel(d.day)} : ${fmtDur(d.seconds)}`}>
+          <span key={d.day} title={`${dayLabel(d.day)}${colon()}${fmtDur(d.seconds)}`}>
             <i style={{ height: `${Math.max(d.seconds ? 4 : 0, Math.round((d.seconds / max) * 100))}%` }}></i>
             <small>{dayLabel(d.day).replace(/\.$/, "")}</small>
           </span>
@@ -326,7 +326,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
           )}
         </div>
       </div>
-      {st.since ? <small className="faint">{`${t("Compté sur ce PC depuis le")} ${new Date(st.since).toLocaleDateString()}`}</small> : null}
+      {st.since ? <small className="faint">{`${t("Compté sur ce PC depuis le")} ${new Date(st.since).toLocaleDateString(lang() === "en" ? "en-GB" : undefined)}`}</small> : null}
     </div>
   );
 }
@@ -344,8 +344,8 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
     const pct = s.validatedToday ? 100 : Math.round((today / req) * 100);
     slides.push({
       k: "streak",
-      title: `${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`,
-      body: s.validatedToday ? t("Journée validée : reviens demain pour continuer.") : `${t("Aujourd'hui")} : ${fmtDur(today)} / ${fmtDur(req)}`,
+      title: `🔥 ${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`,
+      body: s.validatedToday ? t("Journée validée : reviens demain pour continuer.") : `${t("Aujourd'hui")}${colon()}${fmtDur(today)} / ${fmtDur(req)}`,
       extra: (
         <span className="st-bar">
           <i style={{ width: `${pct}%` }}></i>
@@ -376,9 +376,9 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
       ),
     });
   const top = st?.top[0];
-  if (top) slides.push({ k: "pack", title: top.name, body: `${t("Modpack le plus joué")} : ${fmtDur(top.seconds)}, ${top.launches} ${top.launches > 1 ? t("lancements") : t("lancement")}` });
+  if (top) slides.push({ k: "pack", title: top.name, body: `${t("Modpack le plus joué")}${colon()}${fmtDur(top.seconds)}, ${top.launches} ${top.launches > 1 ? t("lancements") : t("lancement")}` });
   const fr = st?.friends[0];
-  if (fr) slides.push({ k: "friend", title: fr.name, body: `${t("Ami avec qui tu as le plus joué")} : ${fmtDur(fr.seconds)}` });
+  if (fr) slides.push({ k: "friend", title: fr.name, body: `${t("Ami avec qui tu as le plus joué")}${colon()}${fmtDur(fr.seconds)}` });
   useEffect(() => {
     if (slides.length < 2) return;
     const iv = window.setInterval(() => setI((x) => x + 1), 7000);
@@ -459,11 +459,11 @@ export function ProfilePage() {
           {!u ? (
             <div className="sub">{t("Compte ReLink non connecté")}</div>
           ) : u.minecraftName && u.minecraftVerified ? (
-            <div className="sub">{`${t("Minecraft")} : ${u.minecraftName}`}</div>
+            <div className="sub">{`${t("Minecraft")}${colon()}${u.minecraftName}`}</div>
           ) : null}
           <div className="pf-badges">
             {u ? (
-              <span className="qbal" aria-label={`${t("Tes éclats")} : ${u.eclats}`}>
+              <span className="qbal" aria-label={`${t("Tes éclats")}${colon()}${u.eclats}`}>
                 <Eclat />
                 {`${u.eclats} ${t("éclats")}`}
               </span>
@@ -573,7 +573,7 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
             </span>
           ) : null}
           <small className={`frp-st ${f.status}`}>{t(FRIEND_STATUS[f.status] ?? "Hors ligne")}</small>
-          {f.minecraftName ? <small className="faint">{`${t("Minecraft")} : ${f.minecraftName}`}</small> : null}
+          {f.minecraftName ? <small className="faint">{`${t("Minecraft")}${colon()}${f.minecraftName}`}</small> : null}
           {g ? <small>{`${t("Joue à")} ${g.name}${g.mc ? ` (${g.mc})` : ""}`}</small> : null}
           {f.music && f.status !== "offline" ? <small className="faint"><Ic n="music" className="ico" width={12} height={12} /> {`${f.music.title}${f.music.artist ? ` (${f.music.artist})` : ""}`}</small> : null}
           {f.streak && f.streak.current > 0 ? <small className="frp-streak"><Ic n="flame" className="ico" width={12} height={12} /> {`${f.streak.current} ${f.streak.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`}</small> : null}

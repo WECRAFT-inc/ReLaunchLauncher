@@ -72,7 +72,7 @@ export function IconEditor({
         setImg(r);
         setMode("file");
         setCrop({ zoom: 1, cx: 0.5, cy: 0.5 });
-      } else if (!r.canceled) setMsg(r.message ?? "Image refusée.");
+      } else if (!r.canceled) setMsg(r.message ?? t("Image refusée."));
     });
   };
 
@@ -163,7 +163,7 @@ export function IconEditor({
                   key={p.join()}
                   className="ied-pal"
                   style={{ background: `linear-gradient(135deg, ${p[0]}, ${p[1]})` }}
-                  aria-label={`Dégradé ${p[0]} vers ${p[1]}`}
+                  aria-label={t("Dégradé {a} vers {b}", { a: p[0], b: p[1] })}
                   aria-pressed={mode === "gen" && gen.c[0] === p[0] && gen.c[1] === p[1] ? "true" : "false"}
                   onClick={() => (setGen((g) => ({ ...g, c: p })), setMode("gen"))}
                 ></button>
@@ -175,7 +175,7 @@ export function IconEditor({
                 <b>Aa</b>
               </button>
               {Object.entries(SYMBOLS).map(([k, s]) => (
-                <button key={k} className="ied-sym" title={s.l} aria-label={s.l} aria-pressed={mode === "gen" && gen.sym === k ? "true" : "false"} onClick={() => (setGen((g) => ({ ...g, sym: k })), setMode("gen"))}>
+                <button key={k} className="ied-sym" title={t(s.l)} aria-label={t(s.l)} aria-pressed={mode === "gen" && gen.sym === k ? "true" : "false"} onClick={() => (setGen((g) => ({ ...g, sym: k })), setMode("gen"))}>
                   <SymbolSvg sym={k} size={26} />
                 </button>
               ))}
@@ -183,7 +183,7 @@ export function IconEditor({
           </div>
         </div>
         <div className="mfoot ied-foot">
-          <small className="muted">{msg || (mode === "file" ? "Glisse pour cadrer, puis zoome" : "Dégradé et symbole, ou ton image")}</small>
+          <small className="muted">{msg || (mode === "file" ? t("Glisse pour cadrer, puis zoome") : t("Dégradé et symbole, ou ton image"))}</small>
           <span className="row">
             <button className="btn" onClick={() => onSave(null, null)} title={t("Revenir à l'icône par défaut")}>
               {t("Par défaut")}
@@ -192,7 +192,7 @@ export function IconEditor({
               {t("Annuler")}
             </button>
             <button className="btn pri" onClick={save} disabled={busy}>
-              {busy ? "Enregistrement…" : "Enregistrer l'icône"}
+              {busy ? t("Enregistrement…") : t("Enregistrer l'icône")}
             </button>
           </span>
         </div>

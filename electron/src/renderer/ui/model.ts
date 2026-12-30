@@ -2,6 +2,7 @@
 // mêmes clés de stockage local (préférences d'affichage seulement), mêmes valeurs par défaut, mêmes règles.
 import { cleanCar } from "./carousel";
 import type { InstanceIcon, InstanceView } from "../../shared/api";
+import { t } from "./i18n";
 
 export type Source = InstanceView["source"];
 
@@ -59,13 +60,13 @@ export function toInst(i: InstanceView): Inst {
 }
 
 const DAY = 864e5;
-export function ago(t: number | undefined, now = Date.now()): string {
-  if (!t) return "jamais";
-  const d = now - t;
-  if (d < 36e5) return "il y a quelques minutes";
-  if (d < DAY) return `il y a ${Math.round(d / 36e5)} h`;
+export function ago(ms: number | undefined, now = Date.now()): string {
+  if (!ms) return t("jamais");
+  const d = now - ms;
+  if (d < 36e5) return t("il y a quelques minutes");
+  if (d < DAY) return t("il y a {n} h", { n: Math.round(d / 36e5) });
   const j = Math.round(d / DAY);
-  return j === 1 ? "hier" : `il y a ${j} jours`;
+  return j === 1 ? t("hier") : t("il y a {n} jours", { n: j });
 }
 
 export function initials(n: string): string {
@@ -79,8 +80,8 @@ export function initials(n: string): string {
 }
 
 export function detail(x: Inst): string {
-  const game = x.lv ? `${x.l} ${x.lv}, Minecraft ${x.v || "inconnu"}` : x.v ? `${x.l} ${x.v}` : `${x.l}, version inconnue`;
-  return [game, x.r ? `${x.r} Go` : "", x.s].filter(Boolean).join(", ");
+  const game = x.lv ? `${x.l} ${x.lv}, Minecraft ${x.v || t("inconnu")}` : x.v ? `${x.l} ${x.v}` : `${x.l}, ${t("version inconnue")}`;
+  return [game, x.r ? t("{n} Go", { n: x.r }) : "", x.s].filter(Boolean).join(", ");
 }
 
 // ---------------------------------------------------------------- stockage local (préférences d'affichage)
@@ -145,9 +146,9 @@ export const gapsOf = (p: Pref) => {
 export function loadPref(): Pref {
   const p = load<Pref | null>("proto-pref2", null) ?? ({ skin: "phenix", ram: 6, discord: false, reopen: true, start: "home", java: true } as Pref);
   if (!p.custom) p.custom = { h: 330, s: 80, l: 60 };
-  // fond uni par défaut : l'ancien défaut « Avec motifs » est remplacé une seule fois, le choix du joueur est gardé ensuite
-  if (!p.bg || (p.bg === "pattern" && !p["bgFlat"])) p.bg = "flat";
-  p["bgFlat"] = true;
+  // « Braises » par défaut : l'ancien défaut « Avec motifs » est remplacé une seule fois, le choix du joueur est gardé ensuite
+  if (!p.bg || (p.bg === "pattern" && !p["bgLive"])) p.bg = "plain";
+  p["bgLive"] = true;
   return p;
 }
 export interface Car {
@@ -305,7 +306,7 @@ export interface PinDropResult {
 export function pinDrop(n: NavConfig, drag: string, target: string): PinDropResult | null {
   if (drag === target) return null;
   const d = drag.split(":");
-  const t = target.split(":");
+  const tg = target.split(":");
   const out: PinDropResult = {};
   if (target === "zone") {
     if (d[0] === "i") {
@@ -315,8 +316,8 @@ export function pinDrop(n: NavConfig, drag: string, target: string): PinDropResu
       const gi = n.pins.findIndex((p) => p.t === "g" && p.id === d[1]);
       n.pins.push(n.pins.splice(gi, 1)[0]!);
     }
-  } else if (t[0] === "g") {
-    const G = gById(n, t[1]!);
+  } else if (tg[0] === "g") {
+    const G = gById(n, tg[1]!);
     if (!G) return null;
     if (d[0] === "i") {
       if (G.items.includes(d[1]!)) return null;
@@ -327,15 +328,15 @@ export function pinDrop(n: NavConfig, drag: string, target: string): PinDropResu
       G.items = G.items.concat(H.items);
       n.pins = n.pins.filter((p) => p !== H);
     }
-    out.toast = `Ajouté au groupe « ${G.name} »`;
+    out.toast = t("Ajouté au groupe « {n} »", { n: G.name });
   } else {
-    const X = t[1]!;
+    const X = tg[1]!;
     if (d[0] === "g") {
       const H2 = gById(n, d[1]!)!;
       if (H2.items.includes(X)) return null;
       pullRaw(n, X);
       H2.items.push(X);
-      out.toast = `Ajouté au groupe « ${H2.name} »`;
+      out.toast = t("Ajouté au groupe « {n} »", { n: H2.name });
     } else {
       const Y = d[1]!;
       const Gx = groupOf(n, X);
@@ -347,10 +348,10 @@ export function pinDrop(n: NavConfig, drag: string, target: string): PinDropResu
       } else {
         pullRaw(n, Y);
         const idx = topIndexOf(n, X);
-        const ng: Pin = { t: "g", id: "g" + Date.now().toString(36), name: "Nouveau groupe", items: [X, Y] };
+        const ng: Pin = { t: "g", id: "g" + Date.now().toString(36), name: t("Nouveau groupe"), items: [X, Y] };
         n.pins.splice(idx, 1, ng);
         out.pop = { kind: "group", gid: ng.id, rename: true, anchor: `pgrp-${ng.id}` };
-        out.toast = "Groupe créé : donne-lui un nom";
+        out.toast = t("Groupe créé : donne-lui un nom");
       }
     }
   }
