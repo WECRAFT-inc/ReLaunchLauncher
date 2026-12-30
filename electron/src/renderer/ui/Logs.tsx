@@ -5,16 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { LogEntry } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
-import { t } from "./i18n";
+import { t, lang } from "./i18n";
 
 const SHOWN = 500;
 const LEVEL: Record<LogEntry["level"], string> = { error: "Erreur", warn: "Avertissement", info: "Info" };
 
-function fmt(t: string): string {
-  const d = new Date(t);
-  return Number.isNaN(d.getTime()) ? t : d.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+function fmt(time: string): string {
+  const d = new Date(time);
+  return Number.isNaN(d.getTime()) ? time : d.toLocaleString(lang() === "en" ? "en-GB" : "fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
-const asText = (e: LogEntry) => `${fmt(e.time)} [${LEVEL[e.level]}${e.guessed ? "*" : ""}] [${e.origin}] ${e.text}`;
+const asText = (e: LogEntry) => `${fmt(e.time)} [${t(LEVEL[e.level])}${e.guessed ? "*" : ""}] [${e.origin}] ${e.text}`;
 
 export function LogsTab() {
   const { toast } = useApp();
@@ -35,7 +35,7 @@ export function LogsTab() {
       },
       () => {
         setLoading(false);
-        toast("Journaux illisibles.");
+        toast(t("Journaux illisibles."));
       },
     );
   };
@@ -53,8 +53,8 @@ export function LogsTab() {
   }, [data]);
 
   const copy = (rows: LogEntry[]) => {
-    if (!rows.length) return toast("Rien à copier.");
-    void window.wecraft.logs.copy(rows.map(asText).join("\n")).then((ok) => toast(ok ? `${rows.length} ligne${rows.length > 1 ? "s" : ""} copiée${rows.length > 1 ? "s" : ""} (données sensibles masquées).` : "Copie impossible."));
+    if (!rows.length) return toast(t("Rien à copier."));
+    void window.wecraft.logs.copy(rows.map(asText).join("\n")).then((ok) => toast(ok ? t(rows.length > 1 ? "{n} lignes copiées (données sensibles masquées)." : "{n} ligne copiée (données sensibles masquées).", { n: rows.length }) : t("Copie impossible.")));
   };
   const toggle = (i: number) =>
     setSel((s) => {
@@ -70,10 +70,10 @@ export function LogsTab() {
         <span className="chips">
           {(
             [
-              ["all", `Tout (${data?.entries.length ?? 0})`],
-              ["error", `Erreurs (${counts.error})`],
-              ["warn", `Avertissements (${counts.warn})`],
-              ["info", `Infos (${counts.info})`],
+              ["all", t("Tout ({n})", { n: data?.entries.length ?? 0 })],
+              ["error", t("Erreurs ({n})", { n: counts.error })],
+              ["warn", t("Avertissements ({n})", { n: counts.warn })],
+              ["info", t("Infos ({n})", { n: counts.info })],
             ] as const
           ).map(([k, l]) => (
             <button key={k} className="chip" aria-pressed={level === k ? "true" : "false"} onClick={() => setLevel(k)}>
@@ -94,10 +94,10 @@ export function LogsTab() {
       <div className="row logs-acts">
         <button className="btn sm" onClick={load} disabled={loading}>
           <Ic n="refresh" className="ico" width={12} height={12} />
-          {loading ? "Lecture…" : "Actualiser"}
+          {loading ? t("Lecture…") : t("Actualiser")}
         </button>
         <button className="btn sm" onClick={() => copy(filtered.filter(({ i }) => sel.has(i)).map(({ e }) => e))} disabled={!sel.size}>
-          {`Copier la sélection${sel.size ? ` (${sel.size})` : ""}`}
+          {`${t("Copier la sélection")}${sel.size ? ` (${sel.size})` : ""}`}
         </button>
         <button className="btn sm" onClick={() => copy(filtered.map(({ e }) => e))} disabled={!filtered.length}>
           {t("Copier ce qui est affiché")}
@@ -112,19 +112,19 @@ export function LogsTab() {
       {!data ? (
         <div className="empty">{t("Lecture des journaux…")}</div>
       ) : !filtered.length ? (
-        <div className="empty">{data.entries.length ? "Aucune ligne ne correspond." : "Aucun journal pour l'instant."}</div>
+        <div className="empty">{data.entries.length ? t("Aucune ligne ne correspond.") : t("Aucun journal pour l'instant.")}</div>
       ) : (
         <div className="logs-list" role="list">
           {filtered.slice(0, SHOWN).map(({ e, i }) => (
             <label key={i} className={`log-row ${e.level}`} role="listitem">
               <input type="checkbox" checked={sel.has(i)} onChange={() => toggle(i)} aria-label={t("Sélectionner la ligne")} />
               <time>{fmt(e.time)}</time>
-              <span className={`log-lv ${e.level}`}>{`${LEVEL[e.level]}${e.guessed ? "*" : ""}`}</span>
+              <span className={`log-lv ${e.level}`}>{`${t(LEVEL[e.level])}${e.guessed ? "*" : ""}`}</span>
               <span className="log-or">{e.origin}</span>
               <span className="log-tx">{e.text}</span>
             </label>
           ))}
-          {filtered.length > SHOWN ? <small className="faint">{`${filtered.length - SHOWN} lignes de plus : affine la recherche ou les filtres.`}</small> : null}
+          {filtered.length > SHOWN ? <small className="faint">{t(filtered.length - SHOWN > 1 ? "{n} lignes de plus : affine la recherche ou les filtres." : "{n} ligne de plus : affine la recherche ou les filtres.", { n: filtered.length - SHOWN })}</small> : null}
         </div>
       )}
     </div>

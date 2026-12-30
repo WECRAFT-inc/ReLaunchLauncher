@@ -42,8 +42,8 @@ export function JobView({ job }: { job: ModpackJob | null }) {
           <i style={{ width: job.total ? `${Math.round((100 * job.done) / job.total)}%` : "0" }}></i>
         </div>
       ) : null}
-      <small style={{ whiteSpace: "pre-line", color: job.phase === "erreur" ? "var(--bad)" : undefined }}>{job.phase === "erreur" ? `L'opération n'a pas abouti :\n${job.message}` : job.message}</small>
-      {job.warnings.length ? <small className="muted" style={{ whiteSpace: "pre-line" }}>{`À vérifier :\n- ${job.warnings.slice(0, 30).join("\n- ")}${job.warnings.length > 30 ? `\n(+ ${job.warnings.length - 30} autres)` : ""}`}</small> : null}
+      <small style={{ whiteSpace: "pre-line", color: job.phase === "erreur" ? "var(--bad)" : undefined }}>{job.phase === "erreur" ? `${t("L'opération n'a pas abouti :")}\n${job.message}` : job.message}</small>
+      {job.warnings.length ? <small className="muted" style={{ whiteSpace: "pre-line" }}>{`${t("À vérifier :")}\n- ${job.warnings.slice(0, 30).join("\n- ")}${job.warnings.length > 30 ? `\n${t("(+ {n} autres)", { n: job.warnings.length - 30 })}` : ""}`}</small> : null}
     </div>
   );
 }
@@ -64,8 +64,8 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
   const pick = () => {
     void window.wecraft.modpacks.importFile().then((r) => {
       if (r.ok) follow(r.job);
-      else if (r.reason === "busy") toast("Une opération est en cours : réessaie dans un instant.");
-      else if (r.reason !== "canceled") toast("Import impossible.");
+      else if (r.reason === "busy") toast(t("Une opération est en cours : réessaie dans un instant."));
+      else if (r.reason !== "canceled") toast(t("Import impossible."));
     });
   };
 
@@ -110,13 +110,13 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             </span>
             <span className="imp-txt">
               <b>{t("Prism, CurseForge et Modrinth")}</b>
-              <small className="muted">{`Rien à copier : leurs instances sont détectées là où elles sont (lecture seule). Détectées : ${count("Prism")} Prism, ${count("CurseForge")} CurseForge, ${count("Modrinth")} Modrinth.`}</small>
+              <small className="muted">{t("Rien à copier : leurs instances sont détectées là où elles sont (lecture seule). Détectées : {p} Prism, {c} CurseForge, {m} Modrinth.", { p: count("Prism"), c: count("CurseForge"), m: count("Modrinth") })}</small>
             </span>
             <button
               className="btn sm"
               onClick={() => {
                 refreshInstances();
-                toast("Dossiers des autres launchers relus.");
+                toast(t("Dossiers des autres launchers relus."));
               }}
             >
               {t("Rechercher à nouveau")}

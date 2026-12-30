@@ -10,7 +10,7 @@ import { giftSoundOn, OPEN_S, SKIP_TO } from "./giftScore";
 import { playGiftSound, preloadGiftSounds, stopGiftSound } from "./giftSound";
 import { markGradeSeen } from "./Grades";
 import { Ic } from "./Ic";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 import { useEscapeLayer } from "./keys";
 import { chooseSkin } from "./season";
 import { allSkins } from "./shopRules";
@@ -137,13 +137,13 @@ export function Gifts({ hold }: { hold: boolean }) {
       if (g.kind === "grade") {
         const r = await window.wecraft.account.equipGrade(g.ref);
         if (!r.ok) return toast(r.message ?? t("Action impossible pour le moment."));
-        toast(`${t("Grade affiché")} : ${g.name}`);
+        toast(`${t("Grade affiché")}${colon()}${g.name}`);
       } else {
         const r = await window.wecraft.skins.install(g.ref);
         if (!r.ok) return toast(("message" in r && r.message) || t("Skin refusé."));
         reloadSkins();
         editPref((p) => Object.assign(p, chooseSkin(p, r.skin.key)));
-        toast(`${t("Skin appliqué")} : ${r.skin.manifest.name}`);
+        toast(`${t("Skin appliqué")}${colon()}${r.skin.manifest.name}`);
       }
       if (sound) void playGiftSound("equip", g);
       next();
@@ -205,13 +205,13 @@ export function Gifts({ hold }: { hold: boolean }) {
                 <i></i>
               </div>
               <div className="g-face g-recto">
-                <canvas ref={canvas} role="img" aria-label={shown ? `${t("Carte cadeau")} : ${look.main}` : ""} aria-hidden={!shown}></canvas>
+                <canvas ref={canvas} role="img" aria-label={shown ? `${t("Carte cadeau")}${colon()}${look.main}` : ""} aria-hidden={!shown}></canvas>
                 <i aria-hidden="true"></i>
               </div>
             </div>
           </div>
         </div>
-        <p className="gift-msg">{shown && g.message ? `« ${g.message} »` : ""}</p>
+        <p className="gift-msg">{shown && g.message ? t("« {n} »", { n: g.message }) : ""}</p>
         <div className="gift-acts">
           {shown ? (
             <>

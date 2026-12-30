@@ -12,7 +12,7 @@ import { JobView, useJob } from "./Import";
 import { ago, CATEGORY_FR } from "./model";
 import { InstIcon } from "./symbols";
 import { fromNow, LOADER_NAME, ProjectPage, ProjIcon, shortCount, TYPE_LABEL } from "./ProjectPage";
-import { t } from "./i18n";
+import { EN, t, colon, lang } from "./i18n";
 
 export { CATEGORY_FR };
 
@@ -87,7 +87,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
   const packJob = useJob((s) => {
     if (s.phase === "termine") {
       refreshInstances();
-      setMp((d) => ({ ...(d.edit ? { ...d, edit: null } : d), selected: [], name: d.edit ? "Mon modpack" : d.name }));
+      setMp((d) => ({ ...(d.edit ? { ...d, edit: null } : d), selected: [], name: d.edit ? t("Mon modpack") : d.name }));
     }
   });
   const quick = useJob((s) => {
@@ -138,9 +138,14 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
   const addModVersion = (p: { id: string; title: string }, v: ProjectVersion, old: string[]) => {
     if (!fi || fi.mp || fi.ev) return;
     replaceAfter.current = v.file && old.length ? { file: v.file.name, old } : null;
-    void window.wecraft.modpacks.addMods(fi.id, [{ project_id: p.id, title: p.title, version_id: v.id }]).then((r) => (r.ok ? quick.follow(r.job) : toast(START_ERRORS[r.reason] ?? "Ajout impossible : version ou loader de l'instance inconnu.")));
+    void window.wecraft.modpacks.addMods(fi.id, [{ project_id: p.id, title: p.title, version_id: v.id }]).then((r) => (r.ok ? quick.follow(r.job) : toast(t(START_ERRORS[r.reason] ?? "Ajout impossible : version ou loader de l'instance inconnu."))));
   };
   const editing = !fi && !!mp.edit;
+  // le nom par défaut du brouillon suit la langue (un nom saisi par le joueur n'est jamais touché)
+  const defaultName = t("Mon modpack");
+  useEffect(() => {
+    if (!mp.edit && mp.name !== defaultName && (mp.name === "Mon modpack" || mp.name === EN["Mon modpack"])) setMp((d) => ({ ...d, name: defaultName }));
+  }, [defaultName, mp.edit, mp.name, setMp]);
   const busy = packJob.job?.phase === "en-cours" || quick.job?.phase === "en-cours";
 
   // demande venue de « Créer un WePack » (recherche, onglet) : prise une fois puis oubliée
@@ -200,12 +205,12 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
     if (!fi) return;
     if (fi.mp) {
       void window.wecraft.modpacks.editInfo(fi.id).then((info) => {
-        if (!info) return toast("Les informations de ce WePack sont illisibles (wecraft_modpack.json).");
-        if (info.selected.some((m) => m.project_id === h.id)) return toast(`« ${h.title} » est déjà dans ce WePack.`);
-        void window.wecraft.modpacks.edit(fi.id, [...info.selected, { project_id: h.id, title: h.title }]).then((r) => (r.ok ? quick.follow(r.job) : toast(START_ERRORS[r.reason] ?? "Ajout impossible.")));
+        if (!info) return toast(t("Les informations de ce WePack sont illisibles (wecraft_modpack.json)."));
+        if (info.selected.some((m) => m.project_id === h.id)) return toast(t("« {n} » est déjà dans ce WePack.", { n: h.title }));
+        void window.wecraft.modpacks.edit(fi.id, [...info.selected, { project_id: h.id, title: h.title }]).then((r) => (r.ok ? quick.follow(r.job) : toast(t(START_ERRORS[r.reason] ?? "Ajout impossible."))));
       });
     } else {
-      void window.wecraft.modpacks.addMods(fi.id, [{ project_id: h.id, title: h.title }]).then((r) => (r.ok ? quick.follow(r.job) : toast(START_ERRORS[r.reason] ?? "Ajout impossible : version ou loader de l'instance inconnu.")));
+      void window.wecraft.modpacks.addMods(fi.id, [{ project_id: h.id, title: h.title }]).then((r) => (r.ok ? quick.follow(r.job) : toast(t(START_ERRORS[r.reason] ?? "Ajout impossible : version ou loader de l'instance inconnu."))));
     }
   };
   const togglePack = (h: { id: string; title: string }) =>
@@ -217,19 +222,19 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
   const quickInstall = (h: ProjectHit) => {
     if (adding) return;
     const forInst = tab === "resourcepack" || tab === "shader";
-    if (forInst && !target) return toast("Choisis d'abord l'instance où installer.");
+    if (forInst && !target) return toast(t("Choisis d'abord l'instance où installer."));
     const vMc = forInst ? (targetInst?.v ?? "") : mcF;
     setAdding(h.id);
     void window.wecraft.projects.versions(h.id, vMc || undefined, tab === "modpack" ? loaderF || undefined : undefined).then(async (r) => {
       if (!Array.isArray(r)) return toast(r.error);
       const best = r.find((v) => v.channel === "release") ?? r[0];
-      if (!best) return toast(vMc ? `Aucune version de « ${h.title} » pour Minecraft ${vMc} : ouvre sa page pour en choisir une autre.` : `Aucune version publiée pour « ${h.title} ».`);
+      if (!best) return toast(vMc ? t("Aucune version de « {n} » pour Minecraft {v} : ouvre sa page pour en choisir une autre.", { n: h.title, v: vMc }) : t("Aucune version publiée pour « {n} ».", { n: h.title }));
       if (tab === "modpack")
-        void window.wecraft.modpacks.installVersion(best.id, h.title).then((x) => (x.ok ? quick.follow(x.job) : toast(START_ERRORS[x.reason] ?? "Installation impossible.")));
+        void window.wecraft.modpacks.installVersion(best.id, h.title).then((x) => (x.ok ? quick.follow(x.job) : toast(t(START_ERRORS[x.reason] ?? "Installation impossible."))));
       else
         await window.wecraft.projects.installFile(target, best.id).then((x) => {
           if (x.ok || x.duplicate) packAdded(h.id);
-          toast(x.ok ? `« ${x.file} » installé dans ${x.dir} de « ${targetInst?.n ?? ""} ».` : x.message);
+          toast(x.ok ? t("« {f} » installé dans {d} de « {n} ».", { f: x.file, d: x.dir, n: targetInst?.n ?? "" }) : x.message);
         });
     }).finally(() => setAdding(null));
   };
@@ -238,13 +243,13 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
     setConfirm(false);
     const p = mp.edit ? window.wecraft.modpacks.edit(mp.edit.id, mp.selected) : window.wecraft.modpacks.create({ name: mp.name.trim(), mc: mp.mc, loader: mp.loader, roots: withShaderMods(mp), extras: mp.extras ?? [] });
     void p.then((r) => {
-      if (!r.ok) return toast(r.reason === "exists" ? `Une instance « ${r.name ?? ""} » existe déjà. Choisis un autre nom.` : START_ERRORS[r.reason]!);
+      if (!r.ok) return toast(r.reason === "exists" ? t("Une instance « {n} » existe déjà. Choisis un autre nom.", { n: r.name ?? "" }) : t(START_ERRORS[r.reason]!));
       packJob.follow(r.job);
     });
   };
   const ask = () => {
-    if (!mp.edit && (!mp.name.trim() || !mp.mc)) return toast("Indique un nom et une version de Minecraft.");
-    if (!withShaderMods(mp).length) return toast(mp.edit ? "Un modpack doit contenir au moins un mod. Pour le supprimer, utilise la corbeille dans WeCraft." : START_ERRORS["empty"]!);
+    if (!mp.edit && (!mp.name.trim() || !mp.mc)) return toast(t("Indique un nom et une version de Minecraft."));
+    if (!withShaderMods(mp).length) return toast(t(mp.edit ? "Un modpack doit contenir au moins un mod. Pour le supprimer, utilise la corbeille dans WeCraft." : START_ERRORS["empty"]!));
     const oldIds = new Set((mp.edit?.old ?? []).map((m) => m.project_id));
     if (mp.edit && !mp.selected.some((m) => !oldIds.has(m.project_id))) return go();
     setConfirm(true);
@@ -261,7 +266,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
             </button>
             <div>
               <h2>{t("Ajouter du contenu")}</h2>
-              <div className="sub">{`${fi.n} : ${t("contenus compatibles avec")} ${fi.lv ? `${fi.l} ${fi.lv}, Minecraft` : fi.l} ${fi.v || "?"}`}</div>
+              <div className="sub">{`${fi.n}${colon()}${t("contenus compatibles avec")} ${fi.lv ? `${fi.l} ${fi.lv}, Minecraft` : fi.l} ${fi.v || "?"}`}</div>
             </div>
           </div>
         </div>
@@ -276,10 +281,10 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
       {editing ? (
         <div className="card mp-edit">
           <span>
-            <b>{`Modification : ${mp.edit!.name}`}</b>
-            <small className="faint">{` (${mp.edit!.loader} ${mp.edit!.mc}) : version et loader restent ceux du modpack`}</small>
+            <b>{t("Modification : {n}", { n: mp.edit!.name })}</b>
+            <small className="faint">{` (${mp.edit!.loader} ${mp.edit!.mc})${colon()}${t("version et loader restent ceux du modpack")}`}</small>
           </span>
-          <button className="btn sm" onClick={() => setMp(() => ({ name: "Mon modpack", mc: versions?.[0] ?? mp.mc, loader: "Fabric", selected: [], edit: null }))} disabled={busy}>
+          <button className="btn sm" onClick={() => setMp(() => ({ name: t("Mon modpack"), mc: versions?.[0] ?? mp.mc, loader: "Fabric", selected: [], edit: null }))} disabled={busy}>
             {t("Quitter la modification")}
           </button>
         </div>
@@ -329,8 +334,8 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                       target: fi.id,
                       setTarget: () => undefined,
                       lockTarget: true,
-                      modLabels: [`Déjà dans « ${fi.n} »`, `Ajouter à « ${fi.n} »`],
-                      packName: `l'instance « ${fi.n} »`,
+                      modLabels: [t("Déjà dans « {n} »", { n: fi.n }), t("Ajouter à « {n} »", { n: fi.n })],
+                      packName: t("l'instance « {n} »", { n: fi.n }),
                       present: present?.files ?? {},
                       instName: fi.n,
                       onInstalled: packAdded,
@@ -342,11 +347,11 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
           ) : (
             <>
               <div className="toolbar dtools">
-                <input type="search" placeholder={`Rechercher des ${TABS.find((t) => t[0] === tab)![1].toLowerCase()}…`} aria-label={t("Rechercher")} value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: "200px" }} />
+                <input type="search" placeholder={t("Rechercher des {x}…", { x: t(TABS.find((e) => e[0] === tab)![1]).toLowerCase() })} aria-label={t("Rechercher")} value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: "200px" }} />
                 <select aria-label={t("Trier par")} value={sort ?? ""} onChange={(e) => setSort(e.target.value || null)}>
                   {SORTS.map(([l, v]) => (
                     <option key={l} value={v ?? ""}>
-                      {`Trier : ${l}`}
+                      {t("Trier : {l}", { l: t(l) })}
                     </option>
                   ))}
                 </select>
@@ -362,7 +367,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                 ) : null}
                 {tab !== "mod" && TAB_LOADERS[tab].length && !(fi && tab !== "shader") ? (
                   <select aria-label={t("Loader")} value={loaderF} onChange={(e) => setLoaderF(e.target.value)}>
-                    <option value="">{tab === "shader" ? "Iris et OptiFine" : "Tous les loaders"}</option>
+                    <option value="">{tab === "shader" ? t("Iris et OptiFine") : t("Tous les loaders")}</option>
                     {TAB_LOADERS[tab].map((l) => (
                       <option key={l} value={l}>
                         {l}
@@ -373,7 +378,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                 <select aria-label={t("Catégorie")} value={cat} onChange={(e) => setCat(e.target.value)}>
                   <option value="">{t("Toutes les catégories")}</option>
                   {TAB_CATS[tab]
-                    .map((k) => [k, CATEGORY_FR[k] ?? k] as const)
+                    .map((k) => [k, t(CATEGORY_FR[k] ?? k)] as const)
                     .sort((a, b) => a[1].localeCompare(b[1], "fr"))
                     .map(([k, l]) => (
                       <option key={k} value={k}>
@@ -401,23 +406,23 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                     {inst.length ? null : <option value="">{t("Aucune instance")}</option>}
                     {inst.map((i) => (
                       <option key={i.id} value={i.id}>
-                        {`Installer dans : ${i.n}`}
+                        {t("Installer dans : {n}", { n: i.n })}
                       </option>
                     ))}
                   </select>
                 ) : null}
               </div>
-              {fi ? <small className="faint">{`Résultats compatibles avec « ${fi.n} » : Minecraft ${fi.v || "?"}${tab === "mod" ? `, ${fi.l}` : ""}.`}</small> : tab === "mod" ? <small className="faint">{`Résultats compatibles avec Mon modpack : Minecraft ${mp.mc || "?"}, ${mp.loader}.`}</small> : null}
+              {fi ? <small className="faint">{t("Résultats compatibles avec « {n} » : Minecraft {v}.", { n: fi.n, v: `${fi.v || "?"}${tab === "mod" ? `, ${fi.l}` : ""}` })}</small> : tab === "mod" ? <small className="faint">{t("Résultats compatibles avec Mon modpack : Minecraft {v}, {l}.", { v: mp.mc || "?", l: mp.loader })}</small> : null}
               {tab === "shader" ? <small className="faint">{t("Shaders : Iris ou OptiFine requis")}</small> : null}
               {err ? <div className="empty">{err}</div> : null}
-              {!err && !hits.length && !searching ? <div className="empty">{tab === "mod" && !mp.mc ? "Versions indisponibles : vérifie ta connexion." : "Aucun résultat pour cette recherche."}</div> : null}
-              {!err && total ? <small className="faint">{`${total.toLocaleString("fr-FR")} résultats`}</small> : null}
+              {!err && !hits.length && !searching ? <div className="empty">{tab === "mod" && !mp.mc ? t("Versions indisponibles : vérifie ta connexion.") : t("Aucun résultat pour cette recherche.")}</div> : null}
+              {!err && total ? <small className="faint">{t("{n} résultats", { n: total.toLocaleString(lang() === "en" ? "en-GB" : "fr-FR") })}</small> : null}
               <div className="mp-results">
                 {hits.map((h) => {
                   const on = selectedIds.has(h.id);
                   return (
                     <div key={h.id} className="card proj2" data-a={`proj-${h.id}`}>
-                      <button className="proj2-ico" onClick={() => setOpen(h.id)} aria-label={`Page de ${h.title}`}>
+                      <button className="proj2-ico" onClick={() => setOpen(h.id)} aria-label={t("Page de {n}", { n: h.title })}>
                         <ProjIcon src={h.icon} title={h.title} size={72} />
                       </button>
                       <span className="mp-txt">
@@ -430,18 +435,18 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                         <small className="muted">{h.description}</small>
                         <span className="mp-tags">
                           {h.clientSide && h.serverSide ? (
-                            <span className="tag">{h.clientSide !== "unsupported" && h.serverSide !== "unsupported" ? "Client et serveur" : h.serverSide === "unsupported" ? "Client" : "Serveur"}</span>
+                            <span className="tag">{h.clientSide !== "unsupported" && h.serverSide !== "unsupported" ? t("Client et serveur") : h.serverSide === "unsupported" ? t("Client") : t("Serveur")}</span>
                           ) : null}
                           {h.categories.slice(0, 6).map((c) => (
                             <span key={c} className={`tag${LOADER_NAME[c] ? " ldr" : ""}`}>
-                              {CATEGORY_FR[c] ?? LOADER_NAME[c] ?? c}
+                              {CATEGORY_FR[c] ? t(CATEGORY_FR[c]!) : LOADER_NAME[c] ?? c}
                             </span>
                           ))}
                         </span>
                       </span>
                       <span className="proj2-side">
                         {fi && isPresent(h.id) ? (
-                          <button className="btn sm present" disabled title={`${t("Déjà présent dans")} « ${fi.n} »`}>
+                          <button className="btn sm present" disabled title={t("Déjà présent dans « {n} »", { n: fi.n })}>
                             {t("Déjà présent")}
                           </button>
                         ) : fi ? (
@@ -454,7 +459,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                           </button>
                         ) : tab === "mod" ? (
                           <button className={`btn sm${on ? " present" : " pri"}`} aria-pressed={on ? "true" : "false"} onClick={() => togglePack(h)} disabled={busy} title={on ? (editing ? t("Déjà dans le modpack : cliquer pour le retirer") : t("Cliquer pour le retirer")) : undefined}>
-                            {on ? (editing ? t("Dans le modpack") : "Ajouté") : "Ajouter"}
+                            {on ? (editing ? t("Dans le modpack") : t("Ajouté")) : t("Ajouter")}
                           </button>
                         ) : tab === "modpack" ? (
                           <button className="btn sm pri" onClick={() => quickInstall(h)} disabled={busy}>
@@ -463,10 +468,10 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                         ) : (
                           <span className="row" style={{ gap: "6px" }}>
                             <button className={`btn sm${extraIds.has(h.id) ? "" : " pri"}`} aria-pressed={extraIds.has(h.id) ? "true" : "false"} onClick={() => toggleExtra(h)} disabled={busy} title={t("Ajouter au nouveau WePack (panneau de droite)")}>
-                              {extraIds.has(h.id) ? "Ajouté" : "Ajouter"}
+                              {extraIds.has(h.id) ? t("Ajouté") : t("Ajouter")}
                             </button>
                             {isPresent(h.id) ? (
-                              <button className="btn sm present" disabled title={`${t("Déjà présent dans")} « ${targetInst?.n ?? ""} »`}>
+                              <button className="btn sm present" disabled title={t("Déjà présent dans « {n} »", { n: targetInst?.n ?? "" })}>
                                 {t("Déjà présent")}
                               </button>
                             ) : (
@@ -480,7 +485,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                           <Ic n="dl" />
                           <b>{shortCount(h.downloads)}</b> <Ic n="heart" className="ico" /> {shortCount(h.follows)}
                         </small>
-                        {h.updated ? <small className="faint">{`Mis à jour ${fromNow(h.updated)}`}</small> : null}
+                        {h.updated ? <small className="faint">{t("Mis à jour {d}", { d: fromNow(h.updated) })}</small> : null}
                       </span>
                     </div>
                   );
@@ -488,7 +493,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
               </div>
               {hits.length && hits.length < total ? (
                 <button className="btn" onClick={() => search(hits.length)} disabled={searching}>
-                  {searching ? "Recherche…" : "Charger plus"}
+                  {searching ? t("Recherche…") : t("Charger plus")}
                 </button>
               ) : null}
             </>
@@ -536,7 +541,7 @@ function PackPanel(p: {
   const { mp, setMp, versions, rows, busy, editing } = p;
   return (
     <div className="card mp-pack">
-      <h3>{editing ? "Mon modpack (modification)" : "Mon modpack"}</h3>
+      <h3>{editing ? t("Mon modpack (modification)") : t("Mon modpack")}</h3>
       <label className="field">
         {t("Nom")}
         <input type="text" value={mp.name} readOnly={editing} onChange={(e) => setMp((d) => ({ ...d, name: e.target.value }))} aria-label={t("Nom du modpack")} />
@@ -567,9 +572,9 @@ function PackPanel(p: {
             <div key={x.project_id} className="mp-row">
               <span>
                 {x.title}
-                <small className="faint">{x.type === "shader" ? " shader" : " pack de ressources"}</small>
+                <small className="faint">{x.type === "shader" ? " shader" : ` ${t("pack de ressources")}`}</small>
               </span>
-              <button className="ib" aria-label={`Retirer ${x.title}`} onClick={() => setMp((d) => ({ ...d, extras: (d.extras ?? []).filter((m) => m.project_id !== x.project_id) }))} disabled={busy}>
+              <button className="ib" aria-label={t("Retirer {n}", { n: x.title })} onClick={() => setMp((d) => ({ ...d, extras: (d.extras ?? []).filter((m) => m.project_id !== x.project_id) }))} disabled={busy}>
                 <Ic n="close" className="ico" />
               </button>
             </div>
@@ -590,7 +595,7 @@ function PackPanel(p: {
                 {r.note ? <small style={{ color: TONES[r.tone] }}>{` ${r.note}`}</small> : null}
               </span>
               {r.kind === "root" || r.kind === "missing" ? (
-                <button className="ib" aria-label={`Retirer ${r.title}`} onClick={() => p.onRemove(r.id)} disabled={busy}>
+                <button className="ib" aria-label={t("Retirer {n}", { n: r.title })} onClick={() => p.onRemove(r.id)} disabled={busy}>
                   <Ic n="close" className="ico" />
                 </button>
               ) : null}
@@ -602,20 +607,20 @@ function PackPanel(p: {
       </div>
       {p.confirm ? (
         <div className="mp-notice">
-          <p>{`Chaque mod choisi est téléchargé dans sa dernière version sortie compatible avec Minecraft ${mp.mc} (${mp.loader}), en version stable si possible.`}</p>
+          <p>{t("Chaque mod choisi est téléchargé dans sa dernière version sortie compatible avec Minecraft {v} ({l}), en version stable si possible.", { v: mp.mc, l: mp.loader })}</p>
           <p className="muted">{t("Autre version : à déposer toi-même dans « mods ».")}</p>
           <span className="row" style={{ justifyContent: "flex-end", gap: "8px" }}>
             <button className="btn sm" onClick={() => p.setConfirm(false)}>
               {t("Annuler")}
             </button>
             <button className="btn sm pri" onClick={p.go}>
-              {editing ? "Enregistrer" : "Créer l'instance"}
+              {editing ? t("Enregistrer") : t("Créer l'instance")}
             </button>
           </span>
         </div>
       ) : (
         <button className="btn pri" onClick={p.ask} disabled={busy}>
-          {editing ? "Enregistrer les modifications" : "Créer l'instance"}
+          {editing ? t("Enregistrer les modifications") : t("Créer l'instance")}
         </button>
       )}
       <JobView job={p.job} />
@@ -628,7 +633,7 @@ function PackPanel(p: {
   );
 }
 
-export const emptyDraft = (): MpDraft => ({ name: "Mon modpack", mc: "", loader: "Fabric", selected: [] as ModpackRoot[], edit: null, extras: [] });
+export const emptyDraft = (): MpDraft => ({ name: t("Mon modpack"), mc: "", loader: "Fabric", selected: [] as ModpackRoot[], edit: null, extras: [] });
 
 /** Iris (+ Sodium) ajoutés aux mods d'un nouveau WePack qui contient des shaders (identifiants Modrinth). */
 const IRIS: ModpackRoot = { project_id: "YL57xq9U", title: "Iris Shaders" };
@@ -665,7 +670,7 @@ function InstInfoPanel({ id, refresh, job }: { id: string; refresh: number; job:
         <dt>{t("Loader")}</dt>
         <dd>{[x.l, x.lv].filter(Boolean).join(" ")}</dd>
         <dt>{t("Mémoire")}</dt>
-        <dd>{x.r ? `${x.r} Go` : t("par défaut")}</dd>
+        <dd>{x.r ? t("{n} Go", { n: x.r }) : t("par défaut")}</dd>
         <dt>{t("Dernière partie")}</dt>
         <dd>{x.last ? ago(x.last) : t("jamais")}</dd>
         <dt>{t("Mods")}</dt>

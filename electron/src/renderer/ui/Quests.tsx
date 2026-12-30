@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MicrosoftState, QuestsState } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Eclat, Ic } from "./Ic";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 import { MICROSOFT_LOCKED } from "./model";
 import { StreakCard } from "./Profile";
 
@@ -49,7 +49,7 @@ export function useQuests(on = true): { q: QuestsState | null; reload: () => voi
         if (fresh.length) {
           fresh.forEach((x) => seen.add(`${uid}:${x.id}`));
           writeSeen(seen);
-          toast(fresh.map((x) => `+${x.reward} ${t("Éclats")}, ${t("quête terminée")} : ${x.title}`).join(". "));
+          toast(fresh.map((x) => `+${x.reward} ${t("Éclats")}, ${t("quête terminée")}${colon()}${x.title}`).join(". "));
         }
       },
       () => undefined,

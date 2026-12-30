@@ -4,6 +4,7 @@
  * Bras fins (« slim ») reconnus d'après le skin. Fixe, de trois quarts ; glisser pour le faire tourner.
  */
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { t } from "./i18n";
 
 type FaceKey = "front" | "back" | "left" | "right" | "top" | "bottom";
 type Faces = Record<FaceKey, string>;
@@ -186,7 +187,7 @@ export function PlayerModel({ skin, model, height }: { skin: string; model?: "cl
     drag.current = null;
   };
   return (
-    <div className="pm-stage" style={{ width: 16 * s * 1.6, height: height * 1.08 }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title="Glisser pour tourner" aria-hidden="true">
+    <div className="pm-stage" style={{ width: 16 * s * 1.6, height: height * 1.08 }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} title={t("Glisser pour tourner")} aria-hidden="true">
       <div className="pm-turn" style={{ transform: `rotateX(-6deg) rotateY(${yaw}deg)` }}>
         <div className="pm-model" style={{ width: 16 * s, height: 32 * s }}>
           {parts.parts.map((p) => (

@@ -40,7 +40,7 @@ import {
 import { DeleteConfirm, DiscordAsk, Drawer, LaunchBox, Notice, Pop, RamDialog, UpdateDialog, type LaunchUi } from "./Overlays";
 import { handleEscape, useEscapeLayer } from "./keys";
 import { BASE_THEMES, cleanRotation, previewRotation, useThemeRotation } from "./theme";
-import { setLang, t } from "./i18n";
+import { setLang, t, colon } from "./i18n";
 import { moveNav, playFlip, Settings, snapPos } from "./Settings";
 import { Discover, emptyDraft } from "./Discover";
 import { CreateModal } from "./Create";
@@ -48,6 +48,7 @@ import { ImportModal } from "./Import";
 import { InstanceEditor } from "./InstanceEditor";
 import { EventEditor, RelaunchEvents } from "./EventEditor";
 import { ShopPage } from "./Shop";
+import { LiveScene } from "./LiveScene";
 import { Favorites, Home, homeBg, homeList, PinsPage, Soon, SOON, Wecraft } from "./Views";
 import { InstancePage } from "./InstancePage";
 import { LoadingScreen } from "./Loading";
@@ -380,10 +381,10 @@ export function App() {
         .setTheme(s)
         .catch((): SettingResult => ({ ok: false, reason: "write-failed" }))
         .then((r) => {
-          if (!r.ok) toast(SAVE_ERRORS[r.reason], 4000);
+          if (!r.ok) toast(t(SAVE_ERRORS[r.reason]), 4000);
           else if (r.reset)
             setNotice([
-              `Thème enregistré, mais ${r.reset.name} était abîmé : il a été copié dans ${r.reset.copyName} puis remplacé. Tes autres réglages sont revenus aux valeurs par défaut (ils restent dans la copie).`,
+              t("Thème enregistré, mais {name} était abîmé : il a été copié dans {copy} puis remplacé. Tes autres réglages sont revenus aux valeurs par défaut (ils restent dans la copie).", { name: r.reset.name, copy: r.reset.copyName }),
             ]);
         });
     },
@@ -436,7 +437,7 @@ export function App() {
             return n;
           });
         })
-        .catch(() => toast("Impossible de lire la liste des instances.", 4000))
+        .catch(() => toast(t("Impossible de lire la liste des instances."), 4000))
         .finally(() => {
           loading.current = null;
           setBooted(true);
@@ -470,7 +471,7 @@ export function App() {
         .catch((): SettingResult => ({ ok: false, reason: "write-failed" }))
         .then((r) => {
           if (!r.ok) {
-            toast("Favori non enregistré : " + SAVE_ERRORS[r.reason].replace(/^Thème[^:]*: /, ""), 4000);
+            toast(t("Favori non enregistré : {m}", { m: t(SAVE_ERRORS[r.reason]).replace(/^(Thème|Theme|Unknown theme)[^:]*: /, "") }), 4000);
             void loadInstances();
           }
         });
@@ -483,7 +484,7 @@ export function App() {
     (id: string) => {
       const was = isPinned(nav, id);
       editNav((n) => (was ? pullRaw(n, id) : void n.pins.push({ t: "i", id })), { pins: true });
-      toast(was ? "Retiré des épingles" : "Épinglé");
+      toast(was ? t("Retiré des épingles") : t("Épinglé"));
     },
     [nav, editNav, toast],
   );
@@ -498,7 +499,7 @@ export function App() {
         else out.push({ id: INACTIVE_ID, name: "Inactives", ids: [id] });
         return out;
       });
-      toast(was ? "Instance sortie des inactives" : "Rangée dans « Inactives »");
+      toast(was ? t("Instance sortie des inactives") : t("Rangée dans « Inactives »"));
     },
     [groups, setGroups, toast],
   );
@@ -513,7 +514,7 @@ export function App() {
         if (p.dock) n.dock = p.dock;
       });
       setUi({ pop: null });
-      toast(`Configuration « ${PRESET_NAMES[k]} » appliquée`);
+      toast(t("Configuration « {n} » appliquée", { n: t(PRESET_NAMES[k]!) }));
     },
     [editNav, setUi, toast],
   );
@@ -538,7 +539,7 @@ export function App() {
           .catch(() => {
             if (polling.current !== null) window.clearInterval(polling.current);
             polling.current = null;
-            setLaunchUi((l) => ({ ...l, status: null, error: "Suivi du lancement interrompu." }));
+            setLaunchUi((l) => ({ ...l, status: null, error: t("Suivi du lancement interrompu.") }));
           });
       };
       polling.current = window.setInterval(tick, 400);
@@ -551,12 +552,12 @@ export function App() {
       const x = byId(id);
       if (!x) return;
       if (!x.v) {
-        toast("Version de Minecraft inconnue pour cette instance : règle-la d'abord.");
+        toast(t("Version de Minecraft inconnue pour cette instance : règle-la d'abord."));
         return;
       }
       if (polling.current !== null) {
         setLaunchUi((l) => ({ ...l, box: true }));
-        toast("Un lancement est déjà en cours.", 4000);
+        toast(t("Un lancement est déjà en cours."), 4000);
         return;
       }
       setRam({ id: x.id, name: x.n, ram: x.r && x.r >= 1 && x.r <= 16 ? x.r : defaultRam });
@@ -572,10 +573,10 @@ export function App() {
             return;
           }
           setUi({ sel: r.instanceId, drawer: null });
-          toast(r.address ? `Tu rejoins ${r.friend} : le jeu se connecte à ${r.address} au démarrage.` : `Tu rejoins ${r.friend} : lance le jeu puis rejoins le même serveur (aucune adresse connue).`, 5000);
+          toast(r.address ? t("Tu rejoins {f} : le jeu se connecte à {a} au démarrage.", { f: r.friend, a: r.address }) : t("Tu rejoins {f} : lance le jeu puis rejoins le même serveur (aucune adresse connue).", { f: r.friend }), 5000);
           launch(r.instanceId);
         },
-        () => toast("Impossible de rejoindre pour le moment.", 4000),
+        () => toast(t("Impossible de rejoindre pour le moment."), 4000),
       );
     },
     [launch, setUi, toast],
@@ -586,18 +587,18 @@ export function App() {
         .start(id, { ram: r, repair })
         .then((res) => {
           if (!res.ok) {
-            toast(START_ERRORS[res.reason], 4000);
+            toast(t(START_ERRORS[res.reason]), 4000);
             if (res.reason === "login" || res.reason === "minecraft" || res.reason === "microsoft" || res.reason === "event-microsoft" || res.reason === "event-relink" || res.reason === "offline-event-only" || res.reason === "offline-not-allowed") setUi({ view: "settings", setTab: "compte" });
             return;
           }
-          if (res.join) toast(`Le launcher officiel ne peut pas te connecter seul : dans Minecraft, rejoins le serveur ${res.join}.`, 8000);
-          if (res.viaOfficial) toast("Lancement par le launcher officiel (connexion Microsoft directe indisponible ou non faite).", 5000);
-          if (res.offline) toast("Service ReLink injoignable : le jeu se lance, mais les serveurs d'event refuseront la connexion tant que ta session ReLink n'est pas vérifiée.", 7000);
-          setLaunchUi({ box: true, name: name || "Lancement", status: null, error: null });
+          if (res.join) toast(t("Le launcher officiel ne peut pas te connecter seul : dans Minecraft, rejoins le serveur {s}.", { s: res.join }), 8000);
+          if (res.viaOfficial) toast(t("Lancement par le launcher officiel (connexion Microsoft directe indisponible ou non faite)."), 5000);
+          if (res.offline) toast(t("Service ReLink injoignable : le jeu se lance, mais les serveurs d'event refuseront la connexion tant que ta session ReLink n'est pas vérifiée."), 7000);
+          setLaunchUi({ box: true, name: name || t("Lancement"), status: null, error: null });
           playLaunchSound();
           pollJob(res.job);
         })
-        .catch(() => toast("Le lancement n'a pas pu démarrer.", 4000)),
+        .catch(() => toast(t("Le lancement n'a pas pu démarrer."), 4000)),
     [toast, pollJob, setUi],
   );
   const startLaunch = (r: number, repair: boolean) => {
@@ -613,7 +614,7 @@ export function App() {
   const playRelaunch = useCallback(
     (kind: "event" | "server", id: string) => {
       if (prepping.current || polling.current !== null) {
-        toast("Une installation ou un lancement est déjà en cours.", 4000);
+        toast(t("Une installation ou un lancement est déjà en cours."), 4000);
         return;
       }
       prepping.current = true;
@@ -628,22 +629,22 @@ export function App() {
             const x = (await window.wecraft.instances.list(false)).instances.map(toInst).find((i) => i.id === r.instanceId);
             await loadInstances(true);
             setUi({ sel: r.instanceId, drawer: null });
-            toast(r.address ? `« ${r.server} » : le jeu se connecte tout seul à ${r.address}.` : `« ${r.server} » : le jeu démarre.`, 5000);
+            toast(r.address ? t("« {s} » : le jeu se connecte tout seul à {a}.", { s: r.server, a: r.address }) : t("« {s} » : le jeu démarre.", { s: r.server }), 5000);
             return runLaunch(r.instanceId, x?.n ?? r.server, x?.r && x.r >= 1 && x.r <= 16 ? x.r : defaultRam, false);
           }
           for (;;) {
             const s = await window.wecraft.modpacks.status(r.job);
             if (!s) throw new Error("suivi perdu");
-            if (s.phase === "erreur") return toast(`Installation impossible : ${s.message}`, 8000);
+            if (s.phase === "erreur") return toast(t("Installation impossible : {m}", { m: s.message }), 8000);
             if (s.phase === "termine") break;
             setPrep({ key, part: s.total ? s.done / s.total : null });
             await new Promise((ok) => window.setTimeout(ok, 300));
           }
         }
-        toast("Le modpack vient de changer : réessaie.", 5000);
+        toast(t("Le modpack vient de changer : réessaie."), 5000);
       };
       void go()
-        .catch(() => toast("Impossible de rejoindre pour le moment.", 4000))
+        .catch(() => toast(t("Impossible de rejoindre pour le moment."), 4000))
         .finally(() => {
           prepping.current = false;
           setPrep(null);
@@ -663,8 +664,8 @@ export function App() {
       .remove(id, true)
       .catch((): DeleteResult => ({ ok: false, reason: "trash-failed" }))
       .then((r) => {
-        if (r.ok) toast(`« ${name} » est dans la corbeille.${r.metaForgotten ? "" : " Ses réglages n'ont pas pu être oubliés."}`, 4000);
-        else toast(DELETE_ERRORS[r.reason], 4000);
+        if (r.ok) toast(`${t("« {n} » est dans la corbeille.", { n: name })}${r.metaForgotten ? "" : ` ${t("Ses réglages n'ont pas pu être oubliés.")}`}`, 4000);
+        else toast(t(DELETE_ERRORS[r.reason]), 4000);
         void loadInstances(true);
       });
   }, [ui.delId, byId, setUi, toast, loadInstances]);
@@ -674,10 +675,10 @@ export function App() {
     (manual: boolean) => {
       void window.wecraft.update
         .check(manual)
-        .catch((): UpdateCheck => ({ state: "error", message: "Vérification impossible." }))
+        .catch((): UpdateCheck => ({ state: "error", message: t("Vérification impossible.") }))
         .then((c) => {
           if (c.state === "available") setUpd(c);
-          else if (manual && c.state === "none") toast(`ReLaunch est à jour (v${c.current}).${c.latest ? ` Dernière version publiée : v${c.latest}.` : ""}`, 4000);
+          else if (manual && c.state === "none") toast(`${t("ReLaunch est à jour (v{v}).", { v: c.current })}${c.latest ? ` ${t("Dernière version publiée : v{v}.", { v: c.latest })}` : ""}`, 4000);
           else if (manual && c.state === "error") toast(c.message, 4000);
         });
     },
@@ -690,7 +691,7 @@ export function App() {
   }, []);
   const openDataDir = useCallback(() => {
     void window.wecraft.app.openDataDir().then((ok) => {
-      if (!ok) toast("Le dossier de données n'a pas pu être ouvert.");
+      if (!ok) toast(t("Le dossier de données n'a pas pu être ouvert."));
     });
   }, [toast]);
 
@@ -698,7 +699,7 @@ export function App() {
     (id: string) => {
       void window.wecraft.modpacks.editInfo(id).then((info) => {
         if (!info) {
-          toast("Les informations de ce modpack sont illisibles (wecraft_modpack.json) : il ne peut pas être modifié ici.", 4000);
+          toast(t("Les informations de ce modpack sont illisibles (wecraft_modpack.json) : il ne peut pas être modifié ici."), 4000);
           return;
         }
         setMpState({ name: info.name, mc: info.mc, loader: info.loader, selected: info.selected, edit: info });
@@ -714,9 +715,9 @@ export function App() {
       void window.wecraft.discord.set(on, answer).then(
         (ok) => {
           if (ok) setDiscordOn(on);
-          else toast("Réglage Discord non enregistré.", 4000);
+          else toast(t("Réglage Discord non enregistré."), 4000);
         },
-        () => toast("Réglage Discord non enregistré.", 4000),
+        () => toast(t("Réglage Discord non enregistré."), 4000),
       );
     },
     [toast],
@@ -733,7 +734,7 @@ export function App() {
       try {
         info = await window.wecraft.app.getInfo();
       } catch {
-        toast("Informations de l'application indisponibles.", 4000);
+        toast(t("Informations de l'application indisponibles."), 4000);
         return;
       }
       setAppVer(info.version);
@@ -753,11 +754,11 @@ export function App() {
       const lines: string[] = [];
       if (info.invalidFiles.length > 0) {
         lines.push(
-          "Certains fichiers de réglages étaient illisibles. Ils n'ont pas été effacés : une copie a été conservée dans le dossier des réglages, et des valeurs par défaut sont utilisées.",
+          t("Certains fichiers de réglages étaient illisibles. Ils n'ont pas été effacés : une copie a été conservée dans le dossier des réglages, et des valeurs par défaut sont utilisées."),
         );
-        for (const f of info.invalidFiles) lines.push(`${f.name} : ${f.copyName ? `copie sous ${f.copyName}` : "copie impossible (fichier laissé tel quel)"}`);
+        for (const f of info.invalidFiles) lines.push(`${f.name}${colon()}${f.copyName ? t("copie sous {n}", { n: f.copyName }) : t("copie impossible (fichier laissé tel quel)")}`);
       }
-      if (info.migrated.length > 0) lines.push(`Réglages repris d'un ancien dossier WeCraft (copie) : ${info.migrated.join(", ")}.`);
+      if (info.migrated.length > 0) lines.push(t("Réglages repris d'un ancien dossier WeCraft (copie) : {l}.", { l: info.migrated.join(", ") }));
       if (lines.length) setNotice(lines);
       // premier rendu réellement affiché : la mise à jour en attente peut être validée
       requestAnimationFrame(() =>
@@ -772,10 +773,10 @@ export function App() {
 
   // ------------------------------------------------------------ actions (délégation, comme le prototype)
   const onClick = (e: RMouseEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLElement;
-    if (ui.pop && !t.closest("#pop") && !t.closest("[data-popbtn]")) setUi({ pop: null });
-    if (ui.drawer && !t.closest("#drawer") && !t.closest("[data-drawer]")) setUi({ drawer: null });
-    const go = t.closest<HTMLElement>("[data-go]");
+    const el = e.target as HTMLElement;
+    if (ui.pop && !el.closest("#pop") && !el.closest("[data-popbtn]")) setUi({ pop: null });
+    if (ui.drawer && !el.closest("#drawer") && !el.closest("[data-drawer]")) setUi({ drawer: null });
+    const go = el.closest<HTMLElement>("[data-go]");
     if (go) {
       if (go.closest("#bars") && go.getAttribute("aria-current") === "page") {
         reclick();
@@ -789,28 +790,28 @@ export function App() {
       show(go.dataset["go"]!, o);
       return;
     }
-    const pl = t.closest<HTMLElement>("[data-play]");
+    const pl = el.closest<HTMLElement>("[data-play]");
     if (pl) {
       launch(pl.dataset["play"]!);
       return;
     }
-    const st = t.closest<HTMLElement>("[data-settab]");
+    const st = el.closest<HTMLElement>("[data-settab]");
     if (st) {
       setUi({ setTab: st.dataset["settab"]! });
       return;
     }
-    const th = t.closest<HTMLElement>("[data-theme]");
+    const th = el.closest<HTMLElement>("[data-theme]");
     if (th) {
       setSkin(th.dataset["theme"]!);
       return;
     }
-    const ly = t.closest<HTMLElement>("[data-lay]");
+    const ly = el.closest<HTMLElement>("[data-lay]");
     if (ly) {
       const c = JSON.parse(ly.dataset["lay"]!) as Partial<NavConfig>;
       editNav((n) => Object.assign(n, c));
       return;
     }
-    const a = t.closest<HTMLElement>("[data-act]");
+    const a = el.closest<HTMLElement>("[data-act]");
     if (!a) return;
     const act = a.dataset["act"]!;
     const i = Number(a.dataset["i"]);
@@ -831,14 +832,14 @@ export function App() {
         toggleInactive(a.dataset["id"]!);
         break;
       case "instExport":
-        toast("Export en cours : recherche des mods sur Modrinth…", 3000);
+        toast(t("Export en cours : recherche des mods sur Modrinth…"), 3000);
         void window.wecraft.modpacks.exportShared(a.dataset["id"]!).then(
           (r) => !r.canceled && toast(r.message, 6000),
-          () => toast("Export impossible."),
+          () => toast(t("Export impossible.")),
         );
         break;
       case "instFolder":
-        void window.wecraft.instances.openFolder(a.dataset["id"]!, a.dataset["sub"] ?? "").then((ok) => !ok && toast("Ce dossier n'a pas pu être ouvert."));
+        void window.wecraft.instances.openFolder(a.dataset["id"]!, a.dataset["sub"] ?? "").then((ok) => !ok && toast(t("Ce dossier n'a pas pu être ouvert.")));
         break;
       case "bgFmt":
         editPref((p) => {
@@ -856,7 +857,7 @@ export function App() {
         editModpack(a.dataset["id"]!);
         break;
       case "noInst":
-        toast("Aucune instance à lancer pour l'instant.");
+        toast(t("Aucune instance à lancer pour l'instant."));
         break;
       case "reclickPref":
         editPref((p) => (p.reclick = a.dataset["v"]!));
@@ -918,7 +919,7 @@ export function App() {
         break;
       case "style":
         editPref((p) => (p.style = a.dataset["v"]!));
-        toast(a.dataset["v"] === "lg" ? "Style Liquid Glass activé" : "Style standard activé");
+        toast(a.dataset["v"] === "lg" ? t("Style Liquid Glass activé") : t("Style standard activé"));
         break;
       case "pinMode":
         editNav((n) => (n.pinMode = a.dataset["m"] as NavConfig["pinMode"]));
@@ -1039,7 +1040,7 @@ export function App() {
         setDiscord(!discordOn);
         break;
       default:
-        toast("Pas encore disponible dans cette version.");
+        toast(t("Pas encore disponible dans cette version."));
     }
   };
 
@@ -1342,6 +1343,7 @@ function Shell({
     >
       <div className="bg" aria-hidden="true" style={fill ? { backgroundImage: `linear-gradient(90deg, rgba(8,9,14,.78), rgba(8,9,14,.25)), url("${fill}")` } : undefined}>
         {fill ? null : <SkinLayers skin={skin} />}
+        {fill || skin || pref.bg === "flat" || ui.view === "home" ? null : <LiveScene seed="fond" embers />}
       </div>
       <div
         id="bars"

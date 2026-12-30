@@ -10,7 +10,7 @@ import { Ic } from "./Ic";
 import { IconEditor } from "./IconEditor";
 import { useEscapeLayer } from "./keys";
 import { InstIcon, randomIcon } from "./symbols";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 
 export const CREATE_LOADERS = ["Vanilla", "Fabric", "NeoForge", "Forge", "Quilt"] as const;
 type Loader = (typeof CREATE_LOADERS)[number];
@@ -88,11 +88,11 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
     void window.wecraft.instances.create({ name: display, mc, loader, loaderVersion: loaderVersion(), icon: icon?.choice ?? null }).then((r) => {
       setBusy(false);
       if (!r.ok) {
-        toast(r.reason === "exists" ? `Une instance « ${r.name ?? display} » existe déjà : choisis un autre nom.` : r.reason === "invalid" ? "Informations invalides : vérifie le nom et les versions." : "Impossible de créer le dossier de l'instance.");
+        toast(r.reason === "exists" ? t("Une instance « {n} » existe déjà : choisis un autre nom.", { n: r.name ?? display }) : r.reason === "invalid" ? t("Informations invalides : vérifie le nom et les versions.") : t("Impossible de créer le dossier de l'instance."));
         return;
       }
       refreshInstances();
-      toast(`Instance « ${display} » créée : Minecraft et ${loader === "Vanilla" ? "le jeu" : loader} seront installés au premier lancement.`);
+      toast(t("Instance « {n} » créée : Minecraft et {l} seront installés au premier lancement.", { n: display, l: loader === "Vanilla" ? t("le jeu") : loader }));
       onClose();
       show("wecraft");
     });
@@ -220,22 +220,22 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                     <div className="chips">
                       {(["Stable", "Dernière", "Autre"] as const).map((m) => (
                         <button key={m} className="chip" aria-pressed={lvMode === m ? "true" : "false"} disabled={!lvList} onClick={() => setLvMode(m)}>
-                          {m}
+                          {t(m)}
                         </button>
                       ))}
                     </div>
-                    {lvErr ? <small className="cr-bad">{lvErr}</small> : !lvList ? <small className="faint">Vérification des versions de {loader}…</small> : null}
+                    {lvErr ? <small className="cr-bad">{lvErr}</small> : !lvList ? <small className="faint">{t("Vérification des versions de {l}…", { l: loader })}</small> : null}
                     {lvList && lvMode === "Autre" ? (
-                      <select value={lvOther} onChange={(e) => setLvOther(e.target.value)} aria-label={`Version de ${loader}`}>
+                      <select value={lvOther} onChange={(e) => setLvOther(e.target.value)} aria-label={t("Version de {l}", { l: loader })}>
                         {lvList.map((v) => (
                           <option key={v.version} value={v.version}>
-                            {`${v.version}${v.recommended ? " (recommandée)" : v.stable ? "" : " (test)"}`}
+                            {`${v.version}${v.recommended ? ` ${t("(recommandée)")}` : v.stable ? "" : " (test)"}`}
                           </option>
                         ))}
                       </select>
                     ) : null}
-                    {lvList && lvMode === "Stable" ? <small className="faint">{`Version recommandée au lancement : ${lvList.find((v) => v.recommended)?.version ?? lvList[0]?.version ?? "?"}`}</small> : null}
-                    {lvList && lvMode === "Dernière" ? <small className="faint">{`${lvList[0]?.version ?? "?"}${lvList[0] && !lvList[0].stable ? " : version de test, peut être instable" : ""}`}</small> : null}
+                    {lvList && lvMode === "Stable" ? <small className="faint">{t("Version recommandée au lancement : {v}", { v: lvList.find((v) => v.recommended)?.version ?? lvList[0]?.version ?? "?" })}</small> : null}
+                    {lvList && lvMode === "Dernière" ? <small className="faint">{`${lvList[0]?.version ?? "?"}${lvList[0] && !lvList[0].stable ? `${colon()}${t("version de test, peut être instable")}` : ""}`}</small> : null}
                   </div>
                 ) : null}
               </div>
@@ -245,7 +245,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                   {t("Retour")}
                 </button>
                 <button className="btn pri" onClick={create} disabled={!canCreate}>
-                  {busy ? "Création…" : "Créer l'instance"}
+                  {busy ? t("Création…") : t("Créer l'instance")}
                 </button>
               </div>
             </>

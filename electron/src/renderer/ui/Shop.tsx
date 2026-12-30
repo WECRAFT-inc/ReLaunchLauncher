@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import type { RelinkSkin, ShopItem, ShopPurchase, ShopState } from "../../shared/api";
 import { useApp } from "./ctx";
 import { Eclat, Ic } from "./Ic";
-import { t } from "./i18n";
+import { t, colon } from "./i18n";
 import { buyable, maxQty } from "./shopRules";
 
 /** Catégories du Worker (SHOP_CATEGORIES), dans l'ordre d'affichage. */
@@ -104,7 +104,7 @@ export function ShopPage() {
     </span>
   );
   const button = (label: string, off: boolean, act: () => void, a: string, name: string) => (
-    <button className="btn sm pri" disabled={off || busy} onClick={act} data-a={a} aria-label={`${label} : ${name}`}>
+    <button className="btn sm pri" disabled={off || busy} onClick={act} data-a={a} aria-label={`${label}${colon()}${name}`}>
       {label}
     </button>
   );
@@ -120,8 +120,8 @@ export function ShopPage() {
         </span>
         <b>{i.pack > 1 ? `${i.name} × ${i.pack}` : i.name}</b>
         {i.desc ? <small>{i.desc}</small> : null}
-        {i.left !== null && i.left > 0 ? <small>{`${t("Stock restant")} : ${n(i.left)}`}</small> : null}
-        {i.maxPerPlayer !== null ? <small>{`${t("Limite par joueur")} : ${n(i.maxPerPlayer)}`}</small> : null}
+        {i.left !== null && i.left > 0 ? <small>{`${t("Stock restant")}${colon()}${n(i.left)}`}</small> : null}
+        {i.maxPerPlayer !== null ? <small>{`${t("Limite par joueur")}${colon()}${n(i.maxPerPlayer)}`}</small> : null}
         {why === "poor" ? <small>{`${t("Il te manque")} ${n(i.price - eclats)} ${t("éclats")}`}</small> : null}
         <span className="shp-foot">
           {price(i.price, i.oldPrice)}
@@ -242,7 +242,7 @@ export function ShopPage() {
             <div className="overlay" data-a="shop-confirm">
               <div className="modal" role="dialog" aria-modal="true" aria-labelledby="shpTitle" style={{ width: "min(420px,100%)" }}>
                 <header>
-                  <h3 id="shpTitle">{`${t("Acheter")} « ${askName} »`}</h3>
+                  <h3 id="shpTitle">{t("Acheter « {n} »", { n: askName })}</h3>
                 </header>
                 <div className="shp-ask">
                   {ask.kind === "item" && max > 1 ? (

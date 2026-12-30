@@ -82,9 +82,9 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
     const r = await window.wecraft.instances.edit(x.id, { name: name.trim() === x.n ? x.n : name.trim(), mc, loader, loaderVersion: lvValue, ram });
     if (r.ok && icon.changed) await window.wecraft.instances.setIcon(x.id, icon.choice);
     setBusy(false);
-    if (!r.ok) return toast("Réglages non enregistrés : le fichier instances_meta.json est illisible ou verrouillé.");
+    if (!r.ok) return toast(t("Réglages non enregistrés : le fichier instances_meta.json est illisible ou verrouillé."));
     refreshInstances();
-    toast(`Réglages de « ${name.trim() || x.n} » enregistrés.`);
+    toast(t("Réglages de « {n} » enregistrés.", { n: name.trim() || x.n }));
     onClose();
   };
   const setBackground = (how: "shot" | "import" | "clear", token?: string) => {
@@ -92,7 +92,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
       if (r.ok) {
         setBg(r.url);
         refreshInstances();
-      } else if (!r.canceled) toast(r.message ?? "Image refusée.");
+      } else if (!r.canceled) toast(r.message ?? t("Image refusée."));
     });
   };
 
@@ -142,10 +142,10 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
               <label className="field">
                 <span className="lbl strong">{t("Mémoire")}</span>
                 <select value={ram ?? ""} onChange={(e) => setRam(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">{`Par défaut (${defaultRam} Go)`}</option>
+                  <option value="">{t("Par défaut ({n} Go)", { n: defaultRam })}</option>
                   {Array.from({ length: 16 }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
-                      {`${n} Go`}
+                      {t("{n} Go", { n })}
                     </option>
                   ))}
                 </select>
@@ -165,13 +165,13 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
                 lvErr ? (
                   <small className="cr-bad">{lvErr}</small>
                 ) : !lvList ? (
-                  <small className="faint">{`Vérification des versions de ${loader}…`}</small>
+                  <small className="faint">{t("Vérification des versions de {l}…", { l: loader })}</small>
                 ) : (
-                  <select value={lvValue ?? ""} onChange={(e) => setLv(e.target.value || null)} aria-label={`Version de ${loader}`}>
+                  <select value={lvValue ?? ""} onChange={(e) => setLv(e.target.value || null)} aria-label={t("Version de {l}", { l: loader })}>
                     <option value="">{`Stable, choisie au lancement (${lvList.find((v) => v.recommended)?.version ?? lvList[0]?.version ?? "?"})`}</option>
                     {lvList.map((v) => (
                       <option key={v.version} value={v.version}>
-                        {`${v.version}${v.recommended ? " (recommandée)" : v.stable ? "" : " (test)"}`}
+                        {`${v.version}${v.recommended ? ` ${t("(recommandée)")}` : v.stable ? "" : " (test)"}`}
                       </option>
                     ))}
                   </select>
@@ -205,7 +205,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
                 shots.length ? (
                   <div className="ie-shots">
                     {shots.map((s) => (
-                      <button key={s.token} className="ie-shot" title={s.name} onClick={() => setBackground("shot", s.token)} style={{ backgroundImage: `url("${s.url}")` }} aria-label={`Utiliser ${s.name}`}></button>
+                      <button key={s.token} className="ie-shot" title={s.name} onClick={() => setBackground("shot", s.token)} style={{ backgroundImage: `url("${s.url}")` }} aria-label={t("Utiliser {n}", { n: s.name })}></button>
                     ))}
                   </div>
                 ) : (
@@ -221,7 +221,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
               {t("Annuler")}
             </button>
             <button className="btn pri" onClick={() => void save()} disabled={!canSave}>
-              {busy ? "Enregistrement…" : "Enregistrer"}
+              {busy ? t("Enregistrement…") : t("Enregistrer")}
             </button>
           </div>
         </div>
