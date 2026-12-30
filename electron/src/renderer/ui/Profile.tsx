@@ -445,7 +445,7 @@ export function ProfilePage() {
     { l: t("Jouer"), go: "wecraft" },
     { l: t("Statistiques"), go: "relink", rl: "stats" },
     { l: t("Quêtes"), go: "quests" },
-    { l: t("Grades"), go: "relink", rl: "grades" },
+    { l: t("Badges"), go: "relink", rl: "grades" },
     { l: t("Mes skins"), go: "relink", rl: "skins" },
   ];
   return (
@@ -564,7 +564,7 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
             {f.pseudo}
           </h3>
           {f.grade ? (
-            <span className={`pf-grade frp-grade${gradeClass(f.grade.id)}`} title={t("Grade")}>
+            <span className={`pf-grade frp-grade${gradeClass(f.grade.id)}`} title={t("Badge")}>
               <GradeIcon g={f.grade} size={32} />
               {f.grade.name}
             </span>
