@@ -29,6 +29,18 @@ Quand l'équipe offre quelque chose depuis le panel, le joueur voit à sa connex
 
 Sans le champ `gift` (ancien panel), l'animation s'affiche avec « L'équipe ReLaunch », sauf pour les Éclats.
 
+## Liste des joueurs (panel)
+
+Pages **Skins du launcher** et **Grades** : le bouton « Liste des joueurs » montre qui a quoi, avec un filtre par skin ou par grade et un bouton « Retirer ». La fiche d'un skin a le même bloc « Joueurs » que celle d'un grade.
+
+Module `tools/worker/relink-holders.js`, à coller après celui des cadeaux, juste au-dessus de `const ROUTES = [`, puis ajouter `...RL_HOLDER_ROUTES,` en **première** entrée du tableau. Aucune table.
+
+| Route | Rôle |
+|---|---|
+| `GET /admin/launcher-skins/holders`, `GET /admin/grades/holders` | Joueurs, façon dont ils l'ont eu, date |
+| `POST /admin/launcher-skins/:id/grant` | Accepte en plus `"players": [...]` (100 au plus) |
+| `DELETE /admin/launcher-skins/:id/grants/:discordId` | Retire un skin. Les Éclats d'un achat ne sont pas rendus, et un code encore valable le redonnerait |
+
 ## « Jouer » sur un event
 
 Vaut pour tous les events, sans réglage par event. Dans le panel, il faut seulement relier l'event à un **serveur** et à un **modpack publié**.
