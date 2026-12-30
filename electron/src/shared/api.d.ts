@@ -525,7 +525,7 @@ cardImage(bid: string): Promise<string | null>;
     /** Skin à afficher pour la tête du joueur : skin envoyé, sinon celui du compte Minecraft lié (data:), ou null. */
     headSkin(): Promise<string | null>;
     /** Montrer ou non sa série de jours de jeu à ses amis. */
-    /** Grades du joueur (page « Grades » du profil). */
+    /** Grades du joueur (page « Badges » du profil). */
     grades(): Promise<GradesState>;
     /** Grade affiché à côté du pseudo (null : aucun). */
     equipGrade(id: string | null): Promise<{ ok: boolean; message?: string }>;

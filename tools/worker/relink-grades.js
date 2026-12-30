@@ -155,9 +155,9 @@ async function rlGradesEquip(request, env, origin) {
       await env.relinkdb.prepare('DELETE FROM grade_equipped WHERE discord_id = ?').bind(id).run();
       return json({ ok: true, equipped: null }, 200, origin);
     }
-    if (typeof g !== 'string') return json({ error: 'Grade invalide.' }, 400, origin);
+    if (typeof g !== 'string') return json({ error: 'Badge invalide.' }, 400, origin);
     const own = await env.relinkdb.prepare('SELECT 1 AS ok FROM grade_grants WHERE discord_id = ? AND grade_id = ? AND revoked = 0').bind(id, g).first();
-    if (!own) return json({ error: 'Tu n’as pas encore ce grade.' }, 403, origin);
+    if (!own) return json({ error: 'Tu n’as pas encore ce badge.' }, 403, origin);
     await env.relinkdb.prepare('INSERT INTO grade_equipped (discord_id, grade_id) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET grade_id = excluded.grade_id').bind(id, g).run();
     return json({ ok: true, equipped: g }, 200, origin);
   } catch (e) { return internalError(e, origin, 'grades_equip'); }
@@ -184,7 +184,7 @@ async function rlGradesRedeem(request, env, origin) {
         // un grade retiré peut être repris avec un code, mais pas avec celui qui l'avait déjà donné à ce joueur
         const own = await db.prepare('SELECT revoked, source FROM grade_grants WHERE discord_id = ? AND grade_id = ?').bind(id, g.id).first();
         const source = `code:${hash.slice(0, 16)}`;
-        if (own && !own.revoked) return json({ error: 'Tu as déjà ce grade.' }, 409, origin);
+        if (own && !own.revoked) return json({ error: 'Tu as déjà ce badge.' }, 409, origin);
         if (own && own.source === source) return json({ error: 'Ce code t’a déjà servi : il en faut un autre.' }, 409, origin);
         const used = await db.prepare('UPDATE grade_codes SET uses_left = uses_left - 1 WHERE hash = ? AND uses_left > 0 AND revoked = 0').bind(hash).run();
         if (!used.meta?.changes) return json({ error: 'Ce code a déjà été utilisé autant de fois que prévu.' }, 410, origin);
@@ -251,7 +251,7 @@ const RL_GRADE_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 function rlGradeCheck(b) {
   const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
   const data = { name: text(b?.name, 40), desc: text(b?.desc, 200), kind: b?.kind, active: b?.active !== false, secret: b?.secret === true, image: null };
-  if (!data.name) return { error: 'Nom du grade manquant.' };
+  if (!data.name) return { error: 'Nom du badge manquant.' };
   if (b.image) {
     if (typeof b.image !== 'string' || b.image.length > 4096 || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(b.image)) return { error: 'Image : PNG de 3 Ko au plus (32 × 32 pixels conseillé).' };
     data.image = b.image;
@@ -297,7 +297,7 @@ const rlGradesAdminSave = rlGradeAdmin(async (request, env, origin, id) => {
   if (error) return json({ error }, 400, origin);
   const db = env.relinkdb, now = new Date().toISOString();
   const count = await db.prepare('SELECT COUNT(*) AS n FROM grades WHERE id <> ?').bind(id).first();
-  if (count.n >= 50) return json({ error: '50 grades au plus.' }, 409, origin);
+  if (count.n >= 50) return json({ error: '50 badges au plus.' }, 409, origin);
   await db.prepare(`INSERT INTO grades (id, data, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`).bind(id, JSON.stringify(data), count.n, now, now).run();
   await rlGradeAudit(request, env, 'save', id, { ...data, image: !!data.image });
@@ -306,14 +306,14 @@ const rlGradesAdminSave = rlGradeAdmin(async (request, env, origin, id) => {
 /** DELETE /admin/grades/:id : supprime un grade que personne n'a (sinon : le désactiver). */
 const rlGradesAdminDelete = rlGradeAdmin(async (request, env, origin, id) => {
   const db = env.relinkdb;
-  if (await db.prepare('SELECT 1 AS x FROM grade_grants WHERE grade_id = ? AND revoked = 0 LIMIT 1').bind(id).first()) return json({ error: 'Des joueurs ont ce grade : désactive-le plutôt.' }, 409, origin);
+  if (await db.prepare('SELECT 1 AS x FROM grade_grants WHERE grade_id = ? AND revoked = 0 LIMIT 1').bind(id).first()) return json({ error: 'Des joueurs ont ce badge : désactive-le plutôt.' }, 409, origin);
   await db.batch(['grade_codes', 'grade_grants', 'grade_equipped'].map(t => db.prepare(`DELETE FROM ${t} WHERE grade_id = ?`).bind(id)).concat(db.prepare('DELETE FROM grades WHERE id = ?').bind(id)));
   await rlGradeAudit(request, env, 'delete', id, null);
   return json({ ok: true }, 200, origin);
 });
 /** POST /admin/grades/:id/codes  { count, uses, label?, expiresAt? } : les codes ne sont montrés qu'une fois. */
 const rlGradesAdminCodes = rlGradeAdmin(async (request, env, origin, id) => {
-  if (!(await rlGradeGet(env, id))) return json({ error: 'Grade introuvable.' }, 404, origin);
+  if (!(await rlGradeGet(env, id))) return json({ error: 'Badge introuvable.' }, 404, origin);
   const body = (await readJson(request)) || {}, count = Number(body.count), uses = Number(body.uses);
   if (!Number.isInteger(count) || count < 1 || count > 200) return json({ error: 'Nombre de codes : 1 à 200.' }, 400, origin);
   if (!Number.isInteger(uses) || uses < 1 || uses > 10000) return json({ error: 'Utilisations par code : 1 à 10 000.' }, 400, origin);
@@ -339,7 +339,7 @@ const rlGradesAdminCodesRevoke = rlGradeAdmin(async (request, env, origin, batch
 });
 /** POST /admin/grades/:id/grant  { players: [...] } : identifiant Discord, pseudo ReLink ou pseudo Minecraft (100 au plus). */
 const rlGradesAdminGrant = rlGradeAdmin(async (request, env, origin, id) => {
-  if (!(await rlGradeGet(env, id))) return json({ error: 'Grade introuvable.' }, 404, origin);
+  if (!(await rlGradeGet(env, id))) return json({ error: 'Badge introuvable.' }, 404, origin);
   const body = await readJson(request), db = env.relinkdb, granted = [], already = [], unknown = [], ambiguous = [];
   const players = (Array.isArray(body?.players) ? body.players : []).filter(p => typeof p === 'string' && p.trim()).map(p => p.trim().slice(0, 64));
   if (!players.length || players.length > 100) return json({ error: 'Indique 1 à 100 joueurs.' }, 400, origin);
@@ -357,7 +357,7 @@ const rlGradesAdminGrant = rlGradeAdmin(async (request, env, origin, id) => {
 /** DELETE /admin/grades/:id/grants/:discordId : retire le grade à un joueur. */
 const rlGradesAdminUngrant = rlGradeAdmin(async (request, env, origin, id, player) => {
   const r = await env.relinkdb.prepare('UPDATE grade_grants SET revoked = 1 WHERE grade_id = ? AND discord_id = ? AND revoked = 0').bind(id, player).run();
-  if (!r.meta?.changes) return json({ error: 'Ce joueur n’a pas ce grade.' }, 404, origin);
+  if (!r.meta?.changes) return json({ error: 'Ce joueur n’a pas ce badge.' }, 404, origin);
   await rlGradeAudit(request, env, 'ungrant', id, { player });
   return json({ ok: true }, 200, origin);
 });

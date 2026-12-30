@@ -239,7 +239,7 @@ function FriendsPanel() {
           <b>
             {f.pseudo}
             {f.grade ? (
-              <span title={`${t("Grade")} : ${f.grade.name}`}>
+              <span title={`${t("Badge")} : ${f.grade.name}`}>
                 <GradeIcon g={f.grade} size={18} />
               </span>
             ) : null}
