@@ -50,7 +50,7 @@ export function useGrades(): { st: GradesState | null; setSt: (s: GradesState) =
           if (!alive) return;
           setSt((old) => (r.ok || !old?.ok ? r : old)); // coupure passagère : on garde ce qui est affiché
           const fresh = r.ok ? unseen(uid, r.grades) : [];
-          if (fresh.length) toast(`${fresh.length > 1 ? t("Nouveaux grades") : t("Nouveau grade")}${colon()}${fresh.map((g) => g.name).join(", ")}`);
+          if (fresh.length) toast(`${fresh.length > 1 ? t("Nouveaux badges") : t("Nouveau badge")}${colon()}${fresh.map((g) => g.name).join(", ")}`);
         },
         () => undefined,
       );
@@ -88,7 +88,7 @@ export function GradesPage() {
   useEffect(() => setSaved(savedCardGrades(uid)), [uid]);
   const onCard = st ? pickCardGrades(st.grades, st.equipped, saved).map((g) => g.id) : [];
   const toggleCard = (id: string) => {
-    if (!onCard.includes(id) && onCard.length >= CARD_MAX) return toast(t("5 grades au plus sur la carte : retires-en un d'abord."));
+    if (!onCard.includes(id) && onCard.length >= CARD_MAX) return toast(t("5 badges au plus sur la carte : retires-en un d'abord."));
     const next = onCard.includes(id) ? onCard.filter((x) => x !== id) : [...onCard, id];
     saveCardGrades(uid, next);
     setSaved(next);
@@ -171,13 +171,13 @@ export function GradesPage() {
           <button className="btn sm ghost pf-back" data-go="relink" data-rl="profil" data-a="grades-back">
             <Ic n="back" className="ico" width={12} height={12} /> {t("Profil")}
           </button>
-          <h2>{t("Grades")}</h2>
-          <div className="sub">{t("Le grade affiché est visible par tes amis")}</div>
+          <h2>{t("Badges")}</h2>
+          <div className="sub">{t("Le badge affiché est visible par tes amis")}</div>
         </div>
       </div>
       {!account?.loggedIn ? (
         <div className="empty">
-          {t("Connecte-toi à ReLink pour voir tes grades.")}{" "}
+          {t("Connecte-toi à ReLink pour voir tes badges.")}{" "}
           <button className="btn sm" data-go="settings" data-set="compte">
             {t("Se connecter")}
           </button>
@@ -191,7 +191,7 @@ export function GradesPage() {
           <div className="sect">
             <h3>{`${t("Obtenus")} (${got.length})`}</h3>
             {got.length ? <small className="faint gr-hint">{`${t("Sur ta carte « Partager mes stats »")}${colon()}${onCard.length} / ${CARD_MAX}`}</small> : null}
-            {got.length ? <div className="gr-grid">{got.map(card)}</div> : <div className="empty">{t("Aucun grade pour l'instant")}</div>}
+            {got.length ? <div className="gr-grid">{got.map(card)}</div> : <div className="empty">{t("Aucun badge pour l'instant")}</div>}
           </div>
           {todo.length ? (
             <div className="sect">

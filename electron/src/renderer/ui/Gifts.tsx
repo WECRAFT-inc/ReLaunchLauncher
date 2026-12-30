@@ -137,7 +137,7 @@ export function Gifts({ hold }: { hold: boolean }) {
       if (g.kind === "grade") {
         const r = await window.wecraft.account.equipGrade(g.ref);
         if (!r.ok) return toast(r.message ?? t("Action impossible pour le moment."));
-        toast(`${t("Grade affiché")}${colon()}${g.name}`);
+        toast(`${t("Badge affiché")}${colon()}${g.name}`);
       } else {
         const r = await window.wecraft.skins.install(g.ref);
         if (!r.ok) return toast(("message" in r && r.message) || t("Skin refusé."));
