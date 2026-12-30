@@ -7,7 +7,7 @@
 import { unlink } from "node:fs/promises";
 import { downloadVerified, fetchBytes, fetchJson, type NetOptions } from "../net/download";
 import { INSTALLER_NAME } from "./pending";
-import { checkUpdateSignature, isNewer, UpdateRefused } from "./signature";
+import { checkUpdateSignature, isNewer, isBetaVersion, UpdateRefused } from "./signature";
 
 export const GITHUB_REPO = "Rexidelamort/WeCraft-Releases";
 /** Nom de l'installeur publié dans chaque release (le seul .exe retenu). */
@@ -31,6 +31,8 @@ export interface ReleaseInfo {
   size: number;
   sha256: string | null;
   signature: string | null;
+  /** Bêta : « pre-release » sur GitHub, ou numéro en « -beta ». */
+  beta?: boolean;
 }
 
 const net = (opts: NetOptions): NetOptions => ({ ...opts, allowedHosts: UPDATE_HOSTS });
@@ -64,7 +66,7 @@ export async function fetchLatestRelease(opts: NetOptions = {}, repo: string = G
 
 /**
  * Release publiée la plus récente (jamais un brouillon) qui contient l'installeur ReLaunch.
- * Les releases marquées « prerelease » sur GitHub ne sont retenues que sur le canal bêta (« Participer à la bêta »).
+ * Les releases marquées « prerelease » sur GitHub, ou numérotées « -beta », ne sont retenues que sur le canal bêta (« Participer à la bêta »).
  * Les tags « -rcN » publiés comme releases normales sont proposés à tous, dans l'ordre rc1 < rc2 < version finale.
  * null si aucune : on revient à « latest ».
  */
@@ -73,13 +75,16 @@ async function pickNewest(opts: NetOptions, repo: string, beta: boolean, asset: 
   let best: Record<string, unknown> | null = null;
   for (const r of Array.isArray(list) ? (list as Record<string, unknown>[]) : []) {
     if (!r || typeof r !== "object" || r["draft"] === true || typeof r["tag_name"] !== "string") continue;
-    if (r["prerelease"] === true && !beta) continue;
+    if (isBeta(r) && !beta) continue;
     const assets = Array.isArray(r["assets"]) ? (r["assets"] as Asset[]) : [];
     if (!assets.some((a) => typeof a.name === "string" && a.name.toLowerCase() === asset.toLowerCase())) continue;
     if (!best || isNewer(r["tag_name"], String(best["tag_name"]))) best = r;
   }
   return best;
 }
+
+/** « -beta » compte même si la case « pre-release » a été oubliée : une bêta ne part jamais chez tout le monde. */
+const isBeta = (r: Record<string, unknown>): boolean => r["prerelease"] === true || (typeof r["tag_name"] === "string" && isBetaVersion(r["tag_name"]));
 
 /** Empreinte et signature publiées pour UNE version (release « v<version> »), sinon null. */
 export async function fetchReleaseProof(version: string, opts: NetOptions = {}, repo: string = GITHUB_REPO): Promise<{ sha256: string; signature: string } | null> {
@@ -117,6 +122,7 @@ async function parseRelease(d: Record<string, unknown>, opts: NetOptions, repo: 
     size: exe && typeof exe.size === "number" ? exe.size : 0,
     sha256: sha && HEX64.test(sha) ? sha.toLowerCase() : null,
     signature: sig,
+    beta: isBeta(d),
   };
 }
 

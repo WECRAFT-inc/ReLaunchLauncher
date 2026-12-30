@@ -354,8 +354,33 @@ jobs:
           fi
           rm -rf out && cp -r "$OUT" out
 
-      # Dépôt public : BROUILLON, sans « prerelease » (une prerelease n'est jamais proposée par /releases/latest).
-      # Le publier à la main = le proposer à tous les utilisateurs.
+      # Bêta : case « Set as a pre-release » cochée sur la release de CE dépôt, ou numéro en « -beta » (« -alpha »).
+      # Elle n'est proposée qu'aux joueurs qui ont activé « Participer à la bêta ». Les « -rc » restent pour tous, sauf case cochée.
+      # Pas de release ici (tag poussé à la main) : version normale. Autre erreur de lecture : arrêt, pour ne jamais
+      # envoyer une bêta à tout le monde par accident.
+      - name: Version normale ou bêta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.source_tag || github.ref_name }}
+        run: |
+          BETA=false
+          if [[ "$VERSION" =~ -(alpha|beta) ]]; then
+            BETA=true
+          elif PRE=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .prerelease 2>/tmp/err); then
+            [ "$PRE" = "true" ] && BETA=true
+          elif ! grep -q "HTTP 404" /tmp/err; then
+            cat /tmp/err; exit 1
+          fi
+          echo "BETA=$BETA" >> "$GITHUB_ENV"
+          if [ "$BETA" = "true" ]; then
+            echo "🧪 **Bêta** : une fois publiée, elle ne sera proposée qu'aux joueurs qui ont activé « Participer à la bêta »." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "✅ **Version normale** : une fois publiée, elle sera proposée à tous les joueurs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Dépôt public : BROUILLON. Le publier à la main = le proposer à tous, ou seulement aux bêta-testeurs si la case
+      # « pre-release » est cochée (décochée plus tard = proposée à tous).
       # RELEASES_TOKEN : jeton « fine-grained » limité au dépôt WeCraft-Releases, permission Contents: write.
       - name: Brouillon dans le dépôt public
         shell: bash
@@ -380,6 +405,7 @@ jobs:
               echo "Le brouillon $RTAG contient la version Python : rien n'est modifié."; exit 1
             fi
             gh release upload "$RTAG" $FILES --repo "$PUB" --clobber
+            gh release edit "$RTAG" --repo "$PUB" --draft --prerelease="$BETA"
             # brouillon refait sans Linux : ne pas laisser les paquets d'une compilation précédente
             if [ -z "$LINUX" ]; then
               gh release view "$RTAG" --repo "$PUB" --json assets --jq '.assets[].name' | { grep -E '^ReLaunch\.(AppImage|deb|pkg\.tar\.xz)(\.|$)' || true; } | while IFS= read -r a; do
@@ -388,5 +414,5 @@ jobs:
             fi
             exit 0
           fi
-          gh release create "$RTAG" $FILES --repo "$PUB" --draft \
+          gh release create "$RTAG" $FILES --repo "$PUB" --draft --prerelease="$BETA" \
             --title "ReLaunch $RTAG" --notes "ReLaunch $RTAG (nouvelle version de WeCraft) - SHA-256 : $HASH"

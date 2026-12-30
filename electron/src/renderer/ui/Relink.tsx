@@ -914,7 +914,7 @@ export function LivePage() {
 // ---------------------------------------------------------------- notifications (cloche)
 export function NotifList() {
   const { notifs, dismissNotif, seen, markSeen, show, relink } = useApp();
-  const news = relink?.data?.news ?? [];
+  const news = relink?.data?.news ?? []; // pas de croix : une actualité ne se supprime pas
   const imgOf = newsImages(relink?.data?.cards ?? []);
   const banner = useBanners(news.slice(0, 6).map((n) => imgOf[n.id]));
   useEffect(() => {
@@ -925,7 +925,7 @@ export function NotifList() {
       {notifs.length ? (
         notifs.map((n) => (
           // deux boutons côte à côte (pas un bouton imbriqué dans un autre) : le contenu ouvre l'article/page visé,
-          // la croix supprime la notification — définitivement, elle a déjà été acquittée au Worker.
+          // la croix supprime la notification pour de bon.
           <div key={n.id} className="nitem rl-nitem" data-a={`notif-${n.id}`}>
             <button className="rl-nitem-open" onClick={() => n.open && show(n.open)} disabled={!n.open}>
               <span className="rl-nic">

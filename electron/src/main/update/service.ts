@@ -62,7 +62,7 @@ export class UpdateService {
     if (!isNewer(info.version, cur)) return { state: "none", current: cur, latest: info.version };
     this.info = info;
     const notes = info.notes.length > 500 ? `${info.notes.slice(0, 500)}...` : info.notes;
-    return { state: "available", current: cur, latest: info.version, notes, auto: this.auto(info) };
+    return { state: "available", current: cur, latest: info.version, notes, auto: this.auto(info), beta: info.beta === true };
   }
 
   status(): UpdateStatus {
