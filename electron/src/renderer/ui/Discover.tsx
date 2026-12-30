@@ -38,9 +38,9 @@ const SORTS: [string, string | null][] = [
   ["Mis à jour", "updated"],
 ];
 const START_ERRORS: Record<string, string> = {
-  busy: "Une opération est en cours : réessayez dans un instant.",
-  invalid: "Informations invalides : vérifiez le nom, la version et le loader.",
-  empty: "Ajoutez d'abord au moins un mod (bouton Ajouter dans les résultats).",
+  busy: "Une opération est en cours : réessaie dans un instant.",
+  invalid: "Informations invalides : vérifie le nom, la version et le loader.",
+  empty: "Ajoute d'abord au moins un mod (bouton Ajouter dans les résultats).",
   unchanged: "Aucune modification à enregistrer.",
 };
 const TONES: Record<string, string> = { warn: "var(--bad)", orphan: "var(--warn)", dep: "var(--acc-2)", muted: "var(--ink-faint)" };
@@ -238,13 +238,13 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
     setConfirm(false);
     const p = mp.edit ? window.wecraft.modpacks.edit(mp.edit.id, mp.selected) : window.wecraft.modpacks.create({ name: mp.name.trim(), mc: mp.mc, loader: mp.loader, roots: withShaderMods(mp), extras: mp.extras ?? [] });
     void p.then((r) => {
-      if (!r.ok) return toast(r.reason === "exists" ? `Une instance « ${r.name ?? ""} » existe déjà. Choisissez un autre nom.` : START_ERRORS[r.reason]!);
+      if (!r.ok) return toast(r.reason === "exists" ? `Une instance « ${r.name ?? ""} » existe déjà. Choisis un autre nom.` : START_ERRORS[r.reason]!);
       packJob.follow(r.job);
     });
   };
   const ask = () => {
-    if (!mp.edit && (!mp.name.trim() || !mp.mc)) return toast("Indiquez un nom et une version de Minecraft.");
-    if (!withShaderMods(mp).length) return toast(mp.edit ? "Un modpack doit contenir au moins un mod. Pour le supprimer, utilisez la corbeille dans WeCraft." : START_ERRORS["empty"]!);
+    if (!mp.edit && (!mp.name.trim() || !mp.mc)) return toast("Indique un nom et une version de Minecraft.");
+    if (!withShaderMods(mp).length) return toast(mp.edit ? "Un modpack doit contenir au moins un mod. Pour le supprimer, utilise la corbeille dans WeCraft." : START_ERRORS["empty"]!);
     const oldIds = new Set((mp.edit?.old ?? []).map((m) => m.project_id));
     if (mp.edit && !mp.selected.some((m) => !oldIds.has(m.project_id))) return go();
     setConfirm(true);
@@ -257,11 +257,11 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
         <div className="vhead">
           <div className="row" style={{ justifyContent: "flex-start", gap: "12px" }}>
             <button className="ib ipage-back" onClick={() => openInstance(fi.id)} aria-label={t("Retour à l'instance")} title={t("Retour à l'instance")}>
-              ←
+              <Ic n="back" className="ico" />
             </button>
             <div>
               <h2>{t("Ajouter du contenu")}</h2>
-              <div className="sub">{`${fi.n} · ${[fi.l, fi.lv].filter(Boolean).join(" ")} ${fi.v || "?"} · ${t("contenus compatibles")}`}</div>
+              <div className="sub">{`${fi.n} : ${t("contenus compatibles avec")} ${fi.lv ? `${fi.l} ${fi.lv}, Minecraft` : fi.l} ${fi.v || "?"}`}</div>
             </div>
           </div>
         </div>
@@ -276,8 +276,8 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
       {editing ? (
         <div className="card mp-edit">
           <span>
-            <b>{`Modification · ${mp.edit!.name}`}</b>
-            <small className="faint">{` (${mp.edit!.mc} · ${mp.edit!.loader}) : version et loader restent ceux du modpack`}</small>
+            <b>{`Modification : ${mp.edit!.name}`}</b>
+            <small className="faint">{` (${mp.edit!.loader} ${mp.edit!.mc}) : version et loader restent ceux du modpack`}</small>
           </span>
           <button className="btn sm" onClick={() => setMp(() => ({ name: "Mon modpack", mc: versions?.[0] ?? mp.mc, loader: "Fabric", selected: [], edit: null }))} disabled={busy}>
             {t("Quitter la modification")}
@@ -329,7 +329,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                       target: fi.id,
                       setTarget: () => undefined,
                       lockTarget: true,
-                      modLabels: [`✓ Déjà dans « ${fi.n} »`, `+ Ajouter à « ${fi.n} »`],
+                      modLabels: [`Déjà dans « ${fi.n} »`, `Ajouter à « ${fi.n} »`],
                       packName: `l'instance « ${fi.n} »`,
                       present: present?.files ?? {},
                       instName: fi.n,
@@ -407,7 +407,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                   </select>
                 ) : null}
               </div>
-              {fi ? <small className="faint">{`Résultats compatibles avec « ${fi.n} » : Minecraft ${fi.v || "?"}${tab === "mod" ? ` · ${fi.l}` : ""}.`}</small> : tab === "mod" ? <small className="faint">{`Résultats compatibles avec Mon modpack : Minecraft ${mp.mc || "?"} · ${mp.loader}.`}</small> : null}
+              {fi ? <small className="faint">{`Résultats compatibles avec « ${fi.n} » : Minecraft ${fi.v || "?"}${tab === "mod" ? `, ${fi.l}` : ""}.`}</small> : tab === "mod" ? <small className="faint">{`Résultats compatibles avec Mon modpack : Minecraft ${mp.mc || "?"}, ${mp.loader}.`}</small> : null}
               {tab === "shader" ? <small className="faint">{t("Shaders : Iris ou OptiFine requis")}</small> : null}
               {err ? <div className="empty">{err}</div> : null}
               {!err && !hits.length && !searching ? <div className="empty">{tab === "mod" && !mp.mc ? "Versions indisponibles : vérifie ta connexion." : "Aucun résultat pour cette recherche."}</div> : null}
@@ -442,32 +442,32 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                       <span className="proj2-side">
                         {fi && isPresent(h.id) ? (
                           <button className="btn sm present" disabled title={`${t("Déjà présent dans")} « ${fi.n} »`}>
-                            {t("✓ Déjà présent")}
+                            {t("Déjà présent")}
                           </button>
                         ) : fi ? (
                           <button className="btn sm pri" onClick={() => (tab === "mod" ? addModToInst(h) : quickInstall(h))} disabled={busy || !!adding}>
-                            {adding === h.id ? t("Ajout…") : t("+ Ajouter")}
+                            {adding === h.id ? t("Ajout…") : t("Ajouter")}
                           </button>
                         ) : tab === "mod" && editing && !on && rows.some((r) => r.kind === "dep" && r.id === h.id) ? (
                           <button className="btn sm present" disabled title={t("Déjà dans le modpack comme dépendance d'un autre mod")}>
-                            {t("✓ Dans le modpack")}
+                            {t("Dans le modpack")}
                           </button>
                         ) : tab === "mod" ? (
                           <button className={`btn sm${on ? " present" : " pri"}`} aria-pressed={on ? "true" : "false"} onClick={() => togglePack(h)} disabled={busy} title={on ? (editing ? t("Déjà dans le modpack : cliquer pour le retirer") : t("Cliquer pour le retirer")) : undefined}>
-                            {on ? (editing ? t("✓ Dans le modpack") : "✓ Ajouté") : "+ Ajouter"}
+                            {on ? (editing ? t("Dans le modpack") : "Ajouté") : "Ajouter"}
                           </button>
                         ) : tab === "modpack" ? (
                           <button className="btn sm pri" onClick={() => quickInstall(h)} disabled={busy}>
-                            {t("+ Installer")}
+                            {t("Installer")}
                           </button>
                         ) : (
                           <span className="row" style={{ gap: "6px" }}>
                             <button className={`btn sm${extraIds.has(h.id) ? "" : " pri"}`} aria-pressed={extraIds.has(h.id) ? "true" : "false"} onClick={() => toggleExtra(h)} disabled={busy} title={t("Ajouter au nouveau WePack (panneau de droite)")}>
-                              {extraIds.has(h.id) ? "✓ Ajouté" : "+ Ajouter"}
+                              {extraIds.has(h.id) ? "Ajouté" : "Ajouter"}
                             </button>
                             {isPresent(h.id) ? (
                               <button className="btn sm present" disabled title={`${t("Déjà présent dans")} « ${targetInst?.n ?? ""} »`}>
-                                {t("✓ Déjà présent")}
+                                {t("Déjà présent")}
                               </button>
                             ) : (
                               <button className="btn sm" onClick={() => quickInstall(h)} disabled={busy || !target || !!adding} title={t("Installer dans l'instance choisie plus haut")}>
@@ -478,7 +478,7 @@ export function Discover({ forInst }: { forInst?: string } = {}) {
                         )}
                         <small>
                           <Ic n="dl" />
-                          <b>{shortCount(h.downloads)}</b> · ♡ {shortCount(h.follows)}
+                          <b>{shortCount(h.downloads)}</b> <Ic n="heart" className="ico" /> {shortCount(h.follows)}
                         </small>
                         {h.updated ? <small className="faint">{`Mis à jour ${fromNow(h.updated)}`}</small> : null}
                       </span>
@@ -570,7 +570,7 @@ function PackPanel(p: {
                 <small className="faint">{x.type === "shader" ? " shader" : " pack de ressources"}</small>
               </span>
               <button className="ib" aria-label={`Retirer ${x.title}`} onClick={() => setMp((d) => ({ ...d, extras: (d.extras ?? []).filter((m) => m.project_id !== x.project_id) }))} disabled={busy}>
-                ✕
+                <Ic n="close" className="ico" />
               </button>
             </div>
           ))}
@@ -591,7 +591,7 @@ function PackPanel(p: {
               </span>
               {r.kind === "root" || r.kind === "missing" ? (
                 <button className="ib" aria-label={`Retirer ${r.title}`} onClick={() => p.onRemove(r.id)} disabled={busy}>
-                  ✕
+                  <Ic n="close" className="ico" />
                 </button>
               ) : null}
             </div>

@@ -11,6 +11,7 @@ const CAMEL: Record<string, string> = {
   "stroke-linejoin": "strokeLinejoin",
   width: "width",
   height: "height",
+  "shape-rendering": "shapeRendering",
 };
 const parsed = new Map<string, { props: Record<string, string>; inner: string }>();
 

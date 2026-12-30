@@ -11,6 +11,7 @@ import { useEscapeLayer } from "./keys";
 import type { Inst } from "./model";
 import { InstIcon } from "./symbols";
 import { t } from "./i18n";
+import { Ic } from "./Ic";
 
 type Loader = (typeof CREATE_LOADERS)[number];
 
@@ -102,7 +103,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
           <header>
             <h3 id="ieTitle">{t("Réglages de l'instance")}</h3>
             <button className="xbtn" aria-label={t("Fermer")} onClick={onClose}>
-              ✕
+              <Ic n="close" className="ico" />
             </button>
           </header>
           <div className="mbody ie-body">
@@ -114,7 +115,8 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
                 </button>
                 {icon.view ? (
                   <button className="btn sm" onClick={() => setIcon({ choice: null, view: null, changed: true })}>
-                    {t("✕ Icône par défaut")}
+                    <Ic n="close" className="ico" />
+                    {t("Icône par défaut")}
                   </button>
                 ) : null}
               </span>
@@ -122,7 +124,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
             <label className="field">
               <span className="lbl strong">{t("Nom affiché")}</span>
               <input type="text" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-              <small className="faint">{t("Le dossier n'est pas renommé · vide = nom d'origine")}</small>
+              <small className="faint">{t("Le dossier n'est pas renommé. Laisse vide pour garder le nom d'origine.")}</small>
             </label>
             {x.ev ? <div className="pj-warn">{t("Modpack d'événement : la version, le loader, les mods et l'image de fond sont imposés par l'événement. Packs de ressources et shaders : bouton « Modifier ».")}</div> : null}
             <div className="ie-row">
@@ -155,7 +157,7 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
               <div className="chips">
                 {CREATE_LOADERS.map((l) => (
                   <button key={l} className="chip" aria-pressed={loader === l ? "true" : "false"} onClick={() => setLoader(l)}>
-                    {loader === l ? `✓ ${l}` : l}
+                    {l}
                   </button>
                 ))}
               </div>
@@ -193,7 +195,8 @@ export function InstanceEditor({ x, onClose }: { x: Inst | null; onClose: () => 
                   </button>
                   {bg ? (
                     <button className="btn sm" onClick={() => setBackground("clear")}>
-                      {t("✕ Aucun fond")}
+                      <Ic n="close" className="ico" />
+                      {t("Aucun fond")}
                     </button>
                   ) : null}
                 </span>

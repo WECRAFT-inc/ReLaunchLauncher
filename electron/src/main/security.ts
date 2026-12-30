@@ -45,6 +45,8 @@ export const EXTERNAL_LINKS: Readonly<Record<ExternalLinkId, string>> = {
   modrinth: "https://modrinth.com/",
   releases: "https://github.com/Rexidelamort/WeCraft-Releases/releases",
   github: "https://github.com/Rexidelamort",
+  privacy: "https://wecraft-inc.github.io/relaunch/confidentialite.html",
+  legal: "https://wecraft-inc.github.io/relaunch/mentions-legales.html",
 };
 
 export function isExternalLinkId(value: unknown): value is ExternalLinkId {

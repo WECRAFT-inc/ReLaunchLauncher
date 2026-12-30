@@ -79,7 +79,8 @@ export function initials(n: string): string {
 }
 
 export function detail(x: Inst): string {
-  return [x.l, x.lv].filter(Boolean).join(" ") + " · " + (x.v || "version inconnue") + (x.r ? ` · ${x.r} Go` : "") + " · " + x.s;
+  const game = x.lv ? `${x.l} ${x.lv}, Minecraft ${x.v || "inconnu"}` : x.v ? `${x.l} ${x.v}` : `${x.l}, version inconnue`;
+  return [game, x.r ? `${x.r} Go` : "", x.s].filter(Boolean).join(", ");
 }
 
 // ---------------------------------------------------------------- stockage local (préférences d'affichage)
@@ -144,7 +145,9 @@ export const gapsOf = (p: Pref) => {
 export function loadPref(): Pref {
   const p = load<Pref | null>("proto-pref2", null) ?? ({ skin: "phenix", ram: 6, discord: false, reopen: true, start: "home", java: true } as Pref);
   if (!p.custom) p.custom = { h: 330, s: 80, l: 60 };
-  if (!p.bg) p.bg = "pattern";
+  // fond uni par défaut : l'ancien défaut « Avec motifs » est remplacé une seule fois, le choix du joueur est gardé ensuite
+  if (!p.bg || (p.bg === "pattern" && !p["bgFlat"])) p.bg = "flat";
+  p["bgFlat"] = true;
   return p;
 }
 export interface Car {
@@ -180,7 +183,7 @@ export const NAVDEF: NavConfig = {
   h: "top",
   v: "left",
   junction: "logo",
-  // par défaut : la configuration « Toutes les features » (toutes les sections, épingles dans une barre à droite)
+  // par défaut : la configuration « Complet » (toutes les sections, épingles dans une barre à droite)
   pinMode: "dock",
   dock: { side: "right", align: "end" },
   pins: [],
@@ -218,7 +221,7 @@ export const NAVINFO: Record<string, NavInfo> = {
   create: { l: "Créer un WePack", d: "Nouvelle instance", act: "create" },
   favorites: { l: "Favoris", d: "Instances favorites", view: "favorites" },
   shop: { l: "Boutique", d: "Skins et articles en Éclats", view: "relink", rl: "shop" },
-  quests: { l: "Avantages & Quêtes", d: "Quêtes, série de jours, quêtes d'events", view: "quests" },
+  quests: { l: "Avantages et quêtes", d: "Quêtes, série de jours, quêtes d'events", view: "quests" },
   pins: { l: "Instances épinglées", d: "Affichage choisi plus bas" },
   spacer: { l: "Espace flexible", d: "Ce qui suit va au bout de la barre" },
   settings: { l: "Réglages", d: "Toujours affiché, en bas de sa barre", view: "settings", pin: true },
@@ -387,7 +390,7 @@ export const PRESETS: Record<string, () => Preset> = {
     items: NAVDEF.items.map((x) => ({ id: x.id, on: true, bar: ["wecraft", "relaunch", "welive"].includes(x.id) ? "h" : "v" })),
   }),
 };
-export const PRESET_NAMES: Record<string, string> = { minimal: "Minimaliste", condensed: "Condensé", all: "Toutes les features", split: "Réparti" };
+export const PRESET_NAMES: Record<string, string> = { minimal: "Minimaliste", condensed: "Condensé", all: "Complet", split: "Réparti" };
 
 export interface Skin {
   n: string;

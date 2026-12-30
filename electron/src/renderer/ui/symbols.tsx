@@ -4,6 +4,7 @@
 import type { CSSProperties } from "react";
 import type { InstanceIcon } from "../../shared/api";
 import { initials } from "./model";
+import { landscapeUrl } from "./pixelArt";
 
 /** Tracés 24×24 (trait), même style que les icônes de l'interface. */
 export const SYMBOLS: Record<string, { l: string; d: string }> = {
@@ -85,11 +86,14 @@ export function InstIcon({ icon, fallback, name, size = 40, className = "" }: { 
       </span>
     );
   }
-  return (
-    <span className={`inst-ico ${className}`} style={style} aria-hidden="true">
-      {icon && icon.kind === "gen" && icon.sym && SYMBOLS[icon.sym] ? <SymbolSvg sym={icon.sym} size={Math.round(size * 0.58)} /> : <b>{initials(name) || "W"}</b>}
-    </span>
-  );
+  if (icon && icon.kind === "gen" && icon.sym && SYMBOLS[icon.sym])
+    return (
+      <span className={`inst-ico ${className}`} style={style} aria-hidden="true">
+        <SymbolSvg sym={icon.sym} size={Math.round(size * 0.58)} />
+      </span>
+    );
+  // sans icône choisie : le paysage de l'instance, le même que sur ses vignettes
+  return <span className={`inst-ico land ${className}`} style={{ ...style, backgroundImage: `url("${landscapeUrl(name)}")` }} aria-hidden="true"></span>;
 }
 
 /** Couleurs d'une instance (celles de son icône si elle en a une), pour les éléments à fond dégradé. */
@@ -108,5 +112,5 @@ export function IconFace({ x, size }: { x: { n: string; icon: InstanceIcon | nul
       </>
     );
   if (x.icon?.kind === "gen" && x.icon.sym && SYMBOLS[x.icon.sym]) return <SymbolSvg sym={x.icon.sym} size={Math.round(size * 0.6)} />;
-  return <span>{initials(x.n) || "W"}</span>;
+  return <span className="face-img land" style={{ backgroundImage: `url("${landscapeUrl(x.n)}")` }}></span>;
 }

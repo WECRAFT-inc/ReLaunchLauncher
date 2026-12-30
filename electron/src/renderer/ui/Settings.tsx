@@ -134,14 +134,13 @@ function PinMgr() {
     ["dock", "Barre séparée", "Sur un autre bord"],
   ];
   const n = pinCount(nav);
-  const head = <FoldHead k="pins" t="Instances épinglées" sub={`${n} épinglée${n > 1 ? "s" : ""} · ${{ inline: "dans la barre", section: "dans une section", dock: "barre séparée" }[nav.pinMode]}`} />;
+  const head = <FoldHead k="pins" t="Instances épinglées" sub={`${n} épinglée${n > 1 ? "s" : ""}, ${{ inline: "dans la barre", section: "dans une section", dock: "barre séparée" }[nav.pinMode]}`} />;
   if (ui.fold["pins"]) return head;
   const horiz = nav.dock.side === "top" || nav.dock.side === "bottom";
   return (
     <>
       {head}
       <div className="grp fbody" data-a="pin-settings">
-        <p>{t("Choisis où elles s'affichent dans les barres.")}</p>
         <div className="layouts" style={{ gridTemplateColumns: "repeat(3,minmax(0,1fr))" }}>
           {modes.map((m) => (
             <button key={m[0]} className="lay" data-act="pinMode" data-m={m[0]} aria-pressed={tf(nav.pinMode === m[0])}>
@@ -202,7 +201,6 @@ function PinMgr() {
         <div className="setrow pins-link">
           <span>
             <b>{`${n} instance${n > 1 ? "s" : ""} épinglée${n > 1 ? "s" : ""}`}</b>
-            <small>{t("Se gère dans « Instances épinglées »")}</small>
           </span>
           <button className="btn sm pri" data-go="pins">
             {t("Gérer les instances épinglées")}
@@ -267,7 +265,7 @@ function NavTab() {
     </button>
   );
   const sections = nav.items.filter((x) => x.on && !NAVINFO[x.id]!.sep && x.id !== "spacer").length;
-  const orgSum = nav.mode === "single" ? `1 barre · ${FR[nav.single].toLowerCase()}` : `2 barres ${J ? "reliées" : "séparées"} · ${FR[nav.h].toLowerCase()} + ${FR[nav.v].toLowerCase()}`;
+  const orgSum = nav.mode === "single" ? `1 barre, ${FR[nav.single].toLowerCase()}` : `2 barres ${J ? "reliées" : "séparées"} : ${FR[nav.h].toLowerCase()} et ${FR[nav.v].toLowerCase()}`;
 
   // Glisser une ligne de la liste des sections (souris ou doigt) : les autres lignes s'écartent en direct,
   // la ligne est posée au relâchement. Réglages reste toujours en dernier.
@@ -312,7 +310,7 @@ function NavTab() {
             [
               ["minimal", "Minimaliste", "L'essentiel"],
               ["condensed", "Condensé", "Les mêmes boutons, serrés, sans séparateurs."],
-              ["all", "Toutes les features", "Tout à gauche, épingles à droite"],
+              ["all", "Complet", "Tout à gauche, épingles à droite"],
               ["split", "Réparti", "Barres séparées, épingles à droite"],
             ] as const
           ).map((p) => {
@@ -330,7 +328,6 @@ function NavTab() {
       </div>
       <div className="grp" data-a="bar-size">
         <h3>{t("Taille des barres")}</h3>
-        <p>{t("Épaisseur des barres de navigation et taille de leurs boutons.")}</p>
         <div className="chips" role="radiogroup" aria-label={t("Taille des barres")}>
           {Object.keys(BARSIZES).map((k) => (
             <button key={k} className="chip" role="radio" data-act="barSize" data-v={k} aria-checked={tf((nav.size || "m") === k)} aria-pressed={tf((nav.size || "m") === k)}>
@@ -340,13 +337,12 @@ function NavTab() {
         </div>
       </div>
       <GapsGroup />
-      <FoldHead k="orga" t="Organisation des barres" sub={`${orgSum} · ${sections} sections`} />
+      <FoldHead k="orga" t="Organisation des barres" sub={`${orgSum}, ${sections} sections`} />
       {ui.fold["orga"] ? null : (
         <div className="grp fbody" data-a="orga-body">
           <div className="setrow">
             <span>
               <b>{t("Nombre de barres")}</b>
-              <small>{t("Une ou deux barres")}</small>
             </span>
             <span className="chips">
               <button className="chip" data-act="navCount" data-n="1" aria-pressed={tf(nav.mode === "single")}>
@@ -359,7 +355,7 @@ function NavTab() {
           </div>
           {nav.mode === "single" ? (
             <>
-              <p>{t("Logo : accueil · profil en haut à droite.")}</p>
+              <p>{t("Logo : accueil. Profil en haut à droite.")}</p>
               <div className="layouts">{singles.map((x) => layBtn({ mode: "single", single: x[0], h: "top", v: "left", junction: "logo" }, x[1]))}</div>
             </>
           ) : (
@@ -375,7 +371,7 @@ function NavTab() {
                 <div className="layouts">{joinedL.map((c) => layBtn(c, `${FR[c.h]} + ${FR[c.v].toLowerCase()}`, `jonction : ${c.junction === "logo" ? "logo" : "profil"}`))}</div>
               ) : (
                 <>
-                  <p>{t("Deux bords au choix · logo sur la première barre.")}</p>
+                  <p>{t("Deux bords au choix. Logo sur la première barre.")}</p>
                   <div className="layouts">{freeL.map((c) => layBtn(c, `${FR[c.h]} + ${FR[c.v].toLowerCase()}`))}</div>
                 </>
               )}
@@ -452,8 +448,8 @@ function GapsGroup() {
   const { pref, editPref } = useApp();
   const g = gapsOf(pref);
   const rows: [keyof typeof GAP_DEF, string, string][] = [
-    ["main", "Barre principale (latérale)", "Entre les sections et les épingles de la barre"],
-    ["dock", "Barre séparée (épingles)", "Entre les instances de la barre des épingles"],
+    ["main", "Barre principale (latérale)", ""],
+    ["dock", "Barre séparée (épingles)", ""],
     ["util", "Barre d'utilitaires", "Notifications, lives, téléchargements, amis, profil"],
   ];
   return (
@@ -463,7 +459,7 @@ function GapsGroup() {
         <div key={k} className="setrow">
           <span>
             <b>{t(l)}</b>
-            <small>{t(d)}</small>
+            {d ? <small>{t(d)}</small> : null}
           </span>
           <span style={{ display: "flex", alignItems: "center", gap: "10px", minWidth: "220px" }}>
             <input type="range" min="0" max="24" step="1" value={g[k]} aria-label={t(l)} onChange={(e) => editPref((p) => (p.gaps = { ...gapsOf(p), [k]: Number(e.target.value) }))} />
@@ -562,7 +558,7 @@ export function Settings() {
       ],
     ],
     ["Compte", [["compte", "Compte ReLink", "relink"]]],
-    ["Diagnostic", [["logs", "Logs", "news"]]],
+    ["Diagnostic", [["logs", "Journaux", "news"]]],
   ];
   const mb = (m: [string, string, string]) => (
     <button key={m[0]} data-settab={m[0]} aria-current={tf(ui.setTab === m[0])}>
@@ -595,7 +591,7 @@ export function Settings() {
           </button>
         </div>
         <BetaRow />
-        <p className="faint" style={{ fontSize: "12.5px" }}>{t("Détail : Réglages > Logs.")}</p>
+        <p className="faint" style={{ fontSize: "12.5px" }}>{t("Détail : Réglages > Journaux.")}</p>
       </div>
     );
   } else if (ui.setTab === "apparence") {
@@ -628,7 +624,6 @@ export function Settings() {
         </div>
         <div className="grp">
           <h3>{t("Thème de couleurs")}</h3>
-          <p>{t("La couleur d'accent de toute l'appli.")}</p>
           <div className="themes">
             {(
               [
@@ -650,7 +645,6 @@ export function Settings() {
         </div>
         <div className="grp">
           <h3>{t("Fond")}</h3>
-          <p>{t("Le fond derrière les pages du launcher.")}</p>
           <div className="bgopts">
             {(
               [
@@ -671,7 +665,7 @@ export function Settings() {
           <div className="setcol">
             <span>
               <b>{t("Format de l'image de fond")}</b>
-              <small>{t("Fond de l'accueil · propre à ce PC")}</small>
+              <small>{t("Sur l'accueil. Réglage propre à ce PC.")}</small>
             </span>
             <div className="bgfmts" role="radiogroup" aria-label={t("Format de l'image de fond")}>
               {BG_FORMATS.map(([k, l, d]) => (
@@ -689,7 +683,6 @@ export function Settings() {
           <div className="setrow">
             <span>
               <b>{t("Animations")}</b>
-              <small>{t("Transitions et fondus de l'interface")}</small>
             </span>
             <button className="toggle" role="switch" aria-checked={tf(pref.anim !== false)} data-act="animTgl" aria-label={t("Animations")}></button>
           </div>
@@ -714,7 +707,7 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Défilement automatique")}</b>
-            <small>{t("Encarts et actu à la une · pause au survol")}</small>
+            <small>{t("Encarts et actu à la une. Pause au survol.")}</small>
           </span>
           <button className="toggle" role="switch" aria-checked={tf(carouselOf(app.relink?.data?.carousel, car.auto).auto)} data-act="carAuto" aria-label={t("Défilement automatique")}></button>
         </div>
@@ -724,7 +717,6 @@ export function Settings() {
         <label className="setrow">
           <span>
             <b>{t("Ouvrir l'appli sur")}</b>
-            <small>{t("Page affichée au démarrage")}</small>
           </span>
           <select id="startSel" aria-label={t("Page de démarrage")} value={pref.start} onChange={(e) => app.editPref((p) => (p.start = e.target.value))}>
             {(
@@ -802,7 +794,6 @@ export function Settings() {
         <div className="setrow">
           <span>
             <b>{t("Recliquer sur la section ouverte")}</b>
-            <small>{t("Recliquer sur la page déjà ouverte")}</small>
           </span>
           <span className="chips">
             {(
@@ -840,6 +831,21 @@ export function Settings() {
             {t("Ouvrir")}
           </button>
         </div>
+        </div>
+        <div className="grp">
+          <div className="setrow">
+            <span>
+              <b>{t("Confidentialité et mentions légales")}</b>
+            </span>
+            <span className="row" style={{ gap: "8px" }}>
+              <button className="btn sm" onClick={() => void window.wecraft.links.open("privacy")}>
+                {t("Confidentialité")}
+              </button>
+              <button className="btn sm" onClick={() => void window.wecraft.links.open("legal")}>
+                {t("Mentions légales")}
+              </button>
+            </span>
+          </div>
         </div>
       </>
     );
@@ -937,7 +943,7 @@ function AccountGroup() {
         <div className="setrow">
           <span>
             <b>{u.pseudo}</b>
-            <small>{[u.minecraftName ? `${t("Minecraft")} : ${u.minecraftName}${u.minecraftVerified ? "" : ` (${t("non vérifié")})`}` : t("Compte Minecraft pas encore lié"), `${u.eclats} ${t("éclats")}`, u.premium ? t("Premium") : "", exp ? `${t("session valable jusqu'au")} ${exp}` : ""].filter(Boolean).join(" · ")}</small>
+            <small>{[u.minecraftName ? `${t("Minecraft")} : ${u.minecraftName}${u.minecraftVerified ? "" : ` (${t("non vérifié")})`}` : t("Compte Minecraft pas encore lié"), `${u.eclats} ${t("éclats")}`, u.premium ? t("Premium") : "", exp ? `${t("session valable jusqu'au")} ${exp}` : ""].filter(Boolean).join(", ")}</small>
           </span>
           <span className="row" style={{ gap: "8px" }}>
             <button className="btn sm" disabled={!!busy} onClick={() => act("refresh", window.wecraft.account.refresh())}>{t("Actualiser")}</button>
@@ -1019,7 +1025,7 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
   return (
     <div className={MICROSOFT_LOCKED ? "grp locked" : "grp"} aria-disabled={MICROSOFT_LOCKED || undefined} title={MICROSOFT_LOCKED ? t("Indisponible pour le moment") : undefined}>
       <h3>{t("Compte Minecraft (Microsoft)")}</h3>
-      <p>{MICROSOFT_LOCKED ? t("Indisponible pour le moment.") : t("Facultatif · 1000 Éclats à la première liaison.")}</p>
+      <p>{MICROSOFT_LOCKED ? t("Indisponible pour le moment.") : t("Facultatif : 1000 Éclats à la première liaison.")}</p>
       <div className="setrow">
         <span>
           <b>{ms?.connected ? ms.profile?.name : ms?.loginPending || busy ? t("Accepte la connexion dans ton navigateur…") : t("Non connecté")}</b>
@@ -1029,11 +1035,11 @@ function MicrosoftGroup({ verified, linkedName, relink = true }: { verified: boo
                 ? t("Connecté et lié à ton compte ReLink.")
                 : relink
                   ? t("Connecté ; liaison avec ReLink au prochain lancement.")
-                  : t("Connecté · connecte-toi à ReLink pour lier")
+                  : t("Connecté. Connecte-toi à ReLink pour lier.")
               : verified
                 ? `${t("Lié à ReLink")} (${linkedName ?? ""}) ${t("depuis le site")}`
                 : ms && !ms.available
-                  ? t("Bientôt disponible · launcher officiel en attendant")
+                  ? t("Bientôt disponible. Launcher officiel en attendant.")
                   : t("ReLaunch ne voit jamais ton mot de passe")}
           </small>
         </span>
@@ -1171,10 +1177,10 @@ function OfflineGroup({ st, setSt }: { st: import("../../shared/api").OfflineSta
   return (
     <div className="grp">
       <h3>{t("Compte hors-ligne")}</h3>
-      <p>{t("Pseudo sans compte Microsoft · events qui l'acceptent seulement · changement tous les 90 jours.")}</p>
+      <p>{t("Pseudo sans compte Microsoft, pour les events qui l'acceptent seulement. Changement tous les 90 jours.")}</p>
       <div className="setrow">
         <span>
-          <b>{st?.name && st.active ? `${st.name} · ${t("utilisé pour jouer")}` : st?.name ? st.name : t("Aucun pseudo enregistré")}</b>
+          <b>{st?.name && st.active ? `${st.name} (${t("utilisé pour jouer")})` : st?.name ? st.name : t("Aucun pseudo enregistré")}</b>
           <small>{st?.uuid ? `UUID : ${st.uuid}` : t("3 à 16 caractères : lettres, chiffres ou _")}</small>
         </span>
         <span className="row" style={{ gap: "8px" }}>
@@ -1230,7 +1236,7 @@ function SkinModRow() {
     <div className="setrow">
       <span>
         <b>{t("Skin ReLink en jeu")}</b>
-        <small>{t("Ton skin ReLink en jeu (instances moddées)")}</small>
+        <small>{t("Instances moddées")}</small>
       </span>
       <button className="toggle" role="switch" aria-checked={tf(on !== false)} disabled={on === null} onClick={flip} aria-label={t("Skin ReLink en jeu")}></button>
     </div>
@@ -1320,12 +1326,10 @@ function SkinsGroup() {
   return (
     <div className="grp">
       <h3>{t("Skins du launcher")}</h3>
-      <p>{t("Change tout l'aspect du launcher.")}</p>
       <div className="skins">
         <div className="skinc" aria-pressed={cur ? "false" : "true"}>
           <span className="pv"></span>
           <b>{t("Classique")}</b>
-          <small>{t("Le launcher de base")}</small>
           <span className="row">
             <button className="btn sm" disabled={!cur} onClick={() => use("")}>
               {cur ? t("Utiliser") : t("Utilisé")}
@@ -1336,7 +1340,7 @@ function SkinsGroup() {
           <div key={k.key} className="skinc" aria-pressed={cur === k.key ? "true" : "false"}>
             <span className="pv" style={{ backgroundImage: k.manifest.background.layers[0] ? `url("${k.base}${k.manifest.background.layers[0].image}")` : undefined, ["--c1" as string]: k.manifest.tokens["acc"] ?? "#333", ["--c2" as string]: k.manifest.tokens["night"] ?? "#111" }}></span>
             <b>{k.manifest.name}</b>
-            <small>{[k.manifest.author, k.manifest.skinVersion ? `v${k.manifest.skinVersion}` : "", k.season ? `${t("Skin de saison, jusqu'au")} ${until(k.season.until)}` : k.source === "local" ? t("aperçu local, non signé") : t("ReLink, signé")].filter(Boolean).join(" · ")}</small>
+            <small>{[k.manifest.author, k.manifest.skinVersion ? `v${k.manifest.skinVersion}` : "", k.season ? `${t("Skin de saison, jusqu'au")} ${until(k.season.until)}` : k.source === "local" ? t("aperçu local, non signé") : t("ReLink, signé")].filter(Boolean).join(", ")}</small>
             {k.manifest.description ? <small>{k.manifest.description}</small> : null}
             <span className="row">
               <button className="btn sm pri" disabled={cur === k.key} onClick={() => use(k.key)}>
@@ -1366,12 +1370,12 @@ function SkinsGroup() {
               <div key={c.id} className="skinc">
                 <span className="pv"></span>
                 <b>{c.name}</b>
-                <small>{[c.desc, c.versions.liquidGlass || c.versions.mat ? [c.versions.liquidGlass ? "Liquid Glass" : "", c.versions.mat ? "Mat" : ""].filter(Boolean).join(" + ") : ""].filter(Boolean).join(" · ")}</small>
-                <small className="faint">{l.length ? `${t("À débloquer")} : ${l.join(", ")}${account && !account.loggedIn ? ` — ${t("connecte-toi à ReLink")}` : c.unlock.shop > 0 ? "" : ` — ${t("avec un code ou offert par l'équipe")}`}` : !c.file ? t("Fichier du skin pas encore publié") : t("Gratuit")}</small>
+                <small>{[c.desc, c.versions.liquidGlass || c.versions.mat ? [c.versions.liquidGlass ? "Liquid Glass" : "", c.versions.mat ? "Mat" : ""].filter(Boolean).join(" + ") : ""].filter(Boolean).join(", ")}</small>
+                <small className="faint">{l.length ? `${t("À débloquer")} : ${l.join(", ")}${account && !account.loggedIn ? `, ${t("connecte-toi à ReLink")}` : c.unlock.shop > 0 ? "" : `, ${t("avec un code ou offert par l'équipe")}`}` : !c.file ? t("Fichier du skin pas encore publié") : t("Gratuit")}</small>
                 <span className="row">
                   {l.length && c.unlock.shop > 0 && account?.loggedIn ? (
                     <button className="btn sm pri" disabled={!!busy || eclats < c.unlock.shop} title={eclats < c.unlock.shop ? `${t("Il te manque")} ${c.unlock.shop - eclats} ${t("éclats")}` : ""} onClick={() => buy(c)}>
-                      {busy === `buy-${c.id}` ? t("Achat…") : `${t("Acheter")} · ${c.unlock.shop} ${t("éclats")}`}
+                      {busy === `buy-${c.id}` ? t("Achat…") : `${t("Acheter")} (${c.unlock.shop} ${t("éclats")})`}
                     </button>
                   ) : (
                     <button className="btn sm" disabled={!!l.length || !c.file || busy === c.id} onClick={() => run(c.id, window.wecraft.skins.install(c.id))}>
@@ -1455,7 +1459,6 @@ function RotationGroup() {
       <div className="setrow">
         <span>
           <b>{t("Rotation des thèmes")}</b>
-          <small>{t("Fondu d'un thème à l'autre")}</small>
         </span>
         <button className="toggle" role="switch" aria-checked={tf(rot.on)} data-act="rotTgl" aria-label={t("Rotation des thèmes")}></button>
       </div>
@@ -1509,7 +1512,7 @@ function ShadersGroup() {
       <div className="setrow">
         <span>
           <b>{t("Choisir le shader au lancement")}</b>
-          <small>{t("Préféré, sinon secondaire · rien n'est téléchargé")}</small>
+          <small>{t("Préféré, sinon secondaire. Rien n'est téléchargé.")}</small>
         </span>
         <button className="toggle" role="switch" aria-checked={tf(p.on)} aria-label={t("Choisir le shader au lancement")} onClick={() => save({ ...p, on: !p.on })}></button>
       </div>

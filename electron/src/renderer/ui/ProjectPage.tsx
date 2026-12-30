@@ -148,7 +148,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
       const mcOk = p.mcVersions.includes(ctx.packMc);
       const key = ctx.packLoader.toLowerCase();
       const lOk = p.loaders.includes(key) || (key === "quilt" && p.loaders.includes("fabric"));
-      if (!mcOk || !lOk) return `Incompatible avec ${ctx.packName ?? "ton WePack"} (Minecraft ${ctx.packMc} · ${ctx.packLoader}) : ${!mcOk ? `aucune version pour Minecraft ${ctx.packMc}` : `pas de version pour ${ctx.packLoader}`}.`;
+      if (!mcOk || !lOk) return `Incompatible avec ${ctx.packName ?? "ton WePack"} (${ctx.packLoader} ${ctx.packMc}) : ${!mcOk ? `aucune version pour Minecraft ${ctx.packMc}` : `pas de version pour ${ctx.packLoader}`}.`;
     }
     if ((type === "resourcepack" || type === "shader") && targetInst?.v && p.mcVersions.length && !p.mcVersions.includes(targetInst.v))
       return `Aucune version indiquée pour Minecraft ${targetInst.v} (instance « ${targetInst.n} ») : elle peut quand même fonctionner, à vérifier.`;
@@ -160,7 +160,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
     if (type === "modpack") {
       void window.wecraft.modpacks.installVersion(v.id, p.title).then((r) => {
         if (r.ok) follow(r.job);
-        else toast(r.reason === "busy" ? "Une opération est en cours : réessayez dans un instant." : "Installation impossible.");
+        else toast(r.reason === "busy" ? "Une opération est en cours : réessaie dans un instant." : "Installation impossible.");
       });
     } else if (type === "resourcepack" || type === "shader") {
       if (!ctx.target) return toast("Choisis d'abord l'instance où installer.");
@@ -189,7 +189,8 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
     return (
       <div className="pj">
         <button className="btn sm" onClick={onBack}>
-          {t("← Retour aux résultats")}
+          <Ic n="back" className="ico" />
+          {t("Retour aux résultats")}
         </button>
         <div className="empty">{err}</div>
       </div>
@@ -198,7 +199,8 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
     return (
       <div className="pj">
         <button className="btn sm" onClick={onBack}>
-          {t("← Retour aux résultats")}
+          <Ic n="back" className="ico" />
+          {t("Retour aux résultats")}
         </button>
         <div className="empty">{t("Chargement de la page…")}</div>
       </div>
@@ -208,7 +210,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
     if (type === "mod")
       return (
         <button className={`btn${ctx.inPack ? " present" : " pri"}`} disabled={(!!compat && !ctx.inPack) || (ctx.lockTarget && (ctx.inPack || mine.length > 0))} onClick={() => ctx.togglePack({ id: p.id, title: p.title })}>
-          {ctx.inPack || (ctx.lockTarget && mine.length) ? (ctx.modLabels?.[0] ?? "✓ Dans Mon modpack") : (ctx.modLabels?.[1] ?? "+ Ajouter à Mon modpack")}
+          {ctx.inPack || (ctx.lockTarget && mine.length) ? (ctx.modLabels?.[0] ?? "Dans Mon modpack") : (ctx.modLabels?.[1] ?? "Ajouter à Mon modpack")}
         </button>
       );
     if (type === "modpack")
@@ -233,7 +235,8 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
           )}
           {mine.length ? (
             <button className="btn present" disabled title={mineFiles.join(", ")}>
-              {`✓ ${t("Déjà dans")} « ${ctx.instName || targetInst?.n || ""} »`}
+              <Ic n="check" className="ico" />
+              {`${t("Déjà dans")} « ${ctx.instName || targetInst?.n || ""} »`}
             </button>
           ) : <button className="btn pri" disabled={!best || !ctx.target || busyPack} onClick={() => best && installVersion(best)}>
             <Ic n="dl" />
@@ -241,7 +244,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
           </button>}
           {ctx.toggleExtra ? (
             <button className={`btn${ctx.extraIn ? "" : " ghost"}`} onClick={() => ctx.toggleExtra!({ id: p.id, title: p.title })}>
-              {ctx.extraIn ? t("✓ Dans Mon modpack") : t("+ Ajouter à Mon modpack")}
+              {ctx.extraIn ? t("Dans Mon modpack") : t("Ajouter à Mon modpack")}
             </button>
           ) : null}
         </span>
@@ -252,13 +255,14 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
   return (
     <div className="pj">
       <button className="btn sm" onClick={onBack}>
-        {t("← Retour aux résultats")}
+        <Ic n="back" className="ico" />
+          {t("Retour aux résultats")}
       </button>
       <div className="pj-head card">
         <ProjIcon src={p.icon} title={p.title} size={84} />
         <div className="pj-title">
           <h2>{p.title}</h2>
-          <small className="muted">{[type ? TYPE_LABEL[type] : null, p.author ? `par ${p.author}` : null].filter(Boolean).join(" · ")}</small>
+          <small className="muted">{[type ? TYPE_LABEL[type] : null, p.author ? `par ${p.author}` : null].filter(Boolean).join(", ")}</small>
           <p>{p.description}</p>
           <span className="pj-stats">
             <span>
@@ -321,7 +325,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
               {compatMc || compatLoader ? (
                 <label className="pj-only">
                   <input type="checkbox" checked={onlyCompat} onChange={(e) => setOnlyCompat(e.target.checked)} />
-                  {`Seulement les versions pour ${[compatMc && `Minecraft ${compatMc}`, compatLoader].filter(Boolean).join(" · ")}`}
+                  {`Seulement les versions pour ${[compatMc && `Minecraft ${compatMc}`, compatLoader].filter(Boolean).join(", ")}`}
                 </label>
               ) : null}
               {vErr ? <div className="empty">{vErr}</div> : null}
@@ -334,13 +338,13 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
                     <span className={`pj-ch ${v.channel}`}>{v.channel === "release" ? "R" : v.channel === "beta" ? "B" : "A"}</span>
                     <span className="pj-vtxt">
                       <b>{v.name || v.number}</b>
-                      <small className="muted">{`${v.number} · ${v.loaders.map((l) => LOADER_NAME[l] ?? l).join(", ") || "—"} · Minecraft ${mcSummary(v.mcVersions)}`}</small>
-                      <small className="faint">{`${frDate(v.published)} · ${shortCount(v.downloads)} téléchargements${v.dependencies ? ` · ${v.dependencies} dépendance${v.dependencies > 1 ? "s" : ""} requise${v.dependencies > 1 ? "s" : ""}` : ""}${v.file ? ` · ${v.file.name}` : ""}`}</small>
+                      <small className="muted">{`${v.number}, ${v.loaders.map((l) => LOADER_NAME[l] ?? l).join(", ") || "loader inconnu"}, Minecraft ${mcSummary(v.mcVersions)}`}</small>
+                      <small className="faint">{`${frDate(v.published)}, ${shortCount(v.downloads)} téléchargements${v.dependencies ? `, ${v.dependencies} dépendance${v.dependencies > 1 ? "s" : ""} requise${v.dependencies > 1 ? "s" : ""}` : ""}${v.file ? `, ${v.file.name}` : ""}`}</small>
                     </span>
                     {type === "mod" && ctx.present ? (
                       hasVersion(v) ? (
                         <span className="pj-has" title={`${t("Cette version est déjà dans")} « ${ctx.instName ?? ""} »`} aria-label={t("Déjà présente")}>
-                          ✓
+                          <Ic n="check" className="ico" />
                         </span>
                       ) : ctx.addVersion ? (
                         <button className="btn sm" disabled={job?.phase === "en-cours"} onClick={() => ctx.addVersion!({ id: p.id, title: p.title }, v, mineFiles)} title={mineFiles.length ? t("Installe cette version à la place de celle présente (l'ancienne part à la corbeille)") : t("Installe cette version et ses dépendances obligatoires")}>
@@ -350,7 +354,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
                     ) : type === "modpack" || type === "resourcepack" || type === "shader" ? (
                       has ? (
                         <span className="pj-has" title={t("Déjà installée")} aria-label={t("Déjà installée")}>
-                          ✓
+                          <Ic n="check" className="ico" />
                         </span>
                       ) : (
                         <button className="btn sm" disabled={(type !== "modpack" && !ctx.target) || busyPack || job?.phase === "en-cours"} onClick={() => installVersion(v)}>
@@ -428,7 +432,7 @@ export function ProjectPage({ id, onBack, ctx }: { id: string; onBack: () => voi
         <div className="overlay lightbox" onClick={() => setShot(null)}>
           <div className="pj-light" role="dialog" aria-modal="true" aria-label={p.gallery[shot]!.title ?? "Image"}>
             <img src={p.gallery[shot]!.url} alt={p.gallery[shot]!.title ?? ""} />
-            {p.gallery[shot]!.title || p.gallery[shot]!.description ? <p>{[p.gallery[shot]!.title, p.gallery[shot]!.description].filter(Boolean).join(" — ")}</p> : null}
+            {p.gallery[shot]!.title || p.gallery[shot]!.description ? <p>{[p.gallery[shot]!.title, p.gallery[shot]!.description].filter(Boolean).join(" : ")}</p> : null}
           </div>
         </div>
       ) : null}

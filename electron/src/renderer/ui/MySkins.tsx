@@ -5,6 +5,7 @@ import type { InstalledSkin, PlayerSkin } from "../../shared/api";
 import { useApp } from "./ctx";
 import { allSkins } from "./shopRules";
 import { t } from "./i18n";
+import { Ic } from "./Ic";
 import { PlayerFlat, PlayerModel } from "./PlayerModel";
 import { chooseSkin } from "./season";
 import { usePlayerSkin } from "./SkinHead";
@@ -56,7 +57,7 @@ function PlayerSkinsGroup() {
   const add = () =>
     act("add", async () => {
       const r = await window.wecraft.account.addPlayerSkins();
-      if (r.errors.length) toast(r.errors.slice(0, 3).join(" · "), 6000);
+      if (r.errors.length) toast(r.errors.slice(0, 3).join(" "), 6000);
     });
   const equip = (k: PlayerSkin) =>
     act(k.id, async () => {
@@ -99,7 +100,7 @@ function PlayerSkinsGroup() {
             <div key={k.id} className="mysk-p" aria-busy={busy === k.id}>
               <button className="mysk-ck" role="radio" aria-checked={k.equipped} aria-label={`${k.equipped ? t("Équipé") : t("Équiper")} : ${k.name}`} disabled={!logged || !!busy} onClick={() => (k.equipped ? undefined : void equip(k))} data-a={`pskin-${k.id.slice(0, 8)}`}>
                 <span className="box" aria-hidden="true">
-                  {k.equipped ? "✓" : ""}
+                  {k.equipped ? <Ic n="check" className="ico" /> : null}
                 </span>
                 <PlayerFlat skin={k.image} model={k.model} height={128} />
                 <b title={k.name}>{k.name}</b>
@@ -109,7 +110,7 @@ function PlayerSkinsGroup() {
                   {k.model === "slim" ? t("Bras fins") : t("Bras larges")}
                 </button>
                 <button className="btn sm ghost" disabled={!!busy || k.equipped} onClick={() => remove(k)} aria-label={`${t("Supprimer")} : ${k.name}`} title={k.equipped ? t("Équipe un autre skin avant de supprimer celui-ci.") : t("Supprimer")}>
-                  ✕
+                  <Ic n="close" className="ico" />
                 </button>
               </span>
             </div>
@@ -166,7 +167,8 @@ export function MySkinsPage() {
       <div className="vhead">
         <div>
           <button className="btn sm ghost pf-back" data-go="relink" data-rl="profil" data-a="skins-back">
-            ← {t("Profil")}
+            <Ic n="back" className="ico" />
+            {t("Profil")}
           </button>
           <h2>{t("Mes skins")}</h2>
         </div>

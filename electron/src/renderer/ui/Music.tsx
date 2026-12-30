@@ -72,7 +72,7 @@ export function MusicBarButton({ pressed, size }: { pressed: boolean; size: numb
   const m = useMusic();
   const tr = m.track;
   if (!m.available || !tr || !tr.title) return null;
-  const tip = `${tr.playing ? t("En lecture") : t("En pause")} · ${tr.title}${tr.artist ? ` · ${tr.artist}` : ""} (${tr.app})`;
+  const tip = `${tr.playing ? t("En lecture") : t("En pause")} : ${tr.title}${tr.artist ? `, ${tr.artist}` : ""} (${tr.app})`;
   return (
     <button className={`nb mus-nb${tr.playing ? " on" : ""}`} data-act="drawer" data-drawer="music" data-a="nav-music" data-tip={tip} aria-label={tip} aria-pressed={pressed ? "true" : "false"}>
       {tr.thumb ? <img src={tr.thumb} alt="" style={{ width: Math.round(size * 0.55), height: Math.round(size * 0.55) }} /> : <Ic n="music" />}
@@ -97,14 +97,14 @@ export function MusicPanel() {
         <div className="mus-now">
           <div className="mus-cover">{tr.thumb ? <img src={tr.thumb} alt="" /> : <Ic n="music" />}</div>
           <b className="mus-title">{tr.title || t("Titre inconnu")}</b>
-          <small className="faint">{[tr.artist, tr.album].filter(Boolean).join(" · ")}</small>
+          <small className="faint">{[tr.artist, tr.album].filter(Boolean).join(", ")}</small>
           <small className="faint">{tr.app}</small>
           <div className="mus-ctl">
-            <button className="btn" disabled={!tr.canPrev} onClick={() => control("prev")} aria-label={t("Précédent")} title={t("Précédent")}>⏮</button>
+            <button className="btn" disabled={!tr.canPrev} onClick={() => control("prev")} aria-label={t("Précédent")} title={t("Précédent")}><Ic n="prev" className="ico" /></button>
             <button className="btn pri" disabled={!(tr.playing ? tr.canPause : tr.canPlay)} onClick={() => control("toggle")} aria-label={tr.playing ? t("Pause") : t("Lecture")} title={tr.playing ? t("Pause") : t("Lecture")}>
-              {tr.playing ? "⏸" : "▶"}
+              {tr.playing ? <Ic n="pause" className="ico" /> : <Ic n="play" className="ico" />}
             </button>
-            <button className="btn" disabled={!tr.canNext} onClick={() => control("next")} aria-label={t("Suivant")} title={t("Suivant")}>⏭</button>
+            <button className="btn" disabled={!tr.canNext} onClick={() => control("next")} aria-label={t("Suivant")} title={t("Suivant")}><Ic n="next" className="ico" /></button>
           </div>
         </div>
       )}
@@ -117,8 +117,11 @@ export function MusicPanel() {
           </button>
           {m.sessions.map((s) => (
             <button key={s.id} className={`mus-src${m.chosen === s.id ? " on" : ""}`} onClick={() => choose(s.id)}>
-              <b>{`${s.playing ? "▶ " : ""}${s.app}`}</b>
-              <small className="faint">{s.title ? `${s.title}${s.artist ? ` · ${s.artist}` : ""}` : t("Rien en cours")}</small>
+              <b>
+                {s.playing ? <Ic n="play" className="ico" /> : null}
+                {s.app}
+              </b>
+              <small className="faint">{s.title ? `${s.title}${s.artist ? `, ${s.artist}` : ""}` : t("Rien en cours")}</small>
             </button>
           ))}
         </div>
@@ -197,7 +200,7 @@ function ShortcutInput({ label, value, onSet }: { label: string; value: string |
         </button>
         {value && !rec ? (
           <button className="xbtn" aria-label={`${t("Retirer")} ${label}`} title={t("Retirer le raccourci")} onClick={() => onSet(null)}>
-            ✕
+            <Ic n="close" className="ico" />
           </button>
         ) : null}
       </span>
@@ -270,7 +273,7 @@ export function MusicSettingsGroup() {
       <div className="grp">
         <h3>{t("Raccourcis clavier")}</h3>
         <p className="faint" style={{ fontSize: "12.5px", margin: "0 0 8px" }}>
-          {t("Ctrl ou Alt + une touche · marchent en jeu.")}
+          {t("Ctrl ou Alt + une touche. Les raccourcis marchent en jeu.")}
         </p>
         <ShortcutInput label={t("Lecture / pause")} value={s?.shortcuts.toggle ?? null} onSet={setKey("toggle")} />
         <ShortcutInput label={t("Morceau suivant")} value={s?.shortcuts.next ?? null} onSet={setKey("next")} />

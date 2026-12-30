@@ -64,7 +64,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
   const pick = () => {
     void window.wecraft.modpacks.importFile().then((r) => {
       if (r.ok) follow(r.job);
-      else if (r.reason === "busy") toast("Une opération est en cours : réessayez dans un instant.");
+      else if (r.reason === "busy") toast("Une opération est en cours : réessaie dans un instant.");
       else if (r.reason !== "canceled") toast("Import impossible.");
     });
   };
@@ -76,7 +76,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
         <header>
           <h3 id="impTitle">{t("Importer")}</h3>
           <button className="xbtn" aria-label={t("Fermer")} onClick={onClose}>
-            ✕
+            <Ic n="close" className="ico" />
           </button>
         </header>
         <div className="mbody">
@@ -86,7 +86,7 @@ export function ImportModal({ open, onClose }: { open: boolean; onClose: () => v
             </span>
             <span className="imp-txt">
               <b>{t("Fichier .mrpack ou .rlpack")}</b>
-              <small className="muted">{t(".mrpack ou .rlpack · fichiers vérifiés")}</small>
+              <small className="muted">{t("Fichiers vérifiés")}</small>
             </span>
             <button className="btn sm pri" onClick={pick} disabled={busy}>
               {t("Choisir un fichier")}

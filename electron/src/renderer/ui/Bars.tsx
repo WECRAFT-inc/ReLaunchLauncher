@@ -3,7 +3,7 @@ import { MusicBarButton } from "./Music";
 import { SkinMuteButton } from "./SkinSound";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import { useApp } from "./ctx";
-import { useUnread } from "./Relink";
+import { useUnread, livesLabel } from "./Relink";
 import { Ic } from "./Ic";
 import { LOGO } from "./icons";
 import { barSize, dockSide, NAVINFO, pinCount, profPlace, SKINS, type Inst, type NavConfig, type Pin, type Side, type Skin } from "./model";
@@ -132,10 +132,10 @@ export function useBarsModel(): { node: ReactNode; grid: [string, string, string
   );
   const utils = (): ReactNode[] => [
     drawerBtn("news", t("Nouveautés et notifications"), "bell"),
-    <button key={k("live")} className="nb" data-go="live" data-a="nav-live" data-tip={`WeLive · ${livesNow} ${t("live(s) en cours")}`} aria-label="WeLive" {...(current("live") ? { "aria-current": "page" as const } : {})}>
+    <button key={k("live")} className="nb" data-go="live" data-a="nav-live" data-tip={`WeLive : ${livesLabel(livesNow)}`} aria-label="WeLive" {...(current("live") ? { "aria-current": "page" as const } : {})}>
       <Ic n="live" />
     </button>,
-    drawerBtn("downloads", "Download Manager", "downloads"),
+    drawerBtn("downloads", t("Téléchargements"), "downloads"),
     drawerBtn("friends", t("Amis"), "friends"),
     <MusicBarButton key={k("music")} pressed={ui.drawer === "music"} size={BS.b} />,
     <SkinMuteButton key={k("skin-sound")} />,
@@ -157,13 +157,13 @@ export function useBarsModel(): { node: ReactNode; grid: [string, string, string
     // exactement la même icône que dans les listes d'instances (InstIcon), à la taille du bouton
     return (
       // <div role="button"> : Chromium ne commence jamais un glisser-déposer depuis un <button>
-      <div key={k(`pin-${id}`)} role="button" tabIndex={0} onKeyDown={keyClick} className="nb rec pinico" draggable="true" data-pin-drag={`i:${id}`} data-pin-drop={`i:${id}`} data-play={id} data-a={`pin-${id}`} data-tip={`${t("Lancer")} ${x.n} · ${t("glisser sur une autre pour grouper")}`} aria-label={`${t("Lancer")} ${x.n}`}>
+      <div key={k(`pin-${id}`)} role="button" tabIndex={0} onKeyDown={keyClick} className="nb rec pinico" draggable="true" data-pin-drag={`i:${id}`} data-pin-drop={`i:${id}`} data-play={id} data-a={`pin-${id}`} data-tip={`${t("Lancer")} ${x.n} (${t("glisser sur une autre pour grouper")})`} aria-label={`${t("Lancer")} ${x.n}`}>
         <InstIcon icon={x.icon} fallback={x.c} name={x.n} size={BS.b} />
       </div>
     );
   };
   const grpBtn = (g: Extract<Pin, { t: "g" }>) => (
-    <div key={k(`pgrp-${g.id}`)} role="button" tabIndex={0} onKeyDown={keyClick} className="nb grp" draggable="true" data-pin-drag={`g:${g.id}`} data-pin-drop={`g:${g.id}`} data-act="openGroup" data-gid={g.id} data-popbtn="1" data-a={`pgrp-${g.id}`} data-tip={`${g.name} · ${g.items.length}`} aria-label={`Groupe ${g.name}`}>
+    <div key={k(`pgrp-${g.id}`)} role="button" tabIndex={0} onKeyDown={keyClick} className="nb grp" draggable="true" data-pin-drag={`g:${g.id}`} data-pin-drop={`g:${g.id}`} data-act="openGroup" data-gid={g.id} data-popbtn="1" data-a={`pgrp-${g.id}`} data-tip={`${g.name} (${g.items.length})`} aria-label={`Groupe ${g.name}`}>
       <Minis g={g} byId={byId} />
     </div>
   );

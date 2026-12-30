@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { EventInfo } from "../../shared/api";
 import { useApp } from "./ctx";
+import { Ic } from "./Ic";
 import { RelinkServersEvents } from "./Relink";
 import { t } from "./i18n";
 import { useEscapeLayer } from "./keys";
@@ -37,7 +38,7 @@ export function EventEditor({ id, onClose }: { id: string | null; onClose: () =>
         <header>
           <h3 id="evTitle">{info ? t("Modifier « {n} »", { n: info.name }) : t("Modifier")}</h3>
           <button className="xbtn" aria-label={t("Fermer")} onClick={onClose}>
-            ✕
+            <Ic n="close" className="ico" />
           </button>
         </header>
         <div className="mbody ie-body">
@@ -60,7 +61,7 @@ export function EventEditor({ id, onClose }: { id: string | null; onClose: () =>
                     {info.defaultShader === p.name ? <span className="tag">{t("choix de l'événement")}</span> : null}
                     {!p.official ? (
                       <button className="ib" aria-label={t("Retirer {n}", { n: p.name })} title={t("Retirer (corbeille)")} onClick={(e) => (e.preventDefault(), void window.wecraft.events.remove(id, "shader", p.name).then(done))}>
-                        🗑
+                        <Ic n="trash" className="ico" />
                       </button>
                     ) : null}
                   </label>
@@ -78,7 +79,7 @@ export function EventEditor({ id, onClose }: { id: string | null; onClose: () =>
                     {p.official ? <span className="tag">{t("officiel")}</span> : <span className="tag ldr">{t("ajouté")}</span>}
                     {!p.official ? (
                       <button className="ib" aria-label={t("Retirer {n}", { n: p.name })} title={t("Retirer (corbeille)")} onClick={(e) => (e.preventDefault(), void window.wecraft.events.remove(id, "resourcepack", p.name).then(done))}>
-                        🗑
+                        <Ic n="trash" className="ico" />
                       </button>
                     ) : null}
                   </label>
@@ -144,7 +145,7 @@ export function RelaunchEvents() {
               <div key={x.id} className="card imp-row">
                 <span className="imp-txt">
                   <b>{x.ev!.name}</b>
-                  <small className="muted">{`${x.l} · ${x.v || "?"}`}</small>
+                  <small className="muted">{`${x.l} ${x.v || "?"}`}</small>
                 </span>
                 <button className="btn sm" data-act="evEdit" data-id={x.id}>
                   {t("Modifier")}
