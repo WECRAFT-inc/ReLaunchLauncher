@@ -29,6 +29,9 @@ export function lang(): Lang {
 }
 
 export const EN: Record<string, string> = {
+  // variantes de la branche Linux (gardées ici pour que les deux branches partagent ce fichier)
+  "La corbeille a refusé ce dossier : rien n'a été supprimé.": "The trash refused this folder: nothing was deleted.",
+  "Dossier de jeu de l'instance. Les dossiers s'ouvrent dans l'explorateur de fichiers ; les fichiers ne sont jamais ouverts ni exécutés depuis ReLaunch.": "The instance's game folder. Folders open in your file manager; files are never opened or run from ReLaunch.",
   "joueurs en ligne sur les serveurs ReLaunch": "players online on ReLaunch servers",
   "joueur en ligne sur les serveurs ReLaunch": "player online on ReLaunch servers",
   "épinglées": "pinned",
