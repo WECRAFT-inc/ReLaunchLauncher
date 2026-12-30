@@ -82,6 +82,14 @@
     "@xmcl/unzip": {
       "@xmcl/yauzl": "2.10.0"
     },
-    "tar": "8.1.10"
+    "tar": "8.2.3",
+    "node-html-parser": "9.1.0",
+    "app-builder-lib": {
+      "minimatch": "11.0.31",
+      "semver": "7.8.6"
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.31"
+    }
   }
 }

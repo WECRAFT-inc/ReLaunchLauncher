@@ -126,6 +126,37 @@ export function checkUrl(url: string, hosts: ReadonlySet<string> = ALLOWED_HOSTS
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
+/** Attentes avant un nouvel essai après une coupure passagère (en ms). */
+export const RETRY_MS: readonly number[] = [400, 1500];
+/** Serveur introuvable ou injoignable : le joueur est hors ligne, réessayer ne ferait que le faire attendre. */
+const OFFLINE = new Set(["ENOTFOUND", "ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH"]);
+const BUSY = new Set([502, 503, 504]);
+
+/** Un GET, retenté si la connexion saute ou si le serveur est débordé. Une annulation n'est jamais retentée. */
+async function getOnce(doFetch: FetchFn, url: string, init: Parameters<FetchFn>[1]): Promise<Response> {
+  for (let i = 0; ; i++) {
+    const wait = RETRY_MS[i];
+    try {
+      const res = await doFetch(url, init);
+      if (wait === undefined || !BUSY.has(res.status)) return res;
+      await res.body?.cancel().catch(() => undefined);
+    } catch (e) {
+      const code = String((e as { cause?: { code?: unknown } } | null)?.cause?.code ?? "");
+      if (wait === undefined || init.signal?.aborted || !(e instanceof TypeError) || OFFLINE.has(code)) throw e;
+    }
+    await new Promise<void>((ok) => {
+      const end = () => {
+        clearTimeout(timer);
+        init.signal?.removeEventListener("abort", end);
+        ok();
+      };
+      const timer = setTimeout(end, wait);
+      init.signal?.addEventListener("abort", end);
+    });
+    init.signal?.throwIfAborted();
+  }
+}
+
 /** Requête GET avec redirections vérifiées une à une. Renvoie une réponse 200. */
 export async function getChecked(url: string, opts: NetOptions = {}): Promise<Response> {
   const doFetch: FetchFn = opts.fetch ?? ((u, init) => fetch(u, init));
@@ -136,7 +167,7 @@ export async function getChecked(url: string, opts: NetOptions = {}): Promise<Re
     const init: { redirect: "manual"; signal?: AbortSignal; headers?: Record<string, string> } = { redirect: "manual" };
     if (opts.signal) init.signal = opts.signal;
     if (opts.headers) init.headers = opts.headers;
-    const res = await doFetch(current, init);
+    const res = await getOnce(doFetch, current, init);
     if (REDIRECTS.has(res.status)) {
       const loc = res.headers.get("location");
       await res.body?.cancel().catch(() => undefined);

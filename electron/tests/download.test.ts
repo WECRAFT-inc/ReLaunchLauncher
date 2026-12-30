@@ -7,6 +7,7 @@ import { test } from "node:test";
 import {
   checkUrl,
   downloadVerified,
+  fetchBytes,
   fetchJson,
   FileLockedError,
   replaceFile,
@@ -174,4 +175,26 @@ test("fichier verrouillé (EPERM Windows) : nouveaux essais, puis fichier déjà
   } finally {
     setLockRetryDelays([100, 200, 300, 500, 800, 1200, 1500]);
   }
+});
+
+test("réseau : une coupure passagère est retentée, pas une annulation ni un joueur hors ligne", async () => {
+  const url = "https://meta.fabricmc.net/v2/versions/loader";
+  const cut = (code: string) => Object.assign(new TypeError("fetch failed"), { cause: { code } });
+  const run = async (steps: (Error | number)[], signal?: AbortSignal) => {
+    let calls = 0;
+    const fetch = (async () => {
+      const s = steps[Math.min(calls++, steps.length - 1)]!;
+      if (typeof s !== "number") throw s;
+      return new Response("ok", { status: s });
+    }) as never;
+    const out = await fetchBytes(url, 100, {}, { fetch, ...(signal ? { signal } : {}) }).then((b) => b.toString(), (e: Error) => e.message);
+    return [out, calls];
+  };
+  assert.deepEqual(await run([cut("ECONNRESET"), 503, 200]), ["ok", 3]);
+  assert.deepEqual(await run([cut("UND_ERR_CONNECT_TIMEOUT")]), ["fetch failed", 3]);
+  assert.deepEqual(await run([cut("ENOTFOUND")]), ["fetch failed", 1]);
+  assert.equal((await run([404]))[1], 1);
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 50);
+  assert.equal((await run([cut("ECONNRESET")], stop.signal))[1], 1);
 });
