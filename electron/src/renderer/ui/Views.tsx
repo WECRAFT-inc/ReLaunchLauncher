@@ -6,6 +6,9 @@ import { Ic } from "./Ic";
 import { HomeAccount } from "./Quests";
 import { Menu, type MenuItem } from "./Menu";
 import { Minis } from "./Bars";
+import { Cover } from "./Cover";
+import { landscapeUrl } from "./pixelArt";
+import { useLastShot } from "./shots";
 import { InstIcon } from "./symbols";
 import { ago, bgFmtOf, detail, INACTIVE_ID, isPinned, isRecent, load, orderInstances, pinCount, SC, store, type Inst, type InstGroup } from "./model";
 import { cleanClosed, cleanInstView, HIDE_CHOICES, isOld, moveGroup, moveInOrder, rangeBetween, sortByOrder, type InstViewPrefs } from "./instOrder";
@@ -13,11 +16,6 @@ import { useEscapeLayer } from "./keys";
 import { t } from "./i18n";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
-/** Couverture : fond choisi pour l'instance (si les images de fond sont activées), sinon dégradé. */
-export const coverOf = (x: Inst, imgs: boolean): Css => {
-  const c = x.icon?.kind === "gen" ? x.icon.c : x.c;
-  return imgs && x.bg ? { "--c1": c[0], "--c2": c[1], backgroundImage: `url("${x.bg}")`, backgroundSize: "cover", backgroundPosition: "center" } : { "--c1": c[0], "--c2": c[1] };
-};
 
 export function PinBtn({ id }: { id: string }) {
   const { nav } = useApp();
@@ -52,7 +50,7 @@ export const SOON: Record<string, { title: string; sub: string; text: string }> 
   welive: { title: "WeLive", sub: "Contenus francophones", text: "Les séries, lives, serveurs et créateurs recommandés arriveront dans une prochaine version." },
   relink: { title: "Compte ReLink", sub: "Profil, skins et shop", text: "Les comptes ReLink ne sont pas encore disponibles." },
   live: { title: "WeLive", sub: "Lives des partenaires", text: "Aucun live pour l'instant." },
-  news: { title: "Info & News", sub: "Actualités et annonces", text: "Aucune actualité pour l'instant." },
+  news: { title: "Actus", sub: "Actualités et annonces", text: "Aucune actualité pour l'instant." },
   discover: { title: "Découvrir", sub: "Modpacks, mods, shaders et serveurs", text: "Le catalogue (Modrinth) arrivera dans une prochaine version." },
 };
 
@@ -66,28 +64,31 @@ export function homeBg(sel: Inst | undefined, fmt: ReturnType<typeof bgFmtOf>): 
 /** Menu de l'accueil : seulement les favoris, les instances lancées depuis moins de 30 jours et les events. */
 export const homeList = (l: Inst[]) => orderInstances(l).filter((x) => x.fav || isRecent(x) || x.ev);
 
-export function Home() {
+export function Home({ skinOn }: { skinOn: boolean }) {
   const { inst: inst0, ui, setUi, pref, relink } = useApp();
   const inst = homeList(inst0);
   const hasCar = !!((relink?.data?.cards.length ?? 0) + (relink?.data?.news.length ?? 0));
   const sel = inst.find((x) => x.id === ui.sel) ?? inst[0];
-  const bg = homeBg(sel, bgFmtOf(pref));
+  const own = homeBg(sel, bgFmtOf(pref));
+  // sans fond choisi : la dernière capture de l'instance, sinon son paysage en pixels (jamais par-dessus un skin du launcher)
+  const auto = !!sel && !own.url && own.fmt !== "off" && !skinOn;
+  const shot = useLastShot(sel?.id, auto);
+  const land = auto && !shot;
+  const bg = auto ? { fmt: own.fmt === "fill" ? ("large" as const) : own.fmt, url: shot ?? landscapeUrl(sel!.n, "wide") } : own;
   const large = bg.url && bg.fmt === "large";
-  const bgStyle: CSSProperties | undefined = large ? { backgroundImage: `linear-gradient(90deg, rgba(8,9,14,.82), rgba(8,9,14,.35)), url("${bg.url}")` } : undefined;
+  const bgStyle: CSSProperties | undefined = large ? { backgroundImage: `linear-gradient(90deg, rgba(14,12,11,.8), rgba(14,12,11,.1) 75%), url("${bg.url}")` } : undefined;
   const title = (
     <div className="htitle">
-      <h2 className="huge" aria-label="ReLaunch">
-        RELAUNCH
-      </h2>
+      <h2 className="huge">{sel ? sel.n : "ReLaunch"}</h2>
     </div>
   );
-  // compte Minecraft (facultatif) et Info & News, côte à côte au-dessus du titre
+  // compte Minecraft (facultatif) et Actus, côte à côte au-dessus du titre
   const top = (
     <div className="htop">
       <HomeAccount />
       <button className="newsbtn" data-go="news" data-a="home-news">
         <Ic n="news" />
-        {t("Info & News")}
+        {t("Actus")}
       </button>
     </div>
   );
@@ -126,11 +127,11 @@ export function Home() {
   const opts = (l: Inst[]) =>
     l.map((x) => (
       <option key={x.id} value={x.id}>
-        {x.fav ? `★ ${x.n}` : x.n}
+        {x.n}
       </option>
     ));
   return (
-    <div className={`home${hasCar ? "" : " nocar"}${large ? " has-bg" : ""} bgf-${bg.url ? bg.fmt : "none"}`} style={bgStyle}>
+    <div className={`home${hasCar ? "" : " nocar"}${large ? " has-bg" : ""}${land ? " land-bg" : ""} bgf-${bg.url ? bg.fmt : "none"}`} style={bgStyle}>
       <div className="hmain">
         {bg.url && (bg.fmt === "mini" || bg.fmt === "reduced") ? <div className={`hbg ${bg.fmt}`} style={{ backgroundImage: `url("${bg.url}")` }} aria-hidden="true"></div> : null}
         {top}
@@ -487,21 +488,20 @@ export function Wecraft() {
     const drop = dropAt && dropAt.id === x.id && !dragIds.includes(x.id) ? (dropAt.after ? " drop-after" : " drop-before") : "";
     return (
       <div key={x.id} className={`icard2${isSel ? " sel" : ""}${dragIds.includes(x.id) ? " dragged" : ""}${drop}`} data-a={`inst-${x.id}`} data-id={x.id}>
-        <button className="cover ic2-cover" style={coverOf(x, imgs)} data-act="openInst" data-id={x.id} aria-label={`${t("Ouvrir la page de l'instance")} ${x.n}`}>
-          <InstIcon icon={x.icon} fallback={x.c} name={x.n} size={48} className="on-cover" />
+        <Cover x={x} imgs={imgs} className="ic2-cover" icon={48}>
           <span className="src ic2-src" style={{ "--sc": SC[x.s] ?? "var(--acc)" } as Css}>
             {x.ev ? t("Événement") : x.s}
           </span>
-        </button>
+        </Cover>
         <button className="star ic2-star" data-act="fav" data-id={x.id} aria-pressed={x.fav ? "true" : "false"} aria-label={t("Favori")} title={t("Favori")}>
-          ★
+          <Ic n="favorites" className="ico" width={12} height={12} />
         </button>
         <button className="ic2-check" aria-pressed={isSel ? "true" : "false"} aria-label={`${t("Sélectionner")} ${x.n}`} title={t("Sélectionner (Ctrl+clic, Maj+clic pour une plage)")} onClick={() => ((anchor.current = x.id), toggleSel(x.id))}>
-          {isSel ? "✓" : ""}
+          {isSel ? <Ic n="check" className="ico" width={12} height={12} /> : null}
         </button>
         <div className="ic2-body">
           <b title={x.n}>{x.n}</b>
-          <small className="ic2-info">{`${[x.l, x.lv].filter(Boolean).join(" ")} · ${x.v || "?"}${x.r ? ` · ${x.r} Go` : ""}`}</small>
+          <small className="ic2-info">{`${[x.l, x.lv].filter(Boolean).join(" ")}${x.lv ? "," : ""} ${x.v || "?"}${x.r ? `, ${x.r} Go` : ""}`}</small>
           <small className="faint ic2-info">{x.last ? `${t("Lancée")} ${ago(x.last)}` : t("Jamais lancée")}</small>
         </div>
         <div className="ic2-acts">
@@ -511,10 +511,10 @@ export function Wecraft() {
           </button>
           <PinBtn id={x.id} />
           <button className="ib" data-act="inactive" data-id={x.id} aria-pressed={inactive ? "true" : "false"} title={inactive ? t("Sortir des inactives") : t("Ranger comme inactive")} aria-label={inactive ? t("Sortir des inactives") : t("Ranger comme inactive")}>
-            {inactive ? "↺" : "⏾"}
+            <Ic n="moon" className="ico" width={12} height={12} />
           </button>
           <button className="ib" data-act="instEdit" data-id={x.id} aria-label={`${t("Réglages")} ${x.n}`} title={t("Réglages (nom, version, loader, RAM, icône, fond)")}>
-            ⚙
+            <Ic n="settings" className="ico" width={12} height={12} />
           </button>
           <Menu items={instMenu(x, groups, (gid) => moveTo(x.id, gid), inactive)} />
         </div>
@@ -670,7 +670,7 @@ export function Wecraft() {
         <button className="btn" data-go="pins">
           <Ic n="pins" />
           {t("Instances épinglées")}
-          <small>{nPins ? `${nPins} ${t("épinglée(s) · groupes")}` : t("Aucune pour l'instant")}</small>
+          <small>{nPins ? `${nPins} ${t(nPins > 1 ? "épinglées" : "épinglée")}` : t("Aucune pour l'instant")}</small>
         </button>
       </div>
       <div className="sect">
@@ -683,11 +683,9 @@ export function Wecraft() {
           )}
           {recent.map((x) => (
             <div key={x.id} className="wcard" data-a={`wrec-${x.id}`}>
-              <button className="cover" style={coverOf(x, imgs)} data-act="openInst" data-id={x.id} aria-label={`${t("Ouvrir la page de l'instance")} ${x.n}`}>
-                <InstIcon icon={x.icon} fallback={x.c} name={x.n} size={44} className="on-cover" />
-              </button>
+              <Cover x={x} imgs={imgs} />
               <b>{x.n}</b>
-              <small>{`${x.l} · ${x.v} · ${ago(x.last)}`}</small>
+              <small>{`${x.l} ${x.v}, ${ago(x.last)}`}</small>
               <span className="row">
                 <button className="btn sm pri" data-play={x.id}>
                   <Ic n="play" />
@@ -770,7 +768,7 @@ export function Wecraft() {
             ))}
           </select>
         </div>
-        <p className="faint wc-hint">{t("Glisse pour ranger · Ctrl/Maj pour sélectionner.")}</p>
+        <p className="faint wc-hint">{t("Glisse pour ranger. Ctrl ou Maj pour sélectionner.")}</p>
         <div className="wc-all" onPointerDown={onPointerDown} onClickCapture={onClickCapture}>
           {sections.map(section)}
         </div>
@@ -872,13 +870,11 @@ export function Favorites() {
         <div className="favgrid">
           {f.map((x) => (
             <div key={x.id} className="favc" data-a={`favc-${x.id}`}>
-              <button className="cover" style={coverOf(x, imgs)} data-act="openInst" data-id={x.id} aria-label={`${t("Ouvrir la page de l'instance")} ${x.n}`}>
-                <InstIcon icon={x.icon} fallback={x.c} name={x.n} size={44} className="on-cover" />
-              </button>
+              <Cover x={x} imgs={imgs} />
               <span className="row">
                 <b>{x.n}</b>
-                <button className="star" data-act="fav" data-id={x.id} aria-pressed="true" aria-label={t("Retirer des favoris")}>
-                  ★
+                <button className="star" data-act="fav" data-id={x.id} aria-pressed="true" aria-label={t("Retirer des favoris")} title={t("Retirer des favoris")}>
+                  <Ic n="favorites" className="ico" width={12} height={12} />
                 </button>
               </span>
               <small>{detail(x)}</small>
@@ -915,13 +911,13 @@ export function PinsPage() {
         <InstIcon icon={x.icon} fallback={x.c} name={x.n} size={44} />
         <span className="ptile2-txt">
           <b>{x.n}</b>
-          <small className="faint">{`${x.l} · ${x.v || "?"}`}</small>
+          <small className="faint">{`${x.l} ${x.v || "?"}`}</small>
         </span>
         <button className="btn sm pri" data-play={id}>
           {t("Jouer")}
         </button>
         <button className="ib" data-act="pin" data-id={id} aria-label={`${t("Retirer")} ${x.n}`} title={t("Retirer des épingles")}>
-          ✕
+          <Ic n="close" className="ico" width={12} height={12} />
         </button>
       </div>
     );
@@ -931,7 +927,7 @@ export function PinsPage() {
       <div className="vhead">
         <div>
           <h2>{t("Instances épinglées")}</h2>
-          <div className="sub">{`${n} épinglée${n > 1 ? "s" : ""} · ${t("affichées")} ${t(where)}`}</div>
+          <div className="sub">{`${n} épinglée${n > 1 ? "s" : ""}, ${t("affichées")} ${t(where)}`}</div>
           <button className="btn sm vhead-link" data-go="settings" data-set="nav">
             <Ic n="settings" />
             {t("Emplacement dans les barres")}

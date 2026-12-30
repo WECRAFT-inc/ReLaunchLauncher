@@ -54,14 +54,14 @@ export function InstancePage() {
     <div className="ipage">
       <div className="ipage-head">
         <button className="ib ipage-back" onClick={() => show("wecraft")} aria-label={t("Retour à WeCraft")} title={t("Retour à WeCraft")}>
-          ←
+          <Ic n="back" className="ico" width={12} height={12} />
         </button>
         <InstIcon icon={x.icon} fallback={x.c} name={x.n} size={64} />
         <div className="ipage-title">
           <span className="row" style={{ justifyContent: "flex-start", gap: "10px" }}>
             <h2>{x.n}</h2>
             {x.ev ? <span className="ibadge">{t("Événement")}</span> : x.mp ? <span className="ibadge">WePack</span> : <span className="ibadge soft">{x.s}</span>}
-            {x.fav ? <span className="ibadge star">★ {t("Favori")}</span> : null}
+            {x.fav ? <span className="ibadge star"><Ic n="favorites" className="ico" width={12} height={12} /> {t("Favori")}</span> : null}
           </span>
           <span className="ipage-meta">
             <span>
@@ -90,7 +90,7 @@ export function InstancePage() {
           )}
           <PinBtn id={x.id} />
           <button className="ib big" data-act="instEdit" data-id={x.id} aria-label={t("Réglages")} title={t("Réglages (nom, version, loader, RAM, icône, fond)")}>
-            ⚙
+            <Ic n="settings" className="ico" width={12} height={12} />
           </button>
           <Menu className="ib big" items={instMenu(x, groups, moveTo, inactive).filter((m) => m === "sep" || !["openInst", "instExport"].includes(m.data?.["act"] ?? ""))} />
         </div>
@@ -205,18 +205,18 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
               </button>
               {mp ? (
                 <button className="ib" data-act="mpEdit" data-id={id} title={t("Modifier les mods (Découvrir)")} aria-label={t("Modifier les mods (Découvrir)")}>
-                  ✎
+                  <Ic n="edit" className="ico" width={12} height={12} />
                 </button>
               ) : null}
               {ev ? (
                 <button className="ib" data-act="evEdit" data-id={id} title={t("Packs de ressources et shaders de l'événement")} aria-label={t("Packs de ressources et shaders de l'événement")}>
-                  ✎
+                  <Ic n="edit" className="ico" width={12} height={12} />
                 </button>
               ) : null}
             </span>
           </div>
           <div className="ipack-foot faint">
-            🔒 {t("Fourni par")} <b>{`${list.pack.name}${list.pack.version ? ` ${list.pack.version}` : ""}`}</b> · {list.pack.source}
+            <Ic n="lock" className="ico" width={12} height={12} /> {t("Fourni par")} <b>{`${list.pack.name}${list.pack.version ? ` ${list.pack.version}` : ""}`}</b> ({list.pack.source})
           </div>
         </div>
       ) : null}
@@ -249,12 +249,13 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
         </span>
         <span style={{ flex: 1 }}></span>
         <button className="btn sm ghost" onClick={() => load(true)}>
-          ↻ {t("Actualiser")}
+          <Ic n="refresh" className="ico" width={12} height={12} />
+          {t("Actualiser")}
         </button>
       </div>
       {selItems.length ? (
         <div className="ic-bulk">
-          <b>{`${selItems.length} ${t("sélectionné(s)")}`}</b>
+          <b>{`${selItems.length} ${t(selItems.length > 1 ? "sélectionnés" : "sélectionné")}`}</b>
           <button className="btn sm" disabled={busy} onClick={() => void toggle(selItems, true)}>
             {t("Activer")}
           </button>
@@ -316,22 +317,22 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
                   <b title={name(i)}>{name(i)}</b>
                   <small className="faint">
                     {m?.author ? `${t("par")} ${m.author}` : t(KIND_LABEL[i.kind])}
-                    {i.pack ? ` · ${t("modpack")}` : ""}
-                    {i.locked ? " · 🔒" : ""}
+                    {i.pack ? `, ${t("modpack")}` : ""}
+                    {i.locked ? <> <Ic n="lock" className="ico" width={12} height={12} /></> : null}
                   </small>
                 </span>
               </span>
               <span className="ic-ver">
-                <b>{m?.version || i.version || (i.dir ? t("Dossier") : "—")}</b>
+                <b>{m?.version || i.version || (i.dir ? t("Dossier") : t("inconnue"))}</b>
                 <small className="faint" title={i.file}>
                   {i.file}
-                  {i.size ? ` · ${size(i.size)}` : ""}
+                  {i.size ? `, ${size(i.size)}` : ""}
                 </small>
               </span>
               <span className="ic-acts">
                 {i.locked ? (
-                  <span className="faint" title={t("Imposé par l'événement")}>
-                    🔒
+                  <span className="faint" title={t("Imposé par l'événement")} aria-label={t("Imposé par l'événement")} role="img">
+                    <Ic n="lock" className="ico" width={12} height={12} />
                   </span>
                 ) : (
                   <>
@@ -352,7 +353,7 @@ function ContentTab({ id, mp, ev }: { id: string; mp: boolean; ev: boolean }) {
                       </button>
                     ) : (
                       <button className="ib" aria-label={`${t("Retirer")} ${name(i)}`} title={t("Retirer (corbeille)")} disabled={busy} onClick={() => setConfirm(k)}>
-                        🗑
+                        <Ic n="trash" className="ico" width={12} height={12} />
                       </button>
                     )}
                   </>
@@ -395,7 +396,7 @@ function FilesTab({ id }: { id: string }) {
         {files?.map((f) => (
           <div key={f.name} className="ic-row files">
             <span className="ic-proj">
-              <span className="fi-ico">{f.dir ? "📁" : "📄"}</span>
+              <span className="fi-ico"><Ic n={f.dir ? "folder" : "file"} className="ico" width={12} height={12} /></span>
               <span className="ic-txt">
                 <b>{f.name}</b>
                 <small className="faint">{f.dir ? t("Dossier") : size(f.size)}</small>
@@ -442,7 +443,7 @@ function WorldsTab({ id }: { id: string }) {
             <span className="world-ico">{initials(w.name) || "M"}</span>
             <span className="ic-txt">
               <b>{w.name}</b>
-              <small className="faint">{`${w.folder !== w.name ? `${w.folder} · ` : ""}${t("joué")} ${ago(w.last)}`}</small>
+              <small className="faint">{`${w.folder !== w.name ? `${w.folder}, ` : ""}${t("joué")} ${ago(w.last)}`}</small>
             </span>
           </div>
         ))}
@@ -480,17 +481,18 @@ function GameLogTab({ id }: { id: string }) {
           ))}
         </span>
         <button className="btn sm" onClick={load}>
-          ↻ {t("Actualiser")}
+          <Ic n="refresh" className="ico" width={12} height={12} />
+          {t("Actualiser")}
         </button>
         <button className="btn sm" disabled={!lines.length} onClick={() => void window.wecraft.logs.copy(lines.join("\n")).then((ok) => toast(ok ? t("Copié (données sensibles masquées).") : t("Copie impossible.")))}>
           {t("Copier")}
         </button>
         <button className="btn sm" data-act="instFolder" data-id={id} data-sub="logs">
-          {t("Dossier logs")}
+          {t("Dossier des journaux")}
         </button>
       </div>
       <p className="faint" style={{ fontSize: "12px", margin: "0 0 8px" }}>
-        {log?.at ? `logs/latest.log · ${date(log.at)}${log.truncated ? ` · ${t("fin du fichier seulement")}` : ""}` : t("Pas encore de journal : il apparaît après le premier lancement.")}
+        {log?.at ? `logs/latest.log, ${date(log.at)}${log.truncated ? ` (${t("fin du fichier seulement")})` : ""}` : t("Pas encore de journal : il apparaît après le premier lancement.")}
       </p>
       <div className="glog" role="log">
         {lines.map((l, i) => (

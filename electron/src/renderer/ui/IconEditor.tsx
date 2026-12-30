@@ -7,6 +7,7 @@ import { useEscapeLayer } from "./keys";
 import { load, store } from "./model";
 import { InstIcon, PALETTES, randomIcon, SYMBOLS, SymbolSvg } from "./symbols";
 import { t } from "./i18n";
+import { Ic } from "./Ic";
 
 type Imported = { key: string; ext: string; width: number; height: number; url: string };
 type Gen = { c: [string, string]; sym: string | null };
@@ -110,14 +111,14 @@ export function IconEditor({
         <header>
           <h3 id="iedTitle">{t("Éditeur d'icônes")}</h3>
           <button className="xbtn" aria-label={t("Fermer")} onClick={onCancel}>
-            ✕
+            <Ic n="close" className="ico" />
           </button>
         </header>
         <div className="ied-body">
           <div className="ied-left">
             <div className="ied-prev card">
               {mode === "file" && img ? (
-                <div className="ied-crop" style={{ width: `${BOX}px`, height: `${BOX}px`, ...cropStyle(img, crop, BOX) }} onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)} aria-label={t("Cadrage : faites glisser l'image")} role="img"></div>
+                <div className="ied-crop" style={{ width: `${BOX}px`, height: `${BOX}px`, ...cropStyle(img, crop, BOX) }} onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)} aria-label={t("Cadrage : fais glisser l'image")} role="img"></div>
               ) : (
                 <InstIcon icon={preview} fallback={fallback} name={name} size={BOX} className="big" />
               )}
@@ -135,7 +136,8 @@ export function IconEditor({
               )}
             </div>
             <button className="btn" onClick={() => (setGen(randomIcon()), setMode("gen"))}>
-              {t("↻ Aléatoire")}
+              <Ic n="refresh" className="ico" />
+              {t("Aléatoire")}
             </button>
             <button className="btn" onClick={importImg}>
               {t("Importer une image")}

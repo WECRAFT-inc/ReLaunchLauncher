@@ -88,7 +88,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
     void window.wecraft.instances.create({ name: display, mc, loader, loaderVersion: loaderVersion(), icon: icon?.choice ?? null }).then((r) => {
       setBusy(false);
       if (!r.ok) {
-        toast(r.reason === "exists" ? `Une instance « ${r.name ?? display} » existe déjà : choisissez un autre nom.` : r.reason === "invalid" ? "Informations invalides : vérifiez le nom et les versions." : "Impossible de créer le dossier de l'instance.");
+        toast(r.reason === "exists" ? `Une instance « ${r.name ?? display} » existe déjà : choisis un autre nom.` : r.reason === "invalid" ? "Informations invalides : vérifie le nom et les versions." : "Impossible de créer le dossier de l'instance.");
         return;
       }
       refreshInstances();
@@ -106,7 +106,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
           <header>
             <h3 id="cTitle">{t("Créer un WePack")}</h3>
             <button className="xbtn" aria-label={t("Fermer")} onClick={onClose}>
-              ✕
+              <Ic n="close" className="ico" />
             </button>
           </header>
           {step === "choose" ? (
@@ -147,7 +147,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                   }}
                 >
                   <span className="oi">
-                    <Ic n="spark" />
+                    <Ic n="mods" />
                   </span>
                   <b>{t("Depuis un modpack")}</b>
                   <small>{t("Pars d'un mod ou d'un modpack existant")}</small>
@@ -178,11 +178,13 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                         setIcon({ choice: r, view: { kind: "gen", ...r } });
                       }}
                     >
-                      {t("↻ Aléatoire")}
+                      <Ic n="refresh" className="ico" />
+                      {t("Aléatoire")}
                     </button>
                     {icon ? (
                       <button className="btn sm" onClick={() => setIcon(null)}>
-                        {t("✕ Par défaut")}
+                        <Ic n="close" className="ico" />
+                        {t("Par défaut")}
                       </button>
                     ) : null}
                   </span>
@@ -196,7 +198,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                   <div className="chips">
                     {CREATE_LOADERS.map((l) => (
                       <button key={l} className="chip" aria-pressed={loader === l ? "true" : "false"} onClick={() => setLoader(l)}>
-                        {loader === l ? `✓ ${l}` : l}
+                        {l}
                       </button>
                     ))}
                   </div>
@@ -218,7 +220,7 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
                     <div className="chips">
                       {(["Stable", "Dernière", "Autre"] as const).map((m) => (
                         <button key={m} className="chip" aria-pressed={lvMode === m ? "true" : "false"} disabled={!lvList} onClick={() => setLvMode(m)}>
-                          {lvMode === m ? `✓ ${m}` : m}
+                          {m}
                         </button>
                       ))}
                     </div>
@@ -239,10 +241,11 @@ export function CreateModal({ open, onClose, onImport }: { open: boolean; onClos
               </div>
               <div className="mfoot">
                 <button className="btn" onClick={() => setStep("choose")}>
-                  {t("← Retour")}
+                  <Ic n="back" className="ico" />
+                  {t("Retour")}
                 </button>
                 <button className="btn pri" onClick={create} disabled={!canCreate}>
-                  {busy ? "Création…" : "+ Créer l'instance"}
+                  {busy ? "Création…" : "Créer l'instance"}
                 </button>
               </div>
             </>

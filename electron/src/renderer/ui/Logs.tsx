@@ -1,4 +1,4 @@
-// Réglages > Logs : journaux de ReLaunch (application, lancements, mises à jour) pour comprendre un problème.
+// Réglages > Journaux : journaux de ReLaunch (application, lancements, mises à jour) pour comprendre un problème.
 // Lecture limitée côté processus principal (fin des fichiers) ; affichage limité ici (500 lignes, filtrables).
 // Les textes reçus sont déjà masqués (jetons, nom d'utilisateur Windows) ; la copie est masquée une 2e fois.
 import { useEffect, useMemo, useState } from "react";
@@ -93,7 +93,8 @@ export function LogsTab() {
       </div>
       <div className="row logs-acts">
         <button className="btn sm" onClick={load} disabled={loading}>
-          ↻ {loading ? "Lecture…" : "Actualiser"}
+          <Ic n="refresh" className="ico" width={12} height={12} />
+          {loading ? "Lecture…" : "Actualiser"}
         </button>
         <button className="btn sm" onClick={() => copy(filtered.filter(({ i }) => sel.has(i)).map(({ e }) => e))} disabled={!sel.size}>
           {`Copier la sélection${sel.size ? ` (${sel.size})` : ""}`}
@@ -103,7 +104,7 @@ export function LogsTab() {
         </button>
         <button className="btn sm" onClick={() => void window.wecraft.logs.openDir()}>
           <Ic n="folder" />
-          {t("Ouvrir le dossier des logs")}
+          {t("Ouvrir le dossier des journaux")}
         </button>
       </div>
       {data?.truncated ? <small className="faint">{t("Fin des journaux seulement")}</small> : null}
@@ -123,7 +124,7 @@ export function LogsTab() {
               <span className="log-tx">{e.text}</span>
             </label>
           ))}
-          {filtered.length > SHOWN ? <small className="faint">{`${filtered.length - SHOWN} lignes de plus : affinez la recherche ou les filtres.`}</small> : null}
+          {filtered.length > SHOWN ? <small className="faint">{`${filtered.length - SHOWN} lignes de plus : affine la recherche ou les filtres.`}</small> : null}
         </div>
       )}
     </div>

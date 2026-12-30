@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Grade, GradesState } from "../../shared/api";
 import { CARD_MAX, pickCardGrades, saveCardGrades, savedCardGrades } from "./cardGrades";
 import { useApp } from "./ctx";
+import { Ic } from "./Ic";
 import { FOUNDER, FOUNDER_IMG } from "./founder";
 import { t } from "./i18n";
 
@@ -168,7 +169,7 @@ export function GradesPage() {
       <div className="vhead">
         <div>
           <button className="btn sm ghost pf-back" data-go="relink" data-rl="profil" data-a="grades-back">
-            ← {t("Profil")}
+            <Ic n="back" className="ico" width={12} height={12} /> {t("Profil")}
           </button>
           <h2>{t("Grades")}</h2>
           <div className="sub">{t("Le grade affiché est visible par tes amis")}</div>

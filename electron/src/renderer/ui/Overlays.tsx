@@ -76,7 +76,7 @@ export function Pop() {
           <div className="phead">
             {pop.back ? (
               <button className="ib" data-act="popBack" aria-label={t("Retour")}>
-                ←
+                <Ic n="back" className="ico" />
               </button>
             ) : null}
             <input
@@ -97,7 +97,7 @@ export function Pop() {
               }}
             />
             <button className="ib" data-act="closePop" aria-label={t("Fermer")}>
-              ✕
+              <Ic n="close" className="ico" />
             </button>
           </div>
           <div className="plist" data-pin-drop={`g:${g.id}`}>
@@ -134,7 +134,7 @@ export function Pop() {
           <div className="phead">
             <b>{t("Instances épinglées")}</b>
             <button className="ib" data-act="closePop" aria-label={t("Fermer")}>
-              ✕
+              <Ic n="close" className="ico" />
             </button>
           </div>
           <div className="pgrid" data-pin-zone="1">
@@ -155,7 +155,7 @@ export function Pop() {
                     <span className="gmini">
                       <Minis g={p} byId={byId} />
                     </span>
-                    <small>{`${p.name} · ${p.items.length}`}</small>
+                    <small>{`${p.name} (${p.items.length})`}</small>
                   </div>
                 );
               })
@@ -231,7 +231,7 @@ function FriendsPanel() {
   const online = st.friends.filter((f) => f.status !== "offline").length;
   const row = (f: Friend) => {
     const g = f.game;
-    const sub = g ? `${t("Joue à")} ${g.name}${g.mc ? ` · ${g.mc}` : ""}` : f.status === "offline" ? ago(f.lastSeen) : t(FRIEND_LABEL[f.status]);
+    const sub = g ? `${t("Joue à")} ${g.name}${g.mc ? ` (${g.mc})` : ""}` : f.status === "offline" ? ago(f.lastSeen) : t(FRIEND_LABEL[f.status]);
     return (
       <div className={`fr-row ${f.status}`} key={f.id}>
         <span className={`fr-st ${f.status}`} role="img" aria-label={t(FRIEND_LABEL[f.status])} title={t(FRIEND_LABEL[f.status])}></span>
@@ -244,14 +244,14 @@ function FriendsPanel() {
               </span>
             ) : null}
             {f.streak && f.streak.current > 0 ? (
-              <span className={`fr-streak${f.streak.validatedToday ? " on" : ""}`} title={`${t("Série de jours de jeu")} : ${f.streak.current}${f.streak.validatedToday ? ` · ${t("validée aujourd'hui")}` : ""}`}>
+              <span className={`fr-streak${f.streak.validatedToday ? " on" : ""}`} title={`${t("Série de jours de jeu")} : ${f.streak.current}${f.streak.validatedToday ? ` (${t("validée aujourd'hui")})` : ""}`}>
                 <Ic n="flame" />
                 {f.streak.current}
               </span>
             ) : null}
           </b>
-          <small className="faint">{g ? `${t(FRIEND_LABEL[f.status])} · ${sub}` : sub}</small>
-          {f.music && f.status !== "offline" ? <small className="faint fr-music" title={f.music.app}>{`♪ ${t("Écoute")} ${f.music.title}${f.music.artist ? ` · ${f.music.artist}` : ""}`}</small> : null}
+          <small className="faint">{g ? `${t(FRIEND_LABEL[f.status])}. ${sub}` : sub}</small>
+          {f.music && f.status !== "offline" ? <small className="faint fr-music" title={f.music.app}><Ic n="music" className="ico" />{` ${t("Écoute")} ${f.music.title}${f.music.artist ? `, ${f.music.artist}` : ""}`}</small> : null}
         </span>
         {g && g.id ? (
           <button className="btn sm pri" disabled={!f.joinable || busy} title={f.joinable ? t("Lancer la même instance et te connecter à son serveur") : g.kind === "event" ? t("Tu n'as pas cet event") : t("Tu n'as pas ce modpack")} onClick={() => joinFriend(f.id)}>
@@ -259,7 +259,7 @@ function FriendsPanel() {
           </button>
         ) : null}
         <button className="xbtn" disabled={busy} aria-label={`${t("Retirer")} ${f.pseudo}`} title={t("Retirer des amis")} onClick={() => act(window.wecraft.friends.remove(f.id))}>
-          ✕
+          <Ic n="close" className="ico" />
         </button>
       </div>
     );
@@ -299,7 +299,7 @@ function FriendsPanel() {
         </div>
       ) : null}
       <div className="dsec">
-        <h4>{`${t("Amis")} · ${online}/${st.friends.length}`}</h4>
+        <h4>{`${t("Amis")} (${online}/${st.friends.length})`}</h4>
         {st.friends.length ? st.friends.map(row) : <p className="faint">{t("Aucun ami pour l'instant : ajoute-en avec leur pseudo ReLink.")}</p>}
       </div>
       {st.outgoing.length ? (
@@ -321,7 +321,7 @@ function FriendsPanel() {
       <div className="fr-share">
         <span>
           <b>{t("Montrer mon statut à mes amis")}</b>
-          <small className="faint">{t("Statut et jeu visibles · coupé : hors ligne")}</small>
+          <small className="faint">{t("Tes amis voient ton statut et ton jeu. Coupé, tu apparais hors ligne.")}</small>
         </span>
         <button
           className="toggle"
@@ -361,7 +361,7 @@ export function Drawer() {
               {T[1]}
             </h3>
             <button className="xbtn" data-act="closeDrawer" aria-label={t("Fermer")}>
-              ✕
+              <Ic n="close" className="ico" />
             </button>
           </header>
           <div className="dbody">{ui.drawer === "news" ? <NotifList /> : ui.drawer === "friends" ? <FriendsPanel /> : ui.drawer === "music" ? <MusicPanel /> : <div className="empty">{T[2]}</div>}</div>
@@ -395,7 +395,7 @@ export function LaunchBox({ st, onClose, onAnswer }: { st: LaunchUi; onClose: ()
       <div className="row">
         <b id="lName">{st.name || "Lancement"}</b>
         <button className="xbtn" id="lClose" aria-label={t("Fermer")} style={{ width: "28px", height: "28px", fontSize: "13px" }} onClick={onClose}>
-          ✕
+          <Ic n="close" className="ico" />
         </button>
       </div>
       <div className="lbar">
@@ -434,7 +434,7 @@ export function RamDialog({ open, name, ram, onCancel, onGo }: { open: boolean; 
         <header>
           <h3 id="ramTitle">{t("Mémoire (RAM)")}</h3>
           <button className="xbtn" id="ramClose" aria-label={t("Fermer")} style={{ width: "28px", height: "28px", fontSize: "13px" }} onClick={onCancel}>
-            ✕
+            <Ic n="close" className="ico" />
           </button>
         </header>
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -514,7 +514,7 @@ export function UpdateDialog({ check, onClose }: { check: Extract<UpdateCheck, {
         <header>
           <h3 id="updTitle">{t(check?.beta ? "Version bêta disponible" : "Mise à jour disponible")}</h3>
           <button className="xbtn" id="updClose" aria-label={t("Fermer")} style={{ width: "28px", height: "28px", fontSize: "13px" }} onClick={close}>
-            ✕
+            <Ic n="close" className="ico" />
           </button>
         </header>
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -577,7 +577,7 @@ export function DiscordAsk({ open, onAnswer }: { open: boolean; onAnswer: (on: b
           <h3 id="dcTitle">{t("Statut Discord")}</h3>
         </header>
         <div style={{ padding: "18px 22px", display: "flex", flexDirection: "column", gap: "12px" }}>
-          <p style={{ fontSize: "13.5px" }}>{t("Afficher sur votre profil Discord ce que vous faites dans ReLaunch ?")}</p>
+          <p style={{ fontSize: "13.5px" }}>{t("Afficher sur ton profil Discord ce que tu fais dans ReLaunch ?")}</p>
           <p className="muted" style={{ fontSize: "13px" }}>
             {t("Tes amis Discord verraient l'instance, sa version et ta durée de jeu. Modifiable dans Paramètres.")}
           </p>

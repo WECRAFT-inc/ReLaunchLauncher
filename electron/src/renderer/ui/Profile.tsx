@@ -99,14 +99,14 @@ async function streakImage(s: Streak, name: string, skin: string | null, st: Pla
   c.font = "500 21px 'Segoe UI', system-ui, sans-serif";
   c.fillStyle = "rgba(255,255,255,.75)";
   const sub = [`${t("Record")} : ${s.longest} ${s.longest > 1 ? t("jours") : t("jour")}`];
-  if (s.freezes !== undefined) sub.push(`❄ ${s.freezes}/${s.freezeMax ?? s.freezes}`);
-  c.fillText(sub.join("   ·   "), nx, 118);
+  if (s.freezes !== undefined) sub.push(`${t("Gels de série")} : ${s.freezes}/${s.freezeMax ?? s.freezes}`);
+  c.fillText(sub.join(", "), nx, 118);
   // statistiques de jeu (comptées sur ce PC)
   if (st) {
     const tiles: [string, string][] = [
       [fmtDur(st.totalSeconds), t("Temps de jeu cumulé")],
       [String(st.daysPlayed), t("Jours joués")],
-      [st.sessions ? fmtDur(st.totalSeconds / st.sessions) : "—", t("Session moyenne")],
+      [st.sessions ? fmtDur(st.totalSeconds / st.sessions) : t("Aucune"), t("Session moyenne")],
       [fmtDur(st.longestSeconds), t("Plus longue session")],
     ];
     const W2 = 214;
@@ -161,7 +161,7 @@ async function shareStats(s: Streak, name: string, skin: string | null, uid: str
     const st = await window.wecraft.account.playStats().catch(() => null);
     const gr = await window.wecraft.account.grades().catch(() => null); // indisponible : carte sans grades
     const png = await streakImage(s, name, skin, st, gr?.ok ? pickCardGrades(gr.grades, gr.equipped, savedCardGrades(uid)) : []);
-    const ok = await window.wecraft.account.shareImage(png, `🔥 ${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")} ${t("sur ReLaunch")} (${t("record")} : ${s.longest})`);
+    const ok = await window.wecraft.account.shareImage(png, `${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")} ${t("sur ReLaunch")} (${t("record")} : ${s.longest})`);
     toast(ok ? t("Image de tes stats copiée : colle-la sur Discord ou ailleurs.") : t("Copie impossible."));
   } catch {
     toast(t("Copie impossible."));
@@ -205,7 +205,7 @@ export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; on
       <span className="qtxt">
         <b>{`${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`}</b>
         <small>
-          {[`${t("Record")} : ${s.longest}`, s.dailyReward ? `+${s.dailyReward} ${t("éclats par jour validé")}` : "", next ? `${t("Prochain palier")} : ${next.day} ${t("jours")} (+${next.bonus})` : ""].filter(Boolean).join(" · ")}
+          {[`${t("Record")} : ${s.longest}`, s.dailyReward ? `+${s.dailyReward} ${t("éclats par jour validé")}` : "", next ? `${t("Prochain palier")} : ${next.day} ${t("jours")} (+${next.bonus})` : ""].filter(Boolean).join(", ")}
         </small>
         {rich ? (
           <>
@@ -220,7 +220,7 @@ export function StreakCard({ s, name, onChanged }: { s: Streak; name: string; on
                   <Ic n="snow" />
                 </span>
               ))}
-              <small>{`${t("Gels de série")} : ${s.freezes ?? 0}/${s.freezeMax ?? 0}${s.freezeEvery ? ` · ${t("1 gel tous les")} ${s.freezeEvery} ${t("jours")}` : ""}`}</small>
+              <small>{`${t("Gels de série")} : ${s.freezes ?? 0}/${s.freezeMax ?? 0}${s.freezeEvery ? `, ${t("1 gel tous les")} ${s.freezeEvery} ${t("jours")}` : ""}`}</small>
             </span>
           </>
         ) : null}
@@ -280,7 +280,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
           <small>{t("Plus longue session")}</small>
         </span>
         <span>
-          <b>{st.sessions ? fmtDur(st.totalSeconds / st.sessions) : "—"}</b>
+          <b>{st.sessions ? fmtDur(st.totalSeconds / st.sessions) : t("Aucune")}</b>
           <small>{t("Session moyenne")}</small>
         </span>
       </div>
@@ -300,7 +300,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
               <span className="ps-rk">{i + 1}</span>
               <span className="ps-nm">
                 <b>{x.name}</b>
-                <small className="faint">{`${x.mc ? `${x.mc} · ` : ""}${x.launches} ${x.launches > 1 ? t("lancements") : t("lancement")}`}</small>
+                <small className="faint">{`${x.mc ? `${x.mc}, ` : ""}${x.launches} ${x.launches > 1 ? t("lancements") : t("lancement")}`}</small>
                 <span className="ps-bar">
                   <i style={{ width: `${Math.round((x.seconds / topMax) * 100)}%` }}></i>
                 </span>
@@ -322,7 +322,7 @@ function StatsCard({ st }: { st: PlayStatsView }) {
               </div>
             ))
           ) : (
-            <small className="faint">{t("Jouez ensemble pour le voir ici")}</small>
+            <small className="faint">{t("Joue avec tes amis pour les voir ici")}</small>
           )}
         </div>
       </div>
@@ -344,7 +344,7 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
     const pct = s.validatedToday ? 100 : Math.round((today / req) * 100);
     slides.push({
       k: "streak",
-      title: `🔥 ${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`,
+      title: `${s.current} ${s.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`,
       body: s.validatedToday ? t("Journée validée : reviens demain pour continuer.") : `${t("Aujourd'hui")} : ${fmtDur(today)} / ${fmtDur(req)}`,
       extra: (
         <span className="st-bar">
@@ -376,9 +376,9 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
       ),
     });
   const top = st?.top[0];
-  if (top) slides.push({ k: "pack", title: top.name, body: `${t("Modpack le plus joué")} · ${fmtDur(top.seconds)} · ${top.launches} ${top.launches > 1 ? t("lancements") : t("lancement")}` });
+  if (top) slides.push({ k: "pack", title: top.name, body: `${t("Modpack le plus joué")} : ${fmtDur(top.seconds)}, ${top.launches} ${top.launches > 1 ? t("lancements") : t("lancement")}` });
   const fr = st?.friends[0];
-  if (fr) slides.push({ k: "friend", title: fr.name, body: `${t("Ami avec qui tu as le plus joué")} · ${fmtDur(fr.seconds)}` });
+  if (fr) slides.push({ k: "friend", title: fr.name, body: `${t("Ami avec qui tu as le plus joué")} : ${fmtDur(fr.seconds)}` });
   useEffect(() => {
     if (slides.length < 2) return;
     const iv = window.setInterval(() => setI((x) => x + 1), 7000);
@@ -388,7 +388,10 @@ function HeroCard({ s, st, name, loggedIn }: { s: Streak | null; st: PlayStatsVi
   const cur = slides[i % slides.length]!;
   return (
     <div className="pf-card" key={cur.k}>
-      <b>{cur.title}</b>
+      <b>
+        {cur.k === "streak" ? <Ic n="flame" className="ico" width={12} height={12} /> : null}
+        {cur.title}
+      </b>
       <small>{cur.body}</small>
       {cur.extra}
       <span className="pf-card-foot">
@@ -512,7 +515,7 @@ export function StatsPage() {
       <div className="vhead">
         <div>
           <button className="btn sm ghost pf-back" data-go="relink" data-rl="profil" data-a="stats-back">
-            ← {t("Profil")}
+            <Ic n="back" className="ico" width={12} height={12} /> {t("Profil")}
           </button>
           <h2>{t("Statistiques")}</h2>
           <div className="sub">{t("Série et temps de jeu")}</div>
@@ -555,7 +558,7 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
   return (
     <div className="frp">
       <button className="btn sm ghost frp-back" onClick={onBack} data-a="friend-back">
-        ← {t("Amis")}
+        <Ic n="back" className="ico" width={12} height={12} /> {t("Amis")}
       </button>
       <div className="frp-head">
         <div className="frp-fig">{skin ? <PlayerModel skin={skin.skin} {...(skin.model ? { model: skin.model } : {})} height={190} /> : <span className="frp-ph">{f.pseudo.slice(0, 1).toUpperCase()}</span>}</div>
@@ -571,9 +574,9 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
           ) : null}
           <small className={`frp-st ${f.status}`}>{t(FRIEND_STATUS[f.status] ?? "Hors ligne")}</small>
           {f.minecraftName ? <small className="faint">{`${t("Minecraft")} : ${f.minecraftName}`}</small> : null}
-          {g ? <small>{`${t("Joue à")} ${g.name}${g.mc ? ` · ${g.mc}` : ""}`}</small> : null}
-          {f.music && f.status !== "offline" ? <small className="faint">{`♪ ${f.music.title}${f.music.artist ? ` · ${f.music.artist}` : ""}`}</small> : null}
-          {f.streak && f.streak.current > 0 ? <small className="frp-streak">{`🔥 ${f.streak.current} ${f.streak.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`}</small> : null}
+          {g ? <small>{`${t("Joue à")} ${g.name}${g.mc ? ` (${g.mc})` : ""}`}</small> : null}
+          {f.music && f.status !== "offline" ? <small className="faint"><Ic n="music" className="ico" width={12} height={12} /> {`${f.music.title}${f.music.artist ? ` (${f.music.artist})` : ""}`}</small> : null}
+          {f.streak && f.streak.current > 0 ? <small className="frp-streak"><Ic n="flame" className="ico" width={12} height={12} /> {`${f.streak.current} ${f.streak.current > 1 ? t("jours d'affilée") : t("jour d'affilée")}`}</small> : null}
         </div>
       </div>
       <div className="ps-tiles frp-tiles">
@@ -596,7 +599,7 @@ export function FriendProfile({ f, onBack }: { f: Friend; onBack: () => void }) 
               <small>{t("Lancements")}</small>
             </span>
             <span>
-              <b>{s.sessions ? fmtDur(s.totalSeconds / s.sessions) : "—"}</b>
+              <b>{s.sessions ? fmtDur(s.totalSeconds / s.sessions) : t("Aucune")}</b>
               <small>{t("Session moyenne")}</small>
             </span>
             <span>

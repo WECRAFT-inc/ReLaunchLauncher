@@ -1,4 +1,4 @@
-// Avantages & Quêtes : quêtes générales, série de jours (streak) et quêtes d'events (classées par event).
+// Avantages et quêtes : quêtes générales, série de jours (streak) et quêtes d'events (classées par event).
 // Toutes les données viennent de ReLink (Worker) : rien n'est inventé ni calculé ici. Les récompenses sont
 // versées par le serveur ; le launcher se contente d'afficher et de signaler une fois une quête terminée.
 // Carte « compte Minecraft » de l'accueil : discrète, une seule ligne.
@@ -49,7 +49,7 @@ export function useQuests(on = true): { q: QuestsState | null; reload: () => voi
         if (fresh.length) {
           fresh.forEach((x) => seen.add(`${uid}:${x.id}`));
           writeSeen(seen);
-          toast(fresh.map((x) => `+${x.reward} ${t("Éclats")} · ${t("quête terminée")} : ${x.title}`).join(" — "));
+          toast(fresh.map((x) => `+${x.reward} ${t("Éclats")}, ${t("quête terminée")} : ${x.title}`).join(". "));
         }
       },
       () => undefined,
@@ -134,7 +134,7 @@ export function HomeAccount() {
   );
 }
 
-/** Page « Avantages & Quêtes ». */
+/** Page « Avantages et quêtes ». */
 export function QuestsPage() {
   const { account, relink, ui } = useApp();
   const { q, reload } = useQuests(!!account?.user);
@@ -150,7 +150,7 @@ export function QuestsPage() {
     <>
       <div className="vhead">
         <div>
-          <h2>{t("Avantages & Quêtes")}</h2>
+          <h2>{t("Avantages et quêtes")}</h2>
           <div className="sub">{t("Récompenses versées automatiquement")}</div>
         </div>
         {account?.user ? (

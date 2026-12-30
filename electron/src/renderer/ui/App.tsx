@@ -73,11 +73,11 @@ const SECTION_NAMES: Record<View, string> = {
   favorites: "Favoris",
   discover: "Découvrir",
   live: "WeLive",
-  news: "Info & News",
+  news: "Actus",
   instance: "Instance",
   pins: "Instances épinglées",
   addcontent: "Ajouter du contenu",
-  quests: "Avantages & Quêtes",
+  quests: "Avantages et quêtes",
 };
 const SECTION_ORDER: View[] = ["home", "wecraft", "relaunch", "welive", "relink", "settings", "favorites", "discover", "live", "news", "instance", "pins", "addcontent", "quests"];
 
@@ -91,8 +91,8 @@ const SAVE_ERRORS: Record<FailureReason, string> = {
 };
 const START_ERRORS = {
   busy: "Un lancement ou un téléchargement de mods est déjà en cours.",
-  invalid: "Instance introuvable : la liste a peut-être changé. Réessayez.",
-  "no-version": "Version de Minecraft inconnue pour cette instance : réglez-la d'abord.",
+  invalid: "Instance introuvable : la liste a peut-être changé. Réessaie.",
+  "no-version": "Version de Minecraft inconnue pour cette instance : règle-la d'abord.",
   maintenance: "Lancement suspendu : maintenance en cours annoncée par ReLaunch.",
   login: "Connecte-toi à ReLink pour jouer (Réglages > Compte ReLink).",
   pack: "Pack d'event : la remise en état des mods officiels a échoué (connexion ?). Réessaie dans un instant.",
@@ -107,7 +107,7 @@ const START_ERRORS = {
 const DELETE_ERRORS: Record<Extract<DeleteResult, { ok: false }>["reason"], string> = {
   invalid: "Instance introuvable : la liste a peut-être changé.",
   refused: "Ce dossier ne peut pas être supprimé ici (il n'est pas dans un dossier d'instances connu).",
-  busy: "Un lancement ou un téléchargement de mods est en cours : réessayez dans un instant.",
+  busy: "Un lancement ou un téléchargement de mods est en cours : réessaie dans un instant.",
   "trash-failed": "La corbeille a refusé ce dossier : rien n'a été supprimé.",
 };
 const isTheme = (v: unknown): v is ThemeKey => typeof v === "string" && (THEMES as readonly string[]).includes(v);
@@ -383,7 +383,7 @@ export function App() {
           if (!r.ok) toast(SAVE_ERRORS[r.reason], 4000);
           else if (r.reset)
             setNotice([
-              `Thème enregistré, mais ${r.reset.name} était abîmé : il a été copié dans ${r.reset.copyName} puis remplacé. Vos autres réglages sont revenus aux valeurs par défaut (ils restent dans la copie).`,
+              `Thème enregistré, mais ${r.reset.name} était abîmé : il a été copié dans ${r.reset.copyName} puis remplacé. Tes autres réglages sont revenus aux valeurs par défaut (ils restent dans la copie).`,
             ]);
         });
     },
@@ -551,7 +551,7 @@ export function App() {
       const x = byId(id);
       if (!x) return;
       if (!x.v) {
-        toast("Version de Minecraft inconnue pour cette instance : réglez-la d'abord.");
+        toast("Version de Minecraft inconnue pour cette instance : règle-la d'abord.");
         return;
       }
       if (polling.current !== null) {
@@ -755,7 +755,7 @@ export function App() {
         lines.push(
           "Certains fichiers de réglages étaient illisibles. Ils n'ont pas été effacés : une copie a été conservée dans le dossier des réglages, et des valeurs par défaut sont utilisées.",
         );
-        for (const f of info.invalidFiles) lines.push(`• ${f.name} → ${f.copyName ? `copie : ${f.copyName}` : "copie impossible (fichier laissé tel quel)"}`);
+        for (const f of info.invalidFiles) lines.push(`${f.name} : ${f.copyName ? `copie sous ${f.copyName}` : "copie impossible (fichier laissé tel quel)"}`);
       }
       if (info.migrated.length > 0) lines.push(`Réglages repris d'un ancien dossier WeCraft (copie) : ${info.migrated.join(", ")}.`);
       if (lines.length) setNotice(lines);
@@ -1360,7 +1360,7 @@ function Shell({
         <VersionBanner />
         {SECTION_ORDER.map((v) => (
           <section key={v} className="view" id={`v-${v}`} data-a={`v-${v}`} data-name={SECTION_NAMES[v]} hidden={ui.view !== v}>
-            {ui.view === v ? <ViewBody v={v} /> : null}
+            {ui.view === v ? <ViewBody skinOn={!!skin} v={v} /> : null}
           </section>
         ))}
       </main>
@@ -1395,9 +1395,9 @@ function AddContent() {
   return <Discover key={ui.page ?? ""} forInst={ui.page ?? ""} />;
 }
 
-function ViewBody({ v }: { v: View }) {
+function ViewBody({ v, skinOn }: { v: View; skinOn: boolean }) {
   const { ui } = useApp();
-  if (v === "home") return <Home />;
+  if (v === "home") return <Home skinOn={skinOn} />;
   if (v === "instance") return <InstancePage />;
   if (v === "pins") return <PinsPage />;
   if (v === "addcontent") return <AddContent />;

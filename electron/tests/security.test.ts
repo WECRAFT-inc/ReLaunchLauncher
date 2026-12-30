@@ -59,7 +59,7 @@ test("isAppUrl n'accepte que l'interface de WeCraft", () => {
 test("resolveAppAsset reste dans le dossier de l'interface", () => {
   assert.equal(resolveAppAsset(ROOT, "app://wecraft/"), path.join(ROOT, "index.html"));
   assert.equal(resolveAppAsset(ROOT, "app://wecraft/index.html"), path.join(ROOT, "index.html"));
-  assert.equal(resolveAppAsset(ROOT, "app://wecraft/assets/fonts/Inter-Bold.otf"), path.join(ROOT, "assets", "fonts", "Inter-Bold.otf"));
+  assert.equal(resolveAppAsset(ROOT, "app://wecraft/assets/fonts/Unbounded-Bold.ttf"), path.join(ROOT, "assets", "fonts", "Unbounded-Bold.ttf"));
   assert.equal(resolveAppAsset(ROOT, "app://wecraft/styles.css?v=1#x"), path.join(ROOT, "styles.css"));
 });
 

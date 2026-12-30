@@ -6,7 +6,7 @@
 export type ThemeKey = "phenix" | "relink" | "aurore" | "glace";
 
 /** Liens externes autorisés : l'interface envoie un identifiant, jamais une adresse. */
-export type ExternalLinkId = "modrinth" | "releases" | "github";
+export type ExternalLinkId = "modrinth" | "releases" | "github" | "privacy" | "legal";
 
 export interface AppInfo {
   /** Version de l'application Electron (package.json). */

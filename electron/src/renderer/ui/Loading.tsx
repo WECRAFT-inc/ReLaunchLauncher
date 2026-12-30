@@ -1,11 +1,12 @@
-// Écran de chargement au démarrage : logo ReLaunch, anneau qui tourne, lueur qui respire.
+// Écran de chargement au démarrage : le phénix et une barre de blocs.
 // Affiché tant que la première lecture des instances n'est pas terminée (succès ou échec), au moins un court
 // instant pour éviter un clignement, puis fondu vers l'appli.
 import { useEffect, useState } from "react";
+import { LOGO } from "./icons";
 import { t } from "./i18n";
 
 const MIN_MS = 700;
-const FADE_MS = 400;
+const FADE_MS = 200;
 
 export function LoadingScreen({ done }: { done: boolean }) {
   const [shown, setShown] = useState(true);
@@ -25,17 +26,14 @@ export function LoadingScreen({ done }: { done: boolean }) {
   return (
     <div className={`boot${leaving ? " out" : ""}`} role="status" aria-live="polite" aria-label={t("Chargement…")}>
       <div className="boot-mark">
-        <span className="boot-ring" aria-hidden="true"></span>
-        <span className="boot-glow" aria-hidden="true"></span>
-        <img src="assets/relaunch_logo.png" alt="" />
+        <img src={LOGO} alt="" />
       </div>
-      <div className="boot-label">
-        {t("Chargement")}
-        <span className="boot-dots" aria-hidden="true">
-          <i>.</i>
-          <i>.</i>
-          <i>.</i>
-        </span>
+      <div className="boot-bar" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+        <i></i>
+        <i></i>
       </div>
     </div>
   );

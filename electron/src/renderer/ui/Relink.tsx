@@ -8,6 +8,7 @@ import { carouselOf, extraLabel, newsImages } from "./carousel";
 import { useApp } from "./ctx";
 import { Ic } from "./Ic";
 import { t } from "./i18n";
+import { landscapeUrl, type LandSize } from "./pixelArt";
 
 type Css = CSSProperties & Record<`--${string}`, string>;
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -18,7 +19,7 @@ const ago = (ms: number | null) => {
 };
 /** Couleur d'accent d'un élément sans image (déterministe d'après son identifiant). */
 const hue = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
-const coverOf = (id: string): Css => ({ "--c1": `hsl(${hue(id)} 70% 55%)`, "--c2": `hsl(${(hue(id) + 40) % 360} 65% 22%)` });
+const coverOf = (id: string, size: LandSize = "thumb"): Css => ({ "--c1": `hsl(${hue(id)} 70% 55%)`, "--c2": `hsl(${(hue(id) + 40) % 360} 30% 22%)`, "--px": `url("${landscapeUrl(id, size)}")` });
 
 // Bannières du panel : jamais chargées directement par l'interface (CSP), le processus principal les télécharge et les
 // renvoie en data: (RelinkClient.cardImage). Gardées pour toute la session : l'accueil, les actualités et les
@@ -54,6 +55,9 @@ function Pic({ id, src }: { id: string; src: string | null }) {
   );
 }
 
+/** Compteur de lives, au singulier ou au pluriel. */
+export const livesLabel = (n: number): string => (n === 0 ? t("Aucun live en cours") : n === 1 ? t("1 live en cours") : t("{n} lives en cours", { n }));
+
 /** Bandeau d'état du service (hors ligne, données anciennes). */
 export function RelinkStatus({ st, what }: { st: RelinkState | null; what: string }) {
   const { refreshRelink } = useApp();
@@ -69,7 +73,8 @@ export function RelinkStatus({ st, what }: { st: RelinkState | null; what: strin
         </small>
       </span>
       <button className="btn sm" onClick={() => refreshRelink(true)}>
-        ↻ {t("Réessayer")}
+        <Ic n="refresh" className="ico" />
+        {t("Réessayer")}
       </button>
     </div>
   );
@@ -103,7 +108,7 @@ export function VersionBanner() {
   return (
     <div className="rl-maint lv-warn" role="status">
       <b>{u.blockOld ? t("Version de ReLaunch plus prise en charge") : t("Mise à jour recommandée")}</b>
-      <span>{`${t("Version minimale")} : ${u.minVersion} · ${t("installée")} : ${appVer}.`}</span>
+      <span>{`${t("Version minimale")} : ${u.minVersion} (${t("installée")} : ${appVer}).`}</span>
       <button className="btn sm" data-go="settings" data-set="maj">
         {t("Rechercher une mise à jour")}
       </button>
@@ -136,7 +141,7 @@ export function NewsPage() {
     <>
       <div className="vhead">
         <div>
-          <h2>Info &amp; News</h2>
+          <h2>{t("Actus")}</h2>
           <div className="sub">{t("Annonces de l'équipe")}</div>
         </div>
         {news.length ? (
@@ -149,7 +154,7 @@ export function NewsPage() {
       {cur ? (
         <>
           <article className={`nhero${hero ? " has-img" : ""}`} data-a="news-hero">
-            <span className="sc" style={coverOf(cur.id)}></span>
+            <span className="sc" style={coverOf(cur.id, "wide")}></span>
             {hero ? <Pic id={cur.id} src={hero} /> : null}
             <div className="nhbody">
               <NTags n={cur} />
@@ -221,7 +226,7 @@ function CardTypeTag({ type, label = "" }: { type: string; label?: string }) {
     <span className="ntags card-labels" style={{ "--card-type-color": color } as Css}>
       <span className="ntag card-type">
         {t(knownType)}
-        {extra ? <><span className="card-label-separator" aria-hidden="true">·</span><span className="card-extra-label">{extra}</span></> : null}
+        {extra ? <><span className="card-label-separator" aria-hidden="true">:</span><span className="card-extra-label">{extra}</span></> : null}
       </span>
     </span>
   );
@@ -253,7 +258,7 @@ export function HomeCarousel() {
     : news.map((n) => {
         const firstTag = n.tags[0]?.label ?? "";
         const legacyType = CARD_TYPES.find((item) => normalizeCardType(item) === normalizeCardType(firstTag));
-        return { id: n.id, title: n.title, sub: n.date, type: legacyType || "Contenu", tags: legacyType ? n.tags.slice(1).map((x) => x.label).join(" · ") : firstTag, open: "news", img: imgOf[n.id] ?? null, newsId: n.id as string | null, url: "" };
+        return { id: n.id, title: n.title, sub: n.date, type: legacyType || "Contenu", tags: legacyType ? n.tags.slice(1).map((x) => x.label).join(", ") : firstTag, open: "news", img: imgOf[n.id] ?? null, newsId: n.id as string | null, url: "" };
       });
   const banner = useBanners(items.map((i) => i.img));
   // nombre d'encarts visibles, défilement et vitesse : réglés dans le panel admin (Accueil > Carrousel)
@@ -320,7 +325,7 @@ export function RelinkServersEvents() {
   return (
     <>
       <RelinkStatus st={relink} what={t("Les serveurs et les events")} />
-      {servers.length ? <p className="faint" style={{ margin: "0 0 10px", fontSize: "13px" }}>{`${online} ${t("joueur(s) en ligne sur les serveurs ReLaunch")}`}</p> : null}
+      {servers.length ? <p className="faint" style={{ margin: "0 0 10px", fontSize: "13px" }}>{`${online} ${t(online > 1 ? "joueurs en ligne sur les serveurs ReLaunch" : "joueur en ligne sur les serveurs ReLaunch")}`}</p> : null}
       {next ? <EventHero ev={next} /> : null}
       <div className="two">
         <div className="sect">
@@ -332,9 +337,9 @@ export function RelinkServersEvents() {
                 <div style={{ minWidth: 0 }}>
                   <b>{s.name}</b>
                   <small>
-                    {[s.desc, s.version].filter(Boolean).join(" · ")}
-                    {s.desc || s.version ? " · " : ""}
-                    {s.state === "online" ? <span className="ok">{`● ${s.players} / ${s.max}`}</span> : s.state === "maintenance" ? t("En maintenance") : s.state === "offline" ? t("Hors ligne") : t("État inconnu")}
+                    {[s.desc, s.version].filter(Boolean).join(", ")}
+                    {s.desc || s.version ? ", " : ""}
+                    {s.state === "online" ? <span className="ok">{`${s.players} / ${s.max} ${t("joueurs")}`}</span> : s.state === "maintenance" ? t("En maintenance") : s.state === "offline" ? t("Hors ligne") : t("État inconnu")}
                   </small>
                   {s.host ? <small className="faint">{s.host}</small> : null}
                 </div>
@@ -360,7 +365,7 @@ export function RelinkServersEvents() {
                   </div>
                   <div>
                     <b>{e.name}</b>
-                    <small>{[dt ? fmtDate(e.start) : "", e.status, e.requireMicrosoft ? t("Compte Microsoft requis") : "", e.allowOffline ? t("Comptes hors-ligne acceptés") : ""].filter(Boolean).join(" · ")}</small>
+                    <small>{[dt ? fmtDate(e.start) : "", e.status, e.requireMicrosoft ? t("Compte Microsoft requis") : "", e.allowOffline ? t("Comptes hors-ligne acceptés") : ""].filter(Boolean).join(", ")}</small>
                   </div>
                   <span className="row cal-acts">
                     <button className="btn sm" data-go="quests" data-qev={e.id} aria-label={`${t("Quêtes de l'event")} ${e.name}`}>
@@ -420,10 +425,10 @@ function OfficialPacks({ packs }: { packs: RelinkModpack[] }) {
               <span className="imp-txt">
                 <b>
                   {m.name}
-                  {v?.locked ? <span className="tag" style={{ marginLeft: "8px" }}>{t("Event · shaders seulement")}</span> : null}
+                  {v?.locked ? <span className="tag" style={{ marginLeft: "8px" }}>{t("Event : shaders seulement")}</span> : null}
                 </b>
-                <small className="muted">{[m.mc, m.loader, v ? `v${v.version}` : m.version].filter(Boolean).join(" · ") || m.desc}</small>
-                {inst ? <small className="faint">{upToDate ? `${t("Installé")} (${inst.folderName})` : `${t("Installé en")} v${inst.version} · ${t("mise à jour disponible")}`}</small> : null}
+                <small className="muted">{[[m.loader, m.mc].filter(Boolean).join(" "), v ? `v${v.version}` : m.version].filter(Boolean).join(", ") || m.desc}</small>
+                {inst ? <small className="faint">{upToDate ? `${t("Installé")} (${inst.folderName})` : `${t("Installé en")} v${inst.version}, ${t("mise à jour disponible")}`}</small> : null}
               </span>
               <button className={`btn sm${inst && !upToDate ? " pri" : ""}`} disabled={!v || upToDate || busy || running === m.id} onClick={() => start(m)} title={!v ? t("Pas encore de version publiée.") : ""}>
                 {running === m.id ? t("Installation…") : !v ? t("Bientôt") : upToDate ? t("À jour") : inst ? t("Mettre à jour") : t("Installer")}
@@ -465,7 +470,7 @@ function EventHero({ ev }: { ev: RelinkEvent }) {
   }, []);
   const d = ev.start ? Math.max(0, Date.parse(ev.start) - now) : 0;
   return (
-    <div className="evhero" data-a="rl-hero" style={coverOf(ev.id)}>
+    <div className="evhero" data-a="rl-hero" style={coverOf(ev.id, "wide")}>
       <div>
         <span className="eyebrow">{ev.status || t("Event ReLaunch")}</span>
         <h3>{ev.name}</h3>
@@ -659,7 +664,7 @@ function LivePlayer({ s, playing, onPlay, onStop }: { s: Stream; playing: boolea
             <Sc s={s} />
             <div className="ov">
               <span className="row" style={{ justifyContent: "flex-start" }}>
-                {s.live ? <span className="livebadge">● LIVE</span> : null}
+                {s.live ? <span className="livebadge">LIVE</span> : null}
                 <span className="viewers">{streamInfo(s)}</span>
                 <span className="viewers">Twitch</span>
               </span>
@@ -731,7 +736,7 @@ function WeliveVideos() {
   const shown = v.items.filter((x) => !cat || x.cat === cat);
   return (
     <div className="sect welive">
-      <h3>{t("WeLive · vidéos recommandées")}</h3>
+      <h3>{t("WeLive : vidéos recommandées")}</h3>
       {cats.length > 1 ? (
         <div className="tabs">
           {["", ...cats].map((c) => (
@@ -750,7 +755,7 @@ function WeliveVideos() {
                 <span className="tag">{x.site}</span>
               </span>
               <b>{x.title}</b>
-              <small>{[x.by, x.cat].filter(Boolean).join(" · ")}</small>
+              <small>{[x.by, x.cat].filter(Boolean).join(", ")}</small>
             </button>
           ))}
         </div>
@@ -821,9 +826,8 @@ export function LivePage() {
         <div>
           <div className="vtitle-row">
             <h2>WeLive</h2>
-            <span className={`online${liveCount ? "" : " none"}`}>{`${liveCount} ${t("live(s) en cours")}`}</span>
+            <span className={`online${liveCount ? "" : " none"}`}>{livesLabel(liveCount)}</span>
           </div>
-          <div className="sub">{t("Partenaires et joueurs en direct")}</div>
         </div>
       </div>
       <RelinkStatus st={relink} what={t("Les partenaires")} />
@@ -848,7 +852,7 @@ export function LivePage() {
                   </span>
                   <span style={{ minWidth: 0 }}>
                     <b>{x.name}</b>
-                    <small>{[streamInfo(x), kindLabel(x)].join(" · ")}</small>
+                    <small>{[streamInfo(x), kindLabel(x)].join(", ")}</small>
                   </span>
                 </button>
               ))}
@@ -870,7 +874,7 @@ export function LivePage() {
                   <span className="viewers">{streamInfo(x)}</span>
                 </span>
                 <b>{x.sub || x.name}</b>
-                <small>{[x.name, x.channel ? `@${x.channel}` : ""].filter(Boolean).join(" · ")}</small>
+                <small>{x.channel ? `${x.name} (@${x.channel})` : x.name}</small>
               </button>
             ))}
           </div>
@@ -897,7 +901,7 @@ export function LivePage() {
                   <b>{x.name}</b>
                   {x.featured ? <span className="tag">{t("À la une")}</span> : null}
                 </span>
-                <small>{[kindLabel(x), x.sub, x.channel ? `@${x.channel}` : "", t("Hors ligne")].filter(Boolean).join(" · ")}</small>
+                <small>{[kindLabel(x), x.sub, x.channel ? `@${x.channel}` : "", t("Hors ligne")].filter(Boolean).join(", ")}</small>
               </div>
             ))}
           </div>
@@ -905,7 +909,7 @@ export function LivePage() {
       ) : null}
       {filter !== "friend" && !partners.length && relink?.ok ? <div className="empty">{t("Aucun partenaire publié.")}</div> : null}
       <p className="faint" style={{ fontSize: "12.5px" }}>
-        {t("Twitch détecté automatiquement · YouTube sans lecteur.")}
+        {t("Twitch est détecté automatiquement. Pas de lecteur pour YouTube.")}
       </p>
     </>
   );
@@ -939,7 +943,7 @@ export function NotifList() {
               {!seen.has(n.id) ? <span className="unread"></span> : null}
             </button>
             <button className="ib" aria-label={t("Supprimer la notification")} title={t("Supprimer")} onClick={() => dismissNotif(n.id)}>
-              ✕
+              <Ic n="close" className="ico" />
             </button>
           </div>
         ))
@@ -951,7 +955,7 @@ export function NotifList() {
           <div className="row" style={{ justifyContent: "space-between", marginTop: "10px" }}>
             <h4 className="rl-h4">{t("Actualités")}</h4>
             <button className="btn sm" data-go="news" data-act="closeDrawer">
-              {t("Info & News →")}
+              {t("Toutes les actus")}
             </button>
           </div>
           {news.slice(0, 6).map((n) => (
@@ -961,7 +965,7 @@ export function NotifList() {
               </span>
               <span style={{ minWidth: 0 }}>
                 <b>{n.title}</b>
-                <small>{[...n.tags.map((x) => x.label), n.date].filter(Boolean).join(" · ")}</small>
+                <small>{[...n.tags.map((x) => x.label), n.date].filter(Boolean).join(", ")}</small>
               </span>
               {!seen.has(n.id) ? <span className="unread"></span> : null}
             </button>
