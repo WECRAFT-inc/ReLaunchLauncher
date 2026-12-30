@@ -4,9 +4,9 @@
 
 ## Cadeaux
 
-Quand l'équipe offre quelque chose depuis le panel, le joueur voit à sa connexion « Tu as reçu un cadeau ! De la part de … », ouvre la carte, puis choisit « Équiper » (skin du launcher, grade) ou « Continuer ».
+Quand l'équipe offre quelque chose depuis le panel, le joueur voit à sa connexion « Tu as reçu un cadeau ! De la part de … », ouvre la carte, puis choisit « Équiper » (skin du launcher, badge) ou « Continuer ».
 
-- **Déclenchent l'animation :** skins du launcher, grades, Éclats, articles de la boutique, cosmétiques ReLinked.
+- **Déclenchent l'animation :** skins du launcher, badges, Éclats, articles de la boutique, cosmétiques ReLinked.
 - **Ne la déclenchent pas :** les codes entrés par le joueur, les achats, les retraits d'Éclats, ce qui a été offert avant l'installation, un skin déjà possédé.
 - Le joueur possède le cadeau dès l'envoi. « Plus tard » le remontre au prochain démarrage.
 - Rien ne s'affiche pendant un lancement ou par-dessus une autre fenêtre.
@@ -31,7 +31,7 @@ Sans le champ `gift` (ancien panel), l'animation s'affiche avec « L'équipe ReL
 
 ## Liste des joueurs (panel)
 
-Pages **Skins du launcher** et **Grades** : le bouton « Liste des joueurs » montre qui a quoi, avec un filtre par skin ou par grade et un bouton « Retirer ». La fiche d'un skin a le même bloc « Joueurs » que celle d'un grade.
+Pages **Skins du launcher** et **Badges** : le bouton « Liste des joueurs » montre qui a quoi, avec un filtre par skin ou par badge et un bouton « Retirer ». La fiche d'un skin a le même bloc « Joueurs » que celle d'un badge.
 
 Module `tools/worker/relink-holders.js`, à coller après celui des cadeaux, juste au-dessus de `const ROUTES = [`, puis ajouter `...RL_HOLDER_ROUTES,` en **première** entrée du tableau. Aucune table.
 

@@ -550,19 +550,19 @@ export class RelinkAccount {
   /** Grades : liste, progression et attribution viennent du Worker (module relink-grades.js). */
   async grades(): Promise<GradesState> {
     await this.load();
-    if (!this.saved) return { ok: false, error: "Connecte-toi à ReLink pour voir tes grades.", grades: [], equipped: null };
+    if (!this.saved) return { ok: false, error: "Connecte-toi à ReLink pour voir tes badges.", grades: [], equipped: null };
     try {
       const r = await this.call("GET", "/launcher/me/grades", { auth: true });
       return { ok: true, error: null, ...decodeGrades(r) };
     } catch (e) {
       const missing = e instanceof AccountError && e.data["status"] === 404; // module pas encore installé
-      return { ok: false, error: missing ? "Les grades arrivent bientôt." : e instanceof Error ? e.message : String(e), grades: [], equipped: null };
+      return { ok: false, error: missing ? "Les badges arrivent bientôt." : e instanceof Error ? e.message : String(e), grades: [], equipped: null };
     }
   }
 
   /** Grade affiché à côté du pseudo (null : aucun). */
   async equipGrade(id: string | null): Promise<void> {
-    if (id !== null && !GRADE_ID.test(id)) throw new AccountError("Grade invalide.");
+    if (id !== null && !GRADE_ID.test(id)) throw new AccountError("Badge invalide.");
     await this.call("PUT", "/launcher/me/grades", { auth: true, json: { equipped: id } });
   }
 
